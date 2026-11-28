@@ -190,7 +190,8 @@ window.ORIGINES = {
     "Bootcamp": {"img": "assets/cartes/bootcamp.jpg?v=c73ef956", "color": "#2b2f3a", "photo": true},
     "Prolongations": {"img": "assets/cartes/prolongations.jpg?v=8416fb9b", "color": "#1c3d2a", "photo": true},
     "Décision de l'arbitre": {"img": "assets/cartes/decision-de-l-arbitre.jpg?v=8bdc1d0c", "color": "#2a1f4a", "photo": true},
-    "Sponsor": {"img": "assets/cartes/sponsor.jpg?v=8b275797", "color": "#d9dde6", "photo": true}
+    "Sponsor": {"img": "assets/cartes/sponsor.jpg?v=8b275797", "color": "#d9dde6", "photo": true},
+    "Ban anti-cheat": {"img": "assets/cartes/ban-anti-cheat.jpg?v=b4764bf9", "color": "#c8283a", "photo": true}
   },
   cards: [
     ["mTw", "C", "Logo de club", "Multi-jeux", null, "Légende allemande des années 2000"],
@@ -385,6 +386,7 @@ window.ORIGINES = {
     ["Prolongations", "C", "Action", "Rocket League", null, "Égalité à la fin du temps réglementaire : le prochain but gagne le match", "Remplaçant"],
     ["Décision de l'arbitre", "P", "Action", "Multi-jeux", null, "L'arbitre suspend la partie pour vérifier une action litigieuse", "Evo — Las Vegas"],
     ["Sponsor", "P", "Action", "Multi-jeux", null, "Signer un sponsor, c'est du matériel, des salaires et les moyens de viser plus haut", "Décision de l'arbitre"],
-    ["Bootcamp", "E", "Action", "Multi-jeux", null, "Des semaines d'entraînement intensif tous ensemble avant un grand tournoi", "TI4 — KeyArena"]
+    ["Bootcamp", "E", "Action", "Multi-jeux", null, "Des semaines d'entraînement intensif tous ensemble avant un grand tournoi", "TI4 — KeyArena"],
+    ["Ban anti-cheat", "E", "Action", "Valorant", null, "Le système anti-triche détecte un tricheur et met fin à la partie", "Bootcamp"]
   ]
 };

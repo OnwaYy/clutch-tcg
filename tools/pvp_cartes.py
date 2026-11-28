@@ -245,6 +245,7 @@ spell(183, 4, play('buff', a=1, h=1, t='allFriendMin'), play('armor', n=3, t='my
 spell(184, 2, play('armor', n=5, t='myHero'))                           # Prolongations
 spell(185, 2, play('silence', t='enemyMin'), play('freeze', t='enemyMin'))  # Décision de l'arbitre
 spell(186, 3, play('draw', n=2, f='*'))                                 # Sponsor
+spell(187, 4, play('dmg', n=5, t='min'))                                # Ban anti-cheat
 
 assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
 
