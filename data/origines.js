@@ -186,7 +186,8 @@ window.ORIGINES = {
     "ZywOo — Triple champion du Major": {"img": "assets/cartes/zywoo-triple-champion-du-major.jpg?v=acc3a044", "color": "#f5d100", "photo": true},
     "Anders Blume": {"img": "assets/cartes/anders-blume.png?v=b4d31892", "color": "#1e2a44", "player": true},
     "Pause tactique": {"img": "assets/cartes/pause-tactique.jpg?v=7784f79d", "color": "#1d3f9e", "photo": true},
-    "Remplaçant": {"img": "assets/cartes/remplacant.jpg?v=18177081", "color": "#1b2f6b", "photo": true}
+    "Remplaçant": {"img": "assets/cartes/remplacant.jpg?v=18177081", "color": "#1b2f6b", "photo": true},
+    "Bootcamp": {"img": "assets/cartes/bootcamp.jpg?v=c73ef956", "color": "#2b2f3a", "photo": true}
   },
   cards: [
     ["mTw", "C", "Logo de club", "Multi-jeux", null, "Légende allemande des années 2000"],
@@ -377,6 +378,7 @@ window.ORIGINES = {
   // les cartes déjà possédées. Le 7e champ dit après quelle carte la ranger dans la checklist (numéro affiché).
   ajouts: [
     ["Pause tactique", "C", "Action", "Multi-jeux", null, "Chaque équipe peut demander une pause en plein match pour se reparler stratégie", "Ascent"],
-    ["Remplaçant", "C", "Action", "Multi-jeux", null, "Le sixième joueur, prêt à entrer si un titulaire ne peut pas jouer", "Pause tactique"]
+    ["Remplaçant", "C", "Action", "Multi-jeux", null, "Le sixième joueur, prêt à entrer si un titulaire ne peut pas jouer", "Pause tactique"],
+    ["Bootcamp", "E", "Action", "Multi-jeux", null, "Des semaines d'entraînement intensif tous ensemble avant un grand tournoi", "TI4 — KeyArena"]
   ]
 };

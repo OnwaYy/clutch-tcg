@@ -181,5 +181,6 @@ insert into public.cartes (id, serie, rarete, nom) values
   (179, 'ori', 'goat', 'Shotzzy'),
   (180, 'ori', 'goat', 'N0tail'),
   (181, 'ori', 'common', 'Pause tactique'),
-  (182, 'ori', 'common', 'Remplaçant')
+  (182, 'ori', 'common', 'Remplaçant'),
+  (183, 'ori', 'epic', 'Bootcamp')
 on conflict (id) do update set rarete = excluded.rarete, nom = excluded.nom;
