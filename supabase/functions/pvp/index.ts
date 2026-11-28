@@ -8,7 +8,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const RULES: [string, string][] = [
   ['pvp-data.js', 'e1eec45c17198b120e5fd240daa488a26a33310599e026c3b5f8a7d1ebf31faa'],
-  ['pvp-engine.js', '7e0c3b6a7dc33880be8320236ba0c46e884881dbdcfdff9221d507e74ddb5db3'],
+  ['pvp-engine.js', 'b993a142b2cc00137181fda4bd015d494070e4a279f466ccd38b5e397c1b8c05'],
 ];
 for (const [name, sha] of RULES) {
   const code = await (await fetch('https://onwayy.github.io/clutch-tcg/js/' + name + '?v=' + sha.slice(0, 8))).text();
@@ -81,22 +81,22 @@ Deno.serve(async (req) => {
     if (act === 'start') {
       const open = await current();
       if (open) return json({ match: pack(open), resumed: true });
-      const { data: deck } = await admin.from('decks').select('cartes').eq('id', body.deck).eq('joueur', u).single();
+      const { data: deck } = await admin.from('decks').select('cartes, pouvoir').eq('id', body.deck).eq('joueur', u).single();
       if (!deck) return fail('Deck introuvable.');
       const { data: err } = await admin.rpc('_deck_erreur', { u, cartes: deck.cartes });
       if (err) return fail(err);
       const { data: me } = await admin.from('profils').select('pseudo').eq('id', u).single();
       // adversaire : le deck d'un vrai joueur (joué par l'ordinateur), sinon une académie
-      let adv = '', advId: string | null = null, advDeck: number[] | null = null;
-      const { data: pool } = await admin.from('decks').select('cartes, joueur, profils(pseudo)').neq('joueur', u).order('maj_le', { ascending: false }).limit(40);
+      let adv = '', advId: string | null = null, advDeck: number[] | null = null, advPw: string | null = null;
+      const { data: pool } = await admin.from('decks').select('cartes, pouvoir, joueur, profils(pseudo)').neq('joueur', u).order('maj_le', { ascending: false }).limit(40);
       const cand = (pool || []).filter((d: any) => d.profils?.pseudo && !PVP.deckError(d.cartes)).sort(() => Math.random() - .5);
       for (const d of cand.slice(0, 4)) {
         const { data: e2 } = await admin.rpc('_deck_erreur', { u: d.joueur, cartes: d.cartes });
-        if (!e2) { adv = d.profils.pseudo; advId = d.joueur; advDeck = d.cartes; break; }
+        if (!e2) { adv = d.profils.pseudo; advId = d.joueur; advDeck = d.cartes; advPw = d.pouvoir; break; }
       }
       if (!advDeck) { const b = BOTS[Math.floor(Math.random() * BOTS.length)]; adv = b[0]; advDeck = botDeck(b[1], Math.random() < .5 ? 'CPE' : 'CPEL'); }
       const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-      const st = PVP.newMatch(deck.cartes, advDeck, { seed, names: [me?.pseudo || 'Toi', adv] });
+      const st = PVP.newMatch(deck.cartes, advDeck, { seed, names: [me?.pseudo || 'Toi', adv], pw: [deck.pouvoir, advPw] });
       const steps = st.cur === 1 ? PVP.aiTurn(st, 1, 0) : [];          // l'ordinateur commence
       const { data: saison } = await admin.rpc('pvp_saison');
       const { data: row, error } = await admin.from('pvp_matchs').insert({ joueur: u, deck: deck.cartes, adversaire: adv, adv_id: advId, adv_deck: advDeck, etat: st, tour: 1, saison }).select('*').single();

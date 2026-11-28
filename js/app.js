@@ -204,7 +204,7 @@
         d.decks = d.decks || []; d.deckN = d.deckN || 0;
         let x = a.p_id && d.decks.find(function (y) { return y.id === a.p_id; });
         if (!x) { if (d.decks.length >= 10) throw new Error('10 decks maximum.'); x = { id: ++d.deckN }; d.decks.unshift(x); }
-        Object.assign(x, { nom: a.p_nom, cartes: a.p_cartes.slice(), maj_le: new Date().toISOString() }); save(d); return x.id;
+        Object.assign(x, { nom: a.p_nom, cartes: a.p_cartes.slice(), pouvoir: a.p_pouvoir || null, maj_le: new Date().toISOString() }); save(d); return x.id;
       },
       supprimer_deck: function (a) { const d = me(); d.decks = (d.decks || []).filter(function (x) { return x.id !== a.p_id; }); save(d); },
       mon_pvp: function () {
@@ -226,7 +226,7 @@
           const v = function (x) { return ((x.k === 'u' ? x.a + x.h : 4) + x.fx.length * 2 + x.kw.length) / (x.c + 1); };
           const bot = [], add = function (list, cap) { list.sort(function (x, y) { return v(y) - v(x); }).forEach(function (x) { for (let k = 0; k < 2 && bot.length < cap; k++) bot.push(x.id); }); };
           add(ok.filter(function (x) { return x.k === 'u'; }), 14); add(ok.filter(function (x) { return x.k === 's'; }), 20);
-          const m = { id: 'demo-' + Date.now(), seq: 1, adv: NOMS[fam], st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', NOMS[fam]] }) };
+          const m = { id: 'demo-' + Date.now(), seq: 1, adv: NOMS[fam], st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', NOMS[fam]], pw: [deck.pouvoir, null] }) };
           const steps = m.st.cur === 1 ? P.aiTurn(m.st, 1, 0) : [];
           d.match = m; save(d); return { match: pack(m), steps: steps };
         }
@@ -1008,7 +1008,7 @@
         const fam = {}; d.cartes.forEach(function (x) { const f = PV.DEFS[x].fam; fam[f] = (fam[f] || 0) + 1; });
         const main = Object.keys(fam).sort(function (a, b) { return fam[b] - fam[a]; }).slice(0, 2).map(function (f) { return FAMN[f] + ' ×' + fam[f]; }).join(' · ');
         return '<div class="ar-deck' + (d.id === ARN.sel ? ' sel' : '') + '"><div class="ar-fan">' + top.map(function (x) { return miniCard(x); }).join('') + '</div>' +
-          '<div class="ar-deck-in"><b>' + esc(d.nom) + '</b><small>' + main + '</small>' + (d.valide ? '' : '<small class="bad">Il te manque des cartes de ce deck</small>') + '</div>' +
+          '<div class="ar-deck-in"><b>' + esc(d.nom) + '</b><small>' + main + ' · Pouvoir ' + esc(PV.POWERS[d.pouvoir || PV.deckFamily(d.cartes)].nom) + '</small>' + (d.valide ? '' : '<small class="bad">Il te manque des cartes de ce deck</small>') + '</div>' +
           (d.valide && d.id !== ARN.sel ? '<button class="btn btn-ghost btn-sm" type="button" data-deck-sel="' + d.id + '">Choisir</button>' : '') +
           '<button class="btn btn-dark btn-sm" type="button" data-deck-edit="' + d.id + '">Modifier</button></div>';
       }).join('') : '<p class="am-empty">Aucun deck pour l\'instant. Crée ton premier deck de 20 cartes avec ta collection.</p>');
@@ -1035,14 +1035,14 @@
   });
 
   // ---------- Éditeur de deck ----------
-  const DK = { id: null, nom: '', cards: [], q: '', fam: '', cost: '' };
+  const DK = { id: null, nom: '', cards: [], q: '', fam: '', cost: '', pw: null };
   function openDeck(id) {
     if (!USER || !S) { openAuth('login'); return; }
     const d = id === 'new' ? null : (ARN.decks || []).find(function (x) { return x.id === +id; });
-    Object.assign(DK, { id: d ? d.id : null, nom: d ? d.nom : 'Deck ' + ((ARN.decks || []).length + 1), cards: d ? d.cartes.filter(function (x) { return owns(x); }) : [], q: '', fam: '', cost: '' });
+    Object.assign(DK, { id: d ? d.id : null, nom: d ? d.nom : 'Deck ' + ((ARN.decks || []).length + 1), cards: d ? d.cartes.filter(function (x) { return owns(x); }) : [], q: '', fam: '', cost: '', pw: d && d.pouvoir || null });
     $('#dkName').value = DK.nom; $('#dkQ').value = ''; $('#dkFam').value = ''; $('#dkCost').value = '';
     $('#dkDel').hidden = !DK.id; $('#dkErr').textContent = '';
-    $('#dkPrev').innerHTML = '<p class="muted">Survole une carte pour voir son effet.</p>';
+    $('#dkPrev').hidden = true;
     openModal('#dkModal'); renderDeck();
   }
   const dkMax = function (cid) { return Math.min('LSG'.indexOf(PV.DEFS[cid].r) >= 0 ? 1 : 2, (S.collection || {})[cid] || 0); };
@@ -1056,18 +1056,30 @@
     const fam = {}, clubs = {}; DK.cards.forEach(function (x) { const d = PV.DEFS[x]; fam[d.fam] = (fam[d.fam] || 0) + 1; d.tags.forEach(function (t) { if (t.indexOf('club:') === 0) clubs[t] = (clubs[t] || 0) + 1; }); });
     $('#dkSyn').innerHTML = Object.keys(fam).sort(function (a, b) { return fam[b] - fam[a]; }).slice(0, 3).map(function (f) { return '<span>' + FAMN[f] + ' <b>' + fam[f] + '</b></span>'; }).join('') +
       Object.keys(clubs).filter(function (c) { return clubs[c] >= 2; }).sort(function (a, b) { return clubs[b] - clubs[a]; }).slice(0, 3).map(function (c) { return '<span>' + esc((window.PVP_CLUBS || {})[c.slice(5)] || c) + ' <b>' + clubs[c] + '</b></span>'; }).join('') +
-      (DK.cards.length ? '<span class="pw" title="' + esc(PV.powerText(PV.deckFamily(DK.cards))) + '">Pouvoir <b>' + esc(PV.POWERS[PV.deckFamily(DK.cards)].nom) + '</b></span>' : '');
+      '';
+    // pouvoir : choisi par le joueur, sinon celui conseillé par la famille principale
+    const rec = PV.deckFamily(DK.cards), cur = DK.pw || rec;
+    $('#dkPw').innerHTML = ['FPS', 'MOBA', 'RTS', 'COMBAT', 'SPORT', 'MULTI'].map(function (f) {
+      return '<button type="button" class="dk-pwb' + (f === cur ? ' on' : '') + '" data-dk-pw="' + f + '"><b>' + esc(PV.POWERS[f].nom) + '</b><small>' + esc(PV.powerText(f)) + '</small>' + (f === rec && DK.cards.length ? '<em>conseillé</em>' : '') + '</button>';
+    }).join('');
+    $('#dkPwNote').textContent = DK.pw ? 'Choisi par toi.' : 'Automatique : suit la famille la plus présente (' + FAMN[rec] + ').';
     const q = DK.q.trim().toLowerCase();
     const pool = CATALOG.filter(function (c) { const d = PV.DEFS[c.id]; return owns(c.id) && (!DK.fam || d.fam === DK.fam) && (!DK.cost || (DK.cost === '6' ? d.c >= 6 : d.c === +DK.cost)) && (!q || (c.name + ' ' + c.game).toLowerCase().indexOf(q) >= 0); })
       .sort(function (a, b) { return PV.DEFS[a.id].c - PV.DEFS[b.id].c || RORDER[b.rarity] - RORDER[a.rarity] || a.id - b.id; });
     $('#dkGrid').innerHTML = pool.length ? pool.map(function (c) {
       const k = dkCount(c.id), mx2 = dkMax(c.id);
-      return '<button class="dk-pc" type="button" data-dk-add="' + c.id + '"' + (k >= mx2 || n >= 20 ? ' disabled' : '') + '>' + gcHTML(c.id) + '<span class="n' + (k ? ' in' : '') + '">' + (k ? k + '/' + mx2 + ' dans le deck' : '×' + S.collection[c.id]) + '</span></button>';
+      return '<div class="dk-pc' + (k ? ' in' : '') + (k >= mx2 || n >= 20 ? ' full' : '') + '" role="button" tabindex="0" data-dk-add="' + c.id + '" data-cid="' + c.id + '">' + gcHTML(c.id) +
+        (k ? '<button class="dk-minus" type="button" data-dk-rm="' + c.id + '" aria-label="Retirer une copie">−</button>' : '') +
+        '<span class="n' + (k ? ' in' : '') + '">' + (k ? k + '/' + mx2 + ' dans le deck' : 'Ajouter') + '</span></div>';
     }).join('') : '<p class="am-empty">Aucune carte ne correspond.</p>';
     const grp = {}; DK.cards.forEach(function (x) { grp[x] = (grp[x] || 0) + 1; });
     const ids = Object.keys(grp).map(Number).sort(function (a, b) { return PV.DEFS[a].c - PV.DEFS[b].c || a - b; });
-    $('#dkList').innerHTML = ids.length ? ids.map(function (x) { const c = BY_ID[x]; return '<button class="dk-li r-' + c.rarity + '" type="button" data-dk-rm="' + x + '" data-cid="' + x + '" title="Retirer"><i>' + PV.DEFS[x].c + '</i><span>' + esc(window.PVP_NAMES[x]) + '</span><small>' + (PV.DEFS[x].k === 'u' ? PV.DEFS[x].a + '/' + PV.DEFS[x].h : 'Sort') + '</small><em>' + (grp[x] > 1 ? '×' + grp[x] : '') + '</em></button>'; }).join('')
-      : '<p class="am-empty">Clique sur des cartes pour les ajouter à ton deck.</p>';
+    $('#dkList').innerHTML = ids.length ? ids.map(function (x) {
+      const c = BY_ID[x], more = grp[x] < dkMax(x) && n < 20;
+      return '<div class="dk-li r-' + c.rarity + '" data-cid="' + x + '"><i>' + PV.DEFS[x].c + '</i><span>' + esc(window.PVP_NAMES[x]) + '</span><small>' + (PV.DEFS[x].k === 'u' ? PV.DEFS[x].a + '/' + PV.DEFS[x].h : 'Sort') + '</small><em>×' + grp[x] + '</em>' +
+        '<button type="button" class="dk-rm" data-dk-rm="' + x + '" aria-label="Retirer une copie" title="Retirer">−</button><button type="button" class="dk-add" data-dk-add="' + x + '" aria-label="Ajouter une copie" title="Ajouter"' + (more ? '' : ' disabled') + '>+</button></div>';
+    }).join('') : '<p class="am-empty">Ton deck est vide. Clique sur une carte à gauche pour l\'ajouter.</p>';
+    $('#dkCount2').textContent = n + '/20'; $('#dkClear').hidden = !n;
     $('#dkSave').disabled = n !== 20;
   }
   // Compléter automatiquement : on suit la famille la plus présente, puis les meilleures cartes
@@ -1089,13 +1101,22 @@
     renderDeck();
   }
   $('#dkModal').addEventListener('click', function (e) {
-    const t = e.target.closest('button, .modal-bg'); if (!t) return;
+    const t = e.target.closest('[data-dk-rm], [data-dk-add], [data-dk-pw], [data-dk-close], #dkClear, .modal-bg'); if (!t || t.disabled) return;
     if (t.dataset.dkClose !== undefined) { closeModal($('#dkModal')); return; }
     const keep = function () { const g = $('#dkGrid'), st = g.scrollTop; renderDeck(); g.scrollTop = st; };
     if (t.dataset.dkAdd) { const id = +t.dataset.dkAdd; if (DK.cards.length < 20 && dkCount(id) < dkMax(id)) DK.cards.push(id); keep(); return; }
     if (t.dataset.dkRm) { const i = DK.cards.lastIndexOf(+t.dataset.dkRm); if (i >= 0) DK.cards.splice(i, 1); keep(); return; }
+    if (t.dataset.dkPw) { DK.pw = t.dataset.dkPw === PV.deckFamily(DK.cards) && !DK.pw ? null : t.dataset.dkPw; renderDeck(); return; }
+    if (t.id === 'dkClear') { DK.cards = []; renderDeck(); return; }
   });
-  $('#dkModal').addEventListener('mouseover', function (e) { const g = e.target.closest('[data-cid]'); if (g && g._c !== 1) $('#dkPrev').innerHTML = bigCard(+g.dataset.cid); });
+  // Aperçu flottant de la carte survolée
+  $('#dkModal').addEventListener('mouseover', function (e) {
+    const g = e.target.closest('[data-cid]'), pv = $('#dkPrev');
+    if (!g || !matchMedia('(hover: hover)').matches) { pv.hidden = true; return; }
+    if (pv._c !== g.dataset.cid) { pv.innerHTML = bigCard(+g.dataset.cid); pv._c = g.dataset.cid; }
+    pv.hidden = false;
+  });
+  $('#dkModal').addEventListener('mouseleave', function () { $('#dkPrev').hidden = true; });
   $('#dkQ').addEventListener('input', function () { DK.q = this.value; renderDeck(); });
   $('#dkFam').addEventListener('change', function () { DK.fam = this.value; renderDeck(); });
   $('#dkCost').addEventListener('change', function () { DK.cost = this.value; renderDeck(); });
@@ -1106,7 +1127,7 @@
   $('#dkSave').addEventListener('click', async function () {
     const err = PV.deckError(DK.cards, S.collection); if (err) { $('#dkErr').textContent = err; return; }
     const btn = this; busy(btn, true, 'Enregistrement…');
-    try { const id = await rpc('sauver_deck', { p_id: DK.id, p_nom: DK.nom.trim() || 'Mon deck', p_cartes: DK.cards }); ARN.sel = id; try { localStorage.setItem('clutch-pvp-deck', id); } catch (x) {} closeModal($('#dkModal')); toast('Deck enregistré.'); loadArene(); }
+    try { const id = await rpc('sauver_deck', { p_id: DK.id, p_nom: DK.nom.trim() || 'Mon deck', p_cartes: DK.cards, p_pouvoir: DK.pw || PV.deckFamily(DK.cards) }); ARN.sel = id; try { localStorage.setItem('clutch-pvp-deck', id); } catch (x) {} closeModal($('#dkModal')); toast('Deck enregistré.'); loadArene(); }
     catch (x) { $('#dkErr').textContent = x.message; }
     busy(btn, false);
   });

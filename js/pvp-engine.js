@@ -148,7 +148,7 @@
   function newMatch(deckA, deckB, opts) {
     opts = opts || {};
     const st = { v: 2, rng: (opts.seed >>> 0) || 1, n: 0, turn: 0, cur: 0, over: false, res: null, names: opts.names || ['Toi', 'Adversaire'], pl: [] };
-    [deckA, deckB].forEach(function (deck, p) { st.pl[p] = { hp: HERO_HP, max: 0, mana: 0, deck: shuffle(st, deck.slice()), hand: [], board: [], grave: [], fat: 0, pw: deckFamily(deck), pwu: 0 }; });
+    [deckA, deckB].forEach(function (deck, p) { const pw = opts && opts.pw && POWERS[opts.pw[p]] ? opts.pw[p] : deckFamily(deck); st.pl[p] = { hp: HERO_HP, max: 0, mana: 0, deck: shuffle(st, deck.slice()), hand: [], board: [], grave: [], fat: 0, pw: pw, pwu: 0 }; });
     const first = rnd(st) < .5 ? 0 : 1;
     const ev = [];
     for (let i = 0; i < 3; i++) { draw(st, first, '*', ev); draw(st, 1 - first, '*', ev); }
