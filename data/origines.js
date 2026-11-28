@@ -191,7 +191,9 @@ window.ORIGINES = {
     "Prolongations": {"img": "assets/cartes/prolongations.jpg?v=8416fb9b", "color": "#1c3d2a", "photo": true},
     "Décision de l'arbitre": {"img": "assets/cartes/decision-de-l-arbitre.jpg?v=8bdc1d0c", "color": "#2a1f4a", "photo": true},
     "Sponsor": {"img": "assets/cartes/sponsor.jpg?v=8b275797", "color": "#d9dde6", "photo": true},
-    "Ban anti-cheat": {"img": "assets/cartes/ban-anti-cheat.jpg?v=b4764bf9", "color": "#c8283a", "photo": true}
+    "Ban anti-cheat": {"img": "assets/cartes/ban-anti-cheat.jpg?v=b4764bf9", "color": "#c8283a", "photo": true},
+    "Smoke": {"img": "assets/cartes/smoke.jpg?v=5f93075e", "color": "#6f6a5c", "photo": true},
+    "Flashbang": {"img": "assets/cartes/flashbang.jpg?v=884bfeaa", "color": "#c9a76a", "photo": true}
   },
   cards: [
     ["mTw", "C", "Logo de club", "Multi-jeux", null, "Légende allemande des années 2000"],
@@ -384,6 +386,8 @@ window.ORIGINES = {
     ["Pause tactique", "C", "Action", "Multi-jeux", null, "Chaque équipe peut demander une pause en plein match pour se reparler stratégie", "Ascent"],
     ["Remplaçant", "C", "Action", "Multi-jeux", null, "Le sixième joueur, prêt à entrer si un titulaire ne peut pas jouer", "Pause tactique"],
     ["Prolongations", "C", "Action", "Rocket League", null, "Égalité à la fin du temps réglementaire : le prochain but gagne le match", "Remplaçant"],
+    ["Smoke", "C", "Action", "Counter-Strike", null, "Une grenade fumigène bloque la vue de l'adversaire pour avancer à couvert", "Prolongations"],
+    ["Flashbang", "C", "Action", "Counter-Strike", null, "Une grenade aveuglante : l'adversaire ne voit plus rien pendant quelques secondes", "Smoke"],
     ["Décision de l'arbitre", "P", "Action", "Multi-jeux", null, "L'arbitre suspend la partie pour vérifier une action litigieuse", "Evo — Las Vegas"],
     ["Sponsor", "P", "Action", "Multi-jeux", null, "Signer un sponsor, c'est du matériel, des salaires et les moyens de viser plus haut", "Décision de l'arbitre"],
     ["Bootcamp", "E", "Action", "Multi-jeux", null, "Des semaines d'entraînement intensif tous ensemble avant un grand tournoi", "TI4 — KeyArena"],
