@@ -1356,6 +1356,8 @@
     $('#pmMyBoard').innerHTML = v.board[0].map(minionHTML).join('');
     const mana = v.hero[0].mana, max = v.hero[0].max;
     $('#pmMana').innerHTML = '<b>' + mana + '/' + max + '</b><div>' + Array.from({ length: 10 }, function (_, k) { return '<i class="' + (k < mana ? 'on' : '') + '"' + (k >= max ? ' style="opacity:.25"' : '') + '></i>'; }).join('') + '</div>';
+    const fm = v.hero[1].mana, fx = v.hero[1].max;
+    $('#pmFoeMana').innerHTML = '<b>' + fm + '/' + fx + '</b><div>' + Array.from({ length: 10 }, function (_, k) { return '<i class="' + (k < fm ? 'on' : '') + '"' + (k >= fx ? ' style="opacity:.25"' : '') + '></i>'; }).join('') + '</div>';
     const n = v.hand.length;
     $('#pmHand').innerHTML = v.hand.map(function (h, i) {
       return gcHTML(h.c, { cost: h.cost, cls: (h.ok && !MT.busy ? 'ok' : 'no') + (MT.sel && MT.sel.type === 'play' && MT.sel.h === i ? ' sel' : ''), attrs: ' data-h="' + i + '"', style: '--k:' + i + ';--n:' + n });
