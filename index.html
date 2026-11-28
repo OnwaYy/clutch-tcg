@@ -1008,7 +1008,16 @@
   /* ---------- Plateau illustré (images IA dans assets/arene) ---------- */
   .pm-bg { background: radial-gradient(70% 50% at 50% 0%, rgba(140,80,220,.25), transparent 70%), #0f0d1b; }
   .pm-bg::before, .pm-bg::after { display: none; }
-  .pm-plateau { position: absolute; left: 0; right: 0; height: 100vh; height: 100dvh; top: calc(var(--mid, 50vh) - 50vh); top: calc(var(--mid, 50dvh) - 50dvh); background: url(assets/arene/plateau.webp) center / contain no-repeat; }
+  .pm-plateau { position: absolute; left: .5%; right: .5%; top: 0; height: calc(var(--mid, 50vh) * 2); border: 64px solid transparent; border-image: url(assets/arene/plateau.webp) 132 fill / 64px stretch; }
+  .pm-midline { position: absolute; left: calc(.5% + 46px); right: calc(.5% + 46px); top: var(--mid, 50%); height: 2px; margin-top: -1px; background: linear-gradient(90deg, rgba(242,194,91,.15), #d9a646 12%, #f6d78f 50%, #d9a646 88%, rgba(242,194,91,.15)); box-shadow: 0 0 10px rgba(242,194,91,.45); }
+  .pm-ring { position: absolute; left: 50%; top: var(--mid, 50%); width: 92px; height: 92px; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #e2b458; box-shadow: 0 0 14px rgba(242,194,91,.45), inset 0 0 14px rgba(242,194,91,.25); background: radial-gradient(circle, rgba(20,12,36,.9), rgba(20,12,36,.6)); }
+  /* Énergie : dans la plaque du joueur */
+  #pmMana, #pmFoeMana { display: none !important; }
+  .pm-hero .hm { display: grid; justify-items: center; gap: 5px; margin-left: 4px; padding-left: 12px; border-left: 1px solid rgba(242,194,91,.2); }
+  .pm-hero .hm b { font: 900 22px/1 var(--f-display); font-stretch: 85%; color: #d8efff; text-shadow: 0 0 10px rgba(74,168,255,.7); }
+  .pm-hero .hm span { display: flex; gap: 3px; }
+  .pm-hero .hm i { width: 12px; height: 14px; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); background: #2a2440; }
+  .pm-hero .hm i.on { background: radial-gradient(circle at 40% 25%, #e6f7ff, #4aa8ff 45%, #1a4fb8 90%); filter: drop-shadow(0 0 3px rgba(74,168,255,.9)); }
   .pm-hero { background: rgba(12,9,22,.82); border: 1px solid rgba(242,194,91,.35); backdrop-filter: blur(4px); padding: 6px 14px 6px 6px; }
   .pm-hero.foe { border-color: rgba(180,107,255,.4); }
   .pm-hero .pf { position: relative; width: 76px; height: 76px; flex: none; display: grid; place-items: center; }
@@ -1082,7 +1091,7 @@
     .pm-hand { height: 96px; } .pm-hand .gc { --cw: 72px; margin: 0 -12px; transform: translateY(26px) rotate(calc((var(--k) - var(--n) / 2 + .5) * 3deg)); }
     .pm-hand .gc:hover, .pm-hand .gc.sel { transform: translateY(-60px) scale(1.5); margin: 0 4px; }
     .pm-endbtn { font-size: 13px; padding: 10px 12px; } .pm-line #pmTurnTag { font-size: 10px; }
-    .pm-mana { right: 6px; bottom: 206px; } .pm .pm-mana i { width: 9px; height: 9px; } .pm-hero .pf { width: 50px; height: 50px; } .pm-hero .pf .avatar { width: 40px; height: 40px; font-size: 15px; } .pm-hero .hp { left: 32px; } .pm-endbtn { width: 78px; height: 78px; font-size: 10px; padding: 0 12px; } .pm-pw { width: 44px; height: 44px; } .pm-pw.foe { width: 38px; height: 38px; } .pm-plateau { background-size: auto 100%; } .pm-mana.foe { top: 66px; bottom: auto; } .pm-mana.foe i { width: 9px; height: 11px; } .pm-hero.foe .hn small { display: none; } .pm-hero.foe { max-width: calc(100% - 96px); } .pm-pw { width: 64px; min-height: 40px; padding: 4px; } .pm-pw small { display: none; } .pm-pw b { font-size: 10px; } .pm-choice .gc { --cw: 104px; } .pm-choice .opts { gap: 8px; } .pm-hero.foe { justify-self: start; margin-left: 4px; } .pm-msg { font-size: 20px; padding: 12px 20px; white-space: nowrap; } .pm-mana i { width: 9px; height: 11px; } .pm-mana b { font-size: 16px; }
+    .pm-mana { right: 6px; bottom: 206px; } .pm .pm-mana i { width: 9px; height: 9px; } .pm-hero .pf { width: 50px; height: 50px; } .pm-hero .pf .avatar { width: 40px; height: 40px; font-size: 15px; } .pm-hero .hp { left: 32px; } .pm-endbtn { width: 78px; height: 78px; font-size: 10px; padding: 0 12px; } .pm-pw { width: 44px; height: 44px; } .pm-pw.foe { width: 38px; height: 38px; } .pm-plateau { border-width: 34px; border-image-width: 34px; } .pm-midline { left: 28px; right: 28px; } .pm-ring { width: 56px; height: 56px; } .pm-hero .hm { padding-left: 6px; margin-left: 0; } .pm-hero .hm b { font-size: 15px; } .pm-hero .hm i { width: 7px; height: 9px; } .pm-hero .hm span { gap: 2px; } .pm-mana.foe { top: 66px; bottom: auto; } .pm-mana.foe i { width: 9px; height: 11px; } .pm-hero.foe .hn small { display: none; } .pm-hero.foe { max-width: calc(100% - 96px); } .pm-pw { width: 64px; min-height: 40px; padding: 4px; } .pm-pw small { display: none; } .pm-pw b { font-size: 10px; } .pm-choice .gc { --cw: 104px; } .pm-choice .opts { gap: 8px; } .pm-hero.foe { justify-self: start; margin-left: 4px; } .pm-msg { font-size: 20px; padding: 12px 20px; white-space: nowrap; } .pm-mana i { width: 9px; height: 11px; } .pm-mana b { font-size: 16px; }
     .pm-prev { left: 50%; top: 40%; transform: translate(-50%, -50%); }
     .pm-quit { top: 4px; right: 4px; padding: 6px 8px; font-size: 11px; }
     .pm-foehand i { width: 14px; height: 20px; }
@@ -1870,7 +1879,7 @@
 <div class="defi-bar" id="defiBar" hidden></div>
 
 <div class="pm" id="pvpMatch" hidden>
-  <div class="pm-bg"><i class="pm-plateau"></i></div>
+  <div class="pm-bg"><i class="pm-plateau"></i><i class="pm-midline"></i><i class="pm-ring"></i></div>
   <div class="pm-hero foe" data-id="h1" id="pmFoeHero"></div>
   <div class="pm-foehand" id="pmFoeHand"></div>
   <div class="pm-board foe" id="pmFoeBoard"></div>
@@ -2070,6 +2079,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/pvp-data.js?v=d3c27dce"></script>
 <script src="js/pvp-engine.js?v=50c90995"></script>
-<script src="js/app.js?v=8b76dae5"></script>
+<script src="js/app.js?v=7158d1e9"></script>
 </body>
 </html>
