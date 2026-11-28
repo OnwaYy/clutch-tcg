@@ -258,6 +258,7 @@ Deno.serve(async (req) => {
       const st = PVP.newMatch(deck.cartes, advDeck, { seed, names: [me?.pseudo || 'Toi', adv], pw: [deck.pouvoir, advPw] });
       const steps = st.cur === 1 ? PVP.aiTurn(st, 1, 0) : [];          // l'ordinateur commence
       const { data: row, error } = await admin.from('pvp_matchs').insert({ joueur: u, deck: deck.cartes, adversaire: adv, adv_id: advId, adv_deck: advDeck, etat: st, tour: 1, saison: await saison(), entrainement: !!body.training }).select('*').single();
+      if (error?.code === '23505') { const o = await current(); if (o) return json({ match: await packAny(o), resumed: true }); }
       if (error) throw error;
       return json({ match: pack(row), steps });
     }

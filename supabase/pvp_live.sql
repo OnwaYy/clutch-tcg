@@ -92,3 +92,6 @@ language sql stable security definer set search_path = '' as $$
   from public.profils p where p.id = u
 $$;
 alter table public.pvp_matchs add column if not exists entrainement boolean not null default false;
+
+-- un seul match ouvert par joueur (évite les doubles clics qui créent plusieurs matchs)
+create unique index if not exists pvp_matchs_un_ouvert on pvp_matchs(joueur) where not fini;

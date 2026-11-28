@@ -1203,8 +1203,11 @@
   // Match contre l'ordinateur (si personne n'est trouvé)
   async function startBot(training) {
     if (!ARN.sel) { toast('Choisis d\'abord un deck complet.', true); return; }
+    if (startBot.busy) return;
+    startBot.busy = true; const tb = $('#arTrain'); busy(tb, true, 'Chargement…');
     try { const r = await pvpCall('start', { deck: ARN.sel, training: !!training }); if (!r.match) throw new Error('Match introuvable.'); await openMatch(r.match, r.steps || [], r.resumed); }
     catch (e) { toast(e.message, true); }
+    startBot.busy = false; busy(tb, false);
     renderArene();
   }
   // ---------- Recherche d'adversaire / attente d'un défi ----------
@@ -1338,9 +1341,10 @@
   function heroHTML(i) {
     const v = MT.v, h = v.hero[i], name = i === 0 ? myName() : foeName(), av = i === 0 ? avatarHTML(S && S.avatar && owns(S.avatar) ? S.avatar : null, name) : avatarHTML(null, name);
     const P = PV.POWERS[h.pw], tip = esc(P.nom + ' (' + PV.POWER_COST + ' énergie) : ' + PV.powerText(h.pw));
-    const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw title="' + tip + '"><i>' + PV.POWER_COST + '</i>' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></button>'
-      : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" title="' + tip + '">' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></span>';
-    return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span><span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw +
+    const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw aria-label="' + tip + '"><i>' + PV.POWER_COST + '</i>' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b></button>'
+      : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" tabindex="0" aria-label="' + tip + '">' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b></span>';
+    const pwTip = '<span class="pm-pwtip"><b>' + esc(P.nom) + '</b><em>' + PV.POWER_COST + ' énergie · 1 fois par tour' + (h.pwu ? ' · déjà utilisé' : '') + '</em>' + esc(PV.powerText(h.pw)) + '</span>';
+    return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span><span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw + pwTip +
       '<span class="hm" title="Énergie"><b>' + h.mana + '/' + h.max + '</b><span>' + Array.from({ length: Math.max(1, h.max) }, function (_, k) { return '<i class="' + (k < h.mana ? 'on' : '') + '"></i>'; }).join('') + '</span></span>';
   }
   function minionHTML(m) {

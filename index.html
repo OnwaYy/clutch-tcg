@@ -1030,6 +1030,12 @@
   .pm-pw.ok { box-shadow: 0 0 0 2px #46ff86, 0 0 20px rgba(70,255,134,.55); }
   .pm-pw.sel { box-shadow: 0 0 0 3px #fff, 0 0 22px rgba(242,194,91,.85); }
   .pm-pw.foe { background: url(assets/arene/bouton-rond.webp) center / contain no-repeat; filter: hue-rotate(205deg); width: 46px; height: 46px; color: #fff; box-shadow: none; }
+  .pm-pwtip { position: absolute; z-index: 30; right: -40px; bottom: calc(100% + 12px); transform: translateY(4px); width: 240px; padding: 10px 12px; border-radius: 10px; background: rgba(12,10,20,.96); box-shadow: 0 0 0 1px rgba(242,194,91,.55), 0 12px 28px rgba(0,0,0,.6); font: 500 13px/1.35 'Barlow', sans-serif; color: #e9e6f5; text-align: left; opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; }
+  .pm-pwtip b { display: block; font: 800 14px/1.1 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: #f2c25b; }
+  .pm-pwtip em { display: block; margin: 3px 0 6px; font: 600 11px var(--f-mono); font-style: normal; letter-spacing: .06em; color: #8fd0ff; }
+  #pmFoeHero .pm-pwtip { bottom: auto; top: calc(100% + 12px); transform: translateY(-4px); }
+  .pm-hero:has(.pm-pw:hover), .pm-hero:has(.pm-pw:focus-visible) { z-index: 40; }
+  .pm-pw:hover + .pm-pwtip, .pm-pw:focus-visible + .pm-pwtip, .pm-pw.sel + .pm-pwtip { opacity: 1; transform: none; }
   .pm-endbtn { width: 118px; height: 118px; padding: 0 20px; border-radius: 50%; display: grid; place-items: center; text-align: center; font: 900 15px/1.05 var(--f-display); font-stretch: 105%; text-transform: uppercase; color: #fbe7b0; text-shadow: 0 2px 4px rgba(0,0,0,.7);
     background: url(assets/arene/bouton-rond.webp) center / contain no-repeat; box-shadow: none; }
   .pm-endbtn:hover { transform: scale(1.05); } .pm-endbtn:active { transform: scale(.97); box-shadow: none; }
@@ -2080,6 +2086,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/pvp-data.js?v=d3c27dce"></script>
 <script src="js/pvp-engine.js?v=50c90995"></script>
-<script src="js/app.js?v=38b4fbb7"></script>
+<script src="js/app.js?v=18249ed3"></script>
 </body>
 </html>
