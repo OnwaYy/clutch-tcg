@@ -252,39 +252,39 @@ spell(189, 2, play('freeze', t='enemyMin'), play('dmg', n=1, t='enemyMin'))  # F
 spell(190, 6, play('buff', a=3, h=3, t='allFriendMin'))                  # Baron Nashor
 spell(191, 2, play('heal', n=4, t='myHero'), play('draw', n=1, f='*'))  # Recall
 spell(192, 2, play('armor', n=4, t='myHero'), play('draw', n=1, f='RTS'))# Bunker
-spell(193, 1, play('armor', n=3, t='myHero'))                           # Parade
-spell(194, 2, play('freeze', t='enemyMin'), play('armor', n=2, t='myHero'))# Combo breaker
+spell(193, 1, play('armor', n=3, t='myHero'), play('draw', n=1, f='COMBAT'))                           # Parade
+spell(194, 1, play('freeze', t='enemyMin'), play('armor', n=2, t='myHero'))# Combo breaker
 spell(195, 2, play('dmg', n=3, t='min'))                                # Démolition
 spell(196, 2, play('armor', n=3, t='myHero'), play('draw', n=1, f='*')) # Save
-spell(197, 1, play('buff', a=2, h=0, t='friendMin'), play('kw', k='charge', t='friendMin'))# Boost
+spell(197, 1, play('buff', a=1, h=0, t='friendMin'), play('kw', k='charge', t='friendMin'))# Boost
 spell(198, 3, play('summon', n=3, tok=904))                             # Zerg rush
 spell(199, 1, play('draft', f='RTS'))                                   # Scouting
 spell(200, 3, play('dmg', n=4, t='min'))                                # Super combo
-unit(201, 2, 2, 3, (), aura('buff', a=1, h=1, f=club('GaleForce')))     # Gale Force eSports
-unit(202, 2, 2, 3, (), aura('buff', a=1, h=1, f=club('NRG')))           # NRG
+unit(201, 2, 1, 3, (), aura('buff', a=1, h=1, f=club('GaleForce')))     # Gale Force eSports
+unit(202, 2, 1, 3, (), aura('buff', a=1, h=1, f=club('NRG')))           # NRG
 unit(203, 2, 3, 2, ('rush',))                                           # Team BDS
 unit(204, 1, 1, 3, ('taunt',))                                          # Spacestation Gaming
 unit(205, 2, 2, 2, (), play('draw', n=1, f='RL'))                       # Alpha54
-unit(206, 3, 3, 2, ('charge',))                                         # Vatira
+unit(206, 3, 3, 1, ('charge',))                                         # Vatira
 unit(207, 3, 3, 3, (), play('buff', a=1, h=1, t='friendMin'))           # Fairy Peak!
 unit(208, 3, 2, 4, ('taunt',))                                          # Kuxir97
 unit(209, 4, 3, 5, ('taunt',))                                          # GarrettG
 unit(210, 4, 4, 3, (), play('dmg', n=2, t='enemyMin'))                  # Squishy
-unit(211, 5, 4, 4, ('charge',))                                         # jstn
+unit(211, 5, 4, 3, ('charge',))                                         # jstn
 unit(212, 6, 5, 6, (), play('buff', a=1, h=1, t='allFriendMin', f='J&RL'))  # Turbopolsa
 unit(213, 2, 3, 2, ('rush',))                                             # Infiltration
 unit(214, 2, 2, 3, (), play('armor', n=2, t='myHero'))                    # Punk
 unit(215, 3, 3, 3, (), play('dmg', n=1, t='enemy'))                       # Knee
 unit(216, 2, 2, 2, (), play('draw', n=1, f='COMBAT'))                     # Mew2King
 unit(217, 3, 2, 5, ('taunt',))                                            # Hungrybox
-unit(218, 3, 2, 3, ('wind',))                                             # Leffen
+unit(218, 4, 3, 3, ('wind',))                                             # Leffen
 unit(219, 4, 4, 4, (), play('freeze', t='enemyMin'))                      # Arslan Ash
-unit(220, 4, 3, 4, ('rush', 'life'))                                      # Zain
+unit(220, 4, 4, 4, ('rush', 'life'))                                      # Zain
 unit(221, 5, 4, 5, (), play('buff', a=1, h=1, t='allFriendMin', f='J&COMBAT'))  # SonicFox
 unit(222, 5, 5, 5, ('shield',), play('armor', n=5, t='myHero'))           # Daigo — Evo Moment 37
-unit(223, 3, 3, 3, ('stealth',))                                          # Moon
-unit(224, 3, 2, 4, ('shield',))                                           # Bisu
-unit(225, 4, 3, 3, (), play('summon', n=2, tok=904))                      # Rogue
+unit(223, 3, 3, 4, ('stealth',))                                          # Moon
+unit(224, 3, 3, 4, ('shield',))                                           # Bisu
+unit(225, 4, 3, 4, (), play('summon', n=2, tok=904))                      # Rogue
 unit(226, 5, 4, 4, (), play('dmg', n=2, t='allEnemyMin'))                 # Maru
 
 assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
