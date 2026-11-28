@@ -213,9 +213,12 @@
       },
       classement_pvp: function () { const d = load(), r = d && d.pvp; return (r && d.pseudo ? [{ pseudo: d.pseudo, avatar: d.avatar || null, titre: d.titre || 'recrue', points: r.points, victoires: r.v, defaites: r.l }] : []).concat([{ pseudo: 'Nyx', avatar: null, titre: 'legendes', points: 120, victoires: 6, defaites: 3 }]).sort(function (a, b) { return b.points - a.points; }); },
       recuperer_saison: function () { throw new Error('Rien à récupérer pour cette saison.'); },
+      mes_defis: function () { return []; },
       pvp_demo: function (a) {
         const P = window.PVP, d = me();
         const pack = function (m) { return { id: m.id, seq: m.seq, view: P.view(m.st, 0), adv: m.adv, bot: true }; };
+        if (a.action === 'queue') return { wait: true };
+        if (a.action === 'unqueue') return { ok: true };
         if (a.action === 'state') return { match: d.match && (!a.id || d.match.id === a.id) ? pack(d.match) : null };
         if (a.action === 'start') {
           if (d.match && !d.match.st.over) return { match: pack(d.match), resumed: true };
@@ -786,7 +789,7 @@
     const who = function (a) { return avatarHTML(a.avatar, a.pseudo) + '<div class="am-who"><a href="' + plink(a.pseudo) + '">' + esc(a.pseudo) + '</a>' + (a.titre && a.titre !== 'recrue' ? titleChip(a.titre, 1) : '') + '</div>'; };
     let h = '';
     if (rec.length) h += '<div class="am-sec">Demandes reçues</div>' + rec.map(function (a) { return '<div class="am-row new">' + who(a) + '<div class="am-act"><button class="btn btn-gold btn-sm" type="button" data-am-ok="' + esc(a.pseudo) + '">Accepter</button><button class="btn btn-ghost btn-sm" type="button" data-am-no="' + esc(a.pseudo) + '">Refuser</button></div></div>'; }).join('');
-    if (amis.length) h += (rec.length ? '<div class="am-sec">Amis</div>' : '') + amis.map(function (a) { return '<div class="am-row">' + who(a) + '<div class="am-act"><button class="btn btn-gold btn-sm" type="button" data-ex-new="' + esc(a.pseudo) + '">Échanger</button><button class="am-x" type="button" data-am-del="' + esc(a.pseudo) + '" title="Retirer de mes amis">×</button></div></div>'; }).join('');
+    if (amis.length) h += (rec.length ? '<div class="am-sec">Amis</div>' : '') + amis.map(function (a) { return '<div class="am-row">' + who(a) + '<div class="am-act"><button class="btn btn-dark btn-sm" type="button" data-duel="' + esc(a.pseudo) + '">⚔️ Défier</button><button class="btn btn-gold btn-sm" type="button" data-ex-new="' + esc(a.pseudo) + '">Échanger</button><button class="am-x" type="button" data-am-del="' + esc(a.pseudo) + '" title="Retirer de mes amis">×</button></div></div>'; }).join('');
     if (env.length) h += '<div class="am-sec">Demandes envoyées</div>' + env.map(function (a) { return '<div class="am-row">' + who(a) + '<div class="am-act"><span class="muted" style="font-size:13px">En attente</span><button class="am-x" type="button" data-am-del="' + esc(a.pseudo) + '" title="Annuler la demande">×</button></div></div>'; }).join('');
     $('#amList').innerHTML = h || '<p class="am-empty">Pas encore d\'amis. Ajoute un joueur avec son pseudo, ou depuis son profil dans le classement.</p>';
     $('#amCount').textContent = amis.length ? amis.length + ' ami' + (amis.length > 1 ? 's' : '') : '';
@@ -817,6 +820,7 @@
     amAct('demander_ami', { p_pseudo: v }, function (r) { $('#amiInput').value = ''; return r === 'ami' ? 'Vous êtes maintenant amis !' : 'Demande envoyée à ' + v + '.'; });
   });
   document.addEventListener('click', function (e) {
+    const dl = e.target.closest('[data-duel]'); if (dl) { challengeFriend(dl.dataset.duel); return; }
     const t = e.target.closest('[data-am-ok], [data-am-no], [data-am-del], [data-am-add], [data-ex-new], [data-ex-ok], [data-ex-no], [data-ex-cancel], [data-ex-tab]'); if (!t) return;
     const d = t.dataset;
     if (d.exTab) { AM.tab = d.exTab; renderAmis(); return; }
@@ -1178,33 +1182,146 @@
   });
 
   // ---------- Match ----------
-  const MT = { id: null, seq: 0, v: null, adv: '', sel: null, busy: false };
+  const MT = { id: null, seq: 0, v: null, adv: '', sel: null, busy: false, live: false, classe: true, deadline: 0, ver: 0, polling: false };
+  const QU = { on: false, t0: 0, kind: '', defi: null, tick: null };
   const wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  // « Jouer » : reprendre le match en cours, sinon chercher un vrai adversaire
   async function startMatch() {
-    const btn = $('#arPlay'); busy(btn, true, 'Recherche d\'un adversaire…');
-    try {
-      const r = (ARN.me && ARN.me.en_cours) ? await pvpCall('state', { id: ARN.me.en_cours }) : await pvpCall('start', { deck: ARN.sel });
-      if (!r.match) throw new Error('Match introuvable.');
-      await openMatch(r.match, r.steps || [], r.resumed);
-    } catch (e) { toast(e.message, true); }
-    busy(btn, false); renderArene();
+    if (ARN.me && ARN.me.en_cours) {
+      const btn = $('#arPlay'); busy(btn, true, 'Chargement…');
+      try { const r = await pvpCall('state', { id: ARN.me.en_cours }); if (!r.match) throw new Error('Match introuvable.'); await openMatch(r.match, [], true); }
+      catch (e) { toast(e.message, true); }
+      busy(btn, false); renderArene(); return;
+    }
+    if (!ARN.sel) { toast('Choisis d\'abord un deck complet.', true); return; }
+    searchStart('queue');
   }
+  // Match contre l'ordinateur (si personne n'est trouvé)
+  async function startBot() {
+    try { const r = await pvpCall('start', { deck: ARN.sel }); if (!r.match) throw new Error('Match introuvable.'); await openMatch(r.match, r.steps || [], r.resumed); }
+    catch (e) { toast(e.message, true); }
+    renderArene();
+  }
+  // ---------- Recherche d'adversaire / attente d'un défi ----------
+  function searchUI(title, sub) {
+    $('#pqTitle').textContent = title; $('#pqSub').textContent = sub; $('#pqBot').hidden = true; $('#pqTime').textContent = '0:00';
+    $('#pvpQueue').hidden = false;
+    clearInterval(QU.tick);
+    QU.tick = setInterval(function () {
+      const s = Math.floor((Date.now() - QU.t0) / 1000);
+      $('#pqTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      if (QU.kind === 'queue' && s >= 20) { $('#pqBot').hidden = false; $('#pqSub').textContent = 'Personne pour l\'instant. Tu peux continuer d\'attendre ou jouer contre l\'IA.'; }
+    }, 500);
+  }
+  function searchStop() { QU.on = false; clearInterval(QU.tick); $('#pvpQueue').hidden = true; }
+  async function searchStart(kind, defi, ami) {
+    Object.assign(QU, { on: true, t0: Date.now(), kind: kind, defi: defi || null });
+    searchUI(kind === 'queue' ? 'Recherche d\'un adversaire' : 'Défi envoyé à ' + ami, kind === 'queue' ? 'On cherche un joueur de niveau proche…' : 'En attente de sa réponse (2 minutes maximum).');
+    if (!sb && kind === 'queue') { await wait(2500); if (!QU.on) return; searchStop(); toast('Mode démo : pas de joueurs en ligne, match contre l\'IA.'); startBot(); return; }
+    while (QU.on) {
+      try {
+        const r = kind === 'queue' ? await pvpCall('queue', { deck: ARN.sel }) : await pvpCall('challenge_state', { defi: QU.defi });
+        if (!QU.on) { if (r.match) { searchStop(); await openMatch(r.match, [], r.resumed); } return; }
+        if (r.match) { searchStop(); await openMatch(r.match, [], r.resumed); return; }
+        if (r.statut === 'refuse' || r.statut === 'expire' || r.statut === 'annule') { searchStop(); toast(r.statut === 'refuse' ? ami + ' a refusé ton défi.' : 'Ton défi a expiré.', true); return; }
+      } catch (e) { searchStop(); toast(e.message, true); return; }
+      await wait(2000);
+    }
+  }
+  async function searchCancel(toBot) {
+    const kind = QU.kind; searchStop();
+    try {
+      if (kind === 'queue' && sb) {
+        const r = await pvpCall('unqueue');
+        if (!r.ok) { const r2 = await pvpCall('queue', { deck: ARN.sel }); if (r2.match) { await openMatch(r2.match, [], false); return; } }
+      }
+      if (kind === 'defi') await pvpCall('challenge_cancel', { defi: QU.defi });
+    } catch (e) {}
+    if (toBot) startBot();
+  }
+  $('#pqCancel').addEventListener('click', function () { searchCancel(false); });
+  $('#pqBot').addEventListener('click', function () { searchCancel(true); });
+  // ---------- Défis entre amis ----------
+  async function deckForDuel() {
+    if (!ARN.decks) ARN.decks = await rpc('mes_decks');
+    const valid = (ARN.decks || []).filter(function (d) { return d.valide; });
+    if (!valid.some(function (d) { return d.id === ARN.sel; })) ARN.sel = valid.length ? valid[0].id : null;
+    return ARN.sel;
+  }
+  async function challengeFriend(ami) {
+    if (!sb) { toast('Les défis entre amis demandent un compte en ligne.', true); return; }
+    try {
+      if (!(await deckForDuel())) { toast('Crée d\'abord un deck complet dans l\'Arène.', true); return; }
+      const r = await pvpCall('challenge', { ami: ami, deck: ARN.sel });
+      searchStart('defi', r.defi, ami);
+    } catch (e) { toast(e.message, true); }
+  }
+  const DEFI = { shown: null };
+  async function pollDefis() {
+    if (!sb || !USER || !$('#pvpMatch').hidden || QU.on || document.hidden) return;
+    let list = []; try { list = await rpc('mes_defis'); } catch (e) { return; }
+    const d = list[0], bar = $('#defiBar');
+    if (!d) { bar.hidden = true; DEFI.shown = null; return; }
+    if (DEFI.shown === d.id) return;
+    DEFI.shown = d.id;
+    bar.innerHTML = '<span>⚔️ <b>' + esc(d.de) + '</b> te défie en duel amical</span><button class="btn btn-gold btn-sm" type="button" data-defi-ok="' + d.id + '">Accepter</button><button class="btn btn-ghost btn-sm" type="button" data-defi-no="' + d.id + '">Refuser</button>';
+    bar.hidden = false;
+  }
+  setInterval(pollDefis, 7000);
+  $('#defiBar').addEventListener('click', async function (e) {
+    const ok = e.target.closest('[data-defi-ok]'), no = e.target.closest('[data-defi-no]'); if (!ok && !no) return;
+    $('#defiBar').hidden = true;
+    try {
+      if (no) { await pvpCall('decline', { defi: +no.dataset.defiNo }); return; }
+      if (!(await deckForDuel())) { toast('Crée d\'abord un deck complet dans l\'Arène.', true); return; }
+      const r = await pvpCall('accept', { defi: +ok.dataset.defiOk, deck: ARN.sel });
+      await openMatch(r.match, [], false);
+    } catch (x) { toast(x.message, true); }
+  });
   async function openMatch(m, steps, resumed) {
-    Object.assign(MT, { id: m.id, seq: m.seq, v: m.view, adv: m.adv, sel: null, busy: true });
+    Object.assign(MT, { id: m.id, seq: m.seq, v: m.view, adv: m.adv, sel: null, busy: true, live: !!m.live, classe: m.classe !== false, deadline: m.live ? Date.now() + (m.limite || 0) : 0 });
+    MT.ver++;
     $('#pvpMatch').hidden = false; document.body.style.overflow = 'hidden';
     $('#pmEndScreen').hidden = true; $('#pmPrev').hidden = true;
     if (steps.length) { MT.v = steps[0].view && steps[0].view.turn > 1 ? MT.v : MT.v; }
     renderMatch();
-    await banner(resumed ? 'Reprise du match' : MT.v.names[1] + ' t\'affronte', 1300);
+    await banner(resumed ? 'Reprise du match' : foeName() + ' t\'affronte' + (MT.live ? (MT.classe ? ' (classé)' : ' (amical)') : ''), 1300);
     if (steps.length) { await banner('Il commence', 900); await playSteps(steps); }
     MT.busy = false; renderMatch();
     if (MT.v.mine) banner('Ton tour', 900, true);
+    if (MT.live) pollLive();
   }
-  function closeMatch() { $('#pvpMatch').hidden = true; document.body.style.overflow = ''; MT.id = null; loadArene(); }
+  function closeMatch() { $('#pvpMatch').hidden = true; document.body.style.overflow = ''; MT.id = null; MT.live = false; loadArene(); }
+  // Match en direct : on interroge le serveur pour voir les coups de l'adversaire
+  const timerText = function () { if (!MT.live || !MT.v || MT.v.over) return ''; const s = Math.max(0, Math.ceil((MT.deadline - Date.now()) / 1000)); return ' · ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  setInterval(function () {
+    if (!MT.live || !MT.v || $('#pvpMatch').hidden) return;
+    const tag = $('#pmTurnTag'); tag.textContent = (MT.v.over ? 'Match terminé' : MT.v.mine ? 'Ton tour' : 'Tour de ' + foeName()) + timerText();
+    tag.classList.toggle('hurry', MT.deadline - Date.now() < 15000 && !MT.v.over);
+  }, 500);
+  async function pollLive() {
+    if (MT.polling) return; MT.polling = true;
+    const id = MT.id;
+    while (MT.id === id && MT.live && !$('#pvpMatch').hidden) {
+      await wait(MT.v.mine ? 4000 : 1500);
+      if (MT.id !== id || MT.busy) continue;
+      const ver = MT.ver, wasMine = MT.v.mine;
+      let r; try { r = await pvpCall('state', { id: id, since: MT.seq }); } catch (e) { continue; }
+      if (MT.id !== id || MT.ver !== ver || MT.busy || !r.match || r.match.seq < MT.seq) continue;
+      if (r.log && r.log.length) { MT.busy = true; await playSteps(r.log); MT.busy = false; }
+      MT.v = r.match.view; MT.seq = r.match.seq; MT.deadline = Date.now() + (r.match.limite || 0); renderMatch();
+      if (r.res != null) { await wait(600); endScreen(r.res, r.fin); break; }
+      if (MT.v.mine && !wasMine) banner('Ton tour', 900, true);
+    }
+    MT.polling = false;
+  }
   async function banner(txt, ms, mine) { const el = $('#pmMsg'); el.textContent = txt; el.className = 'pm-msg' + (mine ? ' mine' : ''); el.hidden = false; await wait(ms || 1000); el.hidden = true; }
-  const el = function (id) { return $('#pvpMatch [data-id="' + id + '"]'); };
+  const domId = function (id) { return id === 'h0' || id === 'h1' ? 'h' + (id === 'h' + MT.v.me ? 0 : 1) : id; };
+  const absId = function (id) { return id === 'h0' || id === 'h1' ? 'h' + (id === 'h0' ? MT.v.me : 1 - MT.v.me) : id; };
+  const myName = function () { return MT.v.names[MT.v.me]; }, foeName = function () { return MT.v.names[1 - MT.v.me]; };
+  const el = function (id) { return $('#pvpMatch [data-id="' + domId(id) + '"]'); };
   function heroHTML(i) {
-    const v = MT.v, h = v.hero[i], name = v.names[i], av = i === 0 ? avatarHTML(S && S.avatar && owns(S.avatar) ? S.avatar : null, name) : avatarHTML(null, name);
+    const v = MT.v, h = v.hero[i], name = i === 0 ? myName() : foeName(), av = i === 0 ? avatarHTML(S && S.avatar && owns(S.avatar) ? S.avatar : null, name) : avatarHTML(null, name);
     const P = PV.POWERS[h.pw], tip = esc(P.nom + ' (' + PV.POWER_COST + ' énergie) : ' + PV.powerText(h.pw));
     const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw title="' + tip + '"><i>' + PV.POWER_COST + '</i><b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></button>'
       : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" title="' + tip + '"><b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></span>';
@@ -1245,7 +1362,7 @@
     }).join('');
     const anyMove = v.mine && (v.hand.some(function (h) { return h.ok; }) || v.board[0].some(function (m) { return m.can; }));
     const btn = $('#pmEnd'); btn.disabled = !v.mine || MT.busy || v.over || !!v.choice; btn.textContent = v.mine ? 'Fin du tour' : 'Tour adverse'; btn.classList.toggle('ready', v.mine && !anyMove && !MT.busy);
-    const tag = $('#pmTurnTag'); tag.textContent = v.over ? 'Match terminé' : v.mine ? 'Ton tour' : 'Tour de ' + v.names[1]; tag.classList.toggle('mine', v.mine && !v.over);
+    const tag = $('#pmTurnTag'); tag.textContent = (v.over ? 'Match terminé' : v.mine ? 'Ton tour' : 'Tour de ' + foeName()) + timerText(); tag.classList.toggle('mine', v.mine && !v.over);
     // cibles possibles
     const tg = targetsOfSel();
     $$('#pvpMatch .tgt').forEach(function (x) { x.classList.remove('tgt'); });
@@ -1267,15 +1384,17 @@
     if (MT.busy) return;
     MT.busy = true; MT.sel = null; $('#pmPrev').hidden = true; renderMatch();
     try {
+      MT.ver++;
       const r = await pvpCall('act', { id: MT.id, seq: MT.seq, a: a });
-      MT.seq = r.seq;
+      MT.seq = r.seq; if (r.limite != null) MT.deadline = Date.now() + r.limite;
       await playSteps(r.steps);
       MT.v = r.view; MT.busy = false; renderMatch();
       if (r.res != null) { await wait(700); endScreen(r.res, r.fin); return; }
       if (a.t === 'end' && MT.v.mine) banner('Ton tour', 900, true);
+      if (MT.live && !MT.polling) pollLive();
     } catch (e) {
       toast(e.message, true);
-      try { const s2 = await pvpCall('state', { id: MT.id }); if (s2.match) { MT.v = s2.match.view; MT.seq = s2.match.seq; } } catch (x) {}
+      try { const s2 = await pvpCall('state', { id: MT.id }); if (s2.match) { MT.v = s2.match.view; MT.seq = s2.match.seq; if (MT.live) MT.deadline = Date.now() + (s2.match.limite || 0); } } catch (x) {}
       MT.busy = false; renderMatch();
     }
   }
@@ -1285,8 +1404,9 @@
     const h = e.target.closest('#pmHand [data-h]'), node = e.target.closest('[data-id]');
     const tg = targetsOfSel();
     // 1) clic sur une cible valide
-    if (MT.sel && node && tg.indexOf(isNaN(+node.dataset.id) ? node.dataset.id : +node.dataset.id) >= 0) {
-      const id = isNaN(+node.dataset.id) ? node.dataset.id : +node.dataset.id;
+    const nid = node ? (isNaN(+node.dataset.id) ? absId(node.dataset.id) : +node.dataset.id) : null;
+    if (MT.sel && node && tg.indexOf(nid) >= 0) {
+      const id = nid;
       if (MT.sel.type === 'atk') doAct({ t: 'atk', from: MT.sel.from, to: id }); else if (MT.sel.type === 'power') doAct({ t: 'power', tgt: id }); else doAct({ t: 'play', h: MT.sel.h, tgt: id });
       return;
     }
@@ -1337,7 +1457,7 @@
     const b = this;
     if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Confirmer l\'abandon'; setTimeout(function () { b.classList.remove('sure'); b.textContent = 'Abandonner'; }, 3000); return; }
     b.classList.remove('sure'); b.textContent = 'Abandonner';
-    try { const r = await pvpCall('forfeit', { id: MT.id, seq: MT.seq }); endScreen(-1, r.fin, true); } catch (e) { toast(e.message, true); }
+    try { MT.ver++; const r = await pvpCall('forfeit', { id: MT.id, seq: MT.seq }); MT.v.over = true; endScreen(-1, r.fin, true); } catch (e) { toast(e.message, true); }
   });
 
   // ---- Animations ----
@@ -1361,7 +1481,7 @@
   }
   async function playEvents(ev, stepView) {
     for (const e of ev) {
-      if (e.t === 'play' && e.p !== MT.v.me) await showCard(e.c, MT.v.names[1]);
+      if (e.t === 'play' && e.p !== MT.v.me) await showCard(e.c, foeName());
       else if (e.t === 'atk') await lunge(e.from, e.to);
       else if (e.t === 'dmg') floatOn(e.id, '−' + e.n, 'dmg');
       else if (e.t === 'heal') floatOn(e.id, '+' + e.n, 'heal');
@@ -1371,8 +1491,9 @@
       else if (e.t === 'destroy') floatOn(e.id, 'Détruit', 'info');
       else if (e.t === 'kw') floatOn(e.id, PV.KWN[e.k], 'info');
       else if (e.t === 'freeze') floatOn(e.id, 'Timeout', 'info');
-      else if (e.t === 'power') { floatOn('h' + (e.p === MT.v.me ? 0 : 1), PV.POWERS[e.pw].nom, 'info'); if (e.p !== MT.v.me) await wait(700); }
-      else if (e.t === 'draft' && e.p !== MT.v.me) floatOn('h1', 'Draft', 'info');
+      else if (e.t === 'power') { floatOn('h' + e.p, PV.POWERS[e.pw].nom, 'info'); if (e.p !== MT.v.me) await wait(700); }
+      else if (e.t === 'draft' && e.p !== MT.v.me) floatOn('h' + e.p, 'Draft', 'info');
+      else if ((e.t === 'forfeit' || e.t === 'afk') && e.p !== MT.v.me) toast(foeName() + (e.t === 'afk' ? ' ne répond plus.' : ' a abandonné.'));
       else if (e.t === 'die') { const n = el(e.u); if (n) n.classList.add('dying'); }
       else if (e.t === 'fatigue') floatOn('h' + e.p, 'Fatigue −' + e.n, 'info');
       else if (e.t === 'burn' && e.p === MT.v.me) toast('Main pleine : ' + cardName(e.c) + ' est brûlée.', true);
@@ -1387,7 +1508,7 @@
         const before = MT.v.board.map(function (b) { return b.map(function (m) { return m.u; }); });
         MT.v = st.view; renderMatch();
         [0, 1].forEach(function (k) { MT.v.board[k].forEach(function (m) { if (before[k].indexOf(m.u) < 0) { const n = el(m.u); if (n) n.classList.add('pop'); } }); });
-        if (st.ev.some(function (e) { return e.t === 'turn' && e.p !== MT.v.me; })) await banner('Tour de ' + MT.v.names[1], 800);
+        if (st.ev.some(function (e) { return e.t === 'turn' && e.p !== MT.v.me; })) await banner('Tour de ' + foeName(), 800);
         await wait(st.view && !st.view.mine && st.a && st.a.t !== 'end' ? 950 : 120);
       }
     }
@@ -1398,14 +1519,15 @@
     $('#pmEndScreen').innerHTML = '<div class="pm-end-box tier tier-' + (fin ? fin.rang : 'Bronze') + '"><h2 class="' + T[1] + '">' + T[0] + '</h2>' +
       (fin ? '<div class="pm-end-gain"><span><b>' + (fin.points >= 0 ? '+' : '') + fin.points + '</b> pts</span><span><b>+' + fin.pieces + '</b> pièces</span><span>' + rankBadge(fin.rang, true) + ' ' + esc(fin.rang) + ' · ' + fin.total + ' pts</span></div>' : '') +
       (up ? '<div class="pm-rankup">Nouveau rang : ' + esc(fin.rang) + ' !</div>' : '') + (fin && !fin.pieces ? '<small class="muted">Limite de matchs récompensés en pièces atteinte pour aujourd\'hui.</small>' : '') +
-      '<div class="pm-end-btns"><button class="btn btn-ghost" type="button" data-pm-back>Retour à l\'arène</button><button class="btn btn-gold btn-lg" type="button" data-pm-again>Rejouer</button></div></div>';
+      (MT.live && !MT.classe ? '<small class="muted">Duel amical : pas de points ni de pièces.</small>' : '') +
+      '<div class="pm-end-btns"><button class="btn btn-ghost" type="button" data-pm-back>Retour à l\'arène</button>' + (MT.live && !MT.classe ? '' : '<button class="btn btn-gold btn-lg" type="button" data-pm-again>Rejouer</button>') + '</div></div>';
     $('#pmEndScreen').hidden = false;
     if (ARN.me) ARN.me.en_cours = null;
     refresh();
   }
   $('#pmEndScreen').addEventListener('click', function (e) {
     if (e.target.closest('[data-pm-back]')) { closeMatch(); return; }
-    if (e.target.closest('[data-pm-again]')) { $('#pmEndScreen').hidden = true; startMatch(); }
+    if (e.target.closest('[data-pm-again]')) { $('#pmEndScreen').hidden = true; $('#pvpMatch').hidden = true; document.body.style.overflow = ''; MT.id = null; MT.live = false; startMatch(); }
   });
 
   function renderAll() { renderAuthState(); renderBinds(); renderQuests(); renderHome(); renderBoosters(); renderCollection(); renderBoard(); renderMe(); }
