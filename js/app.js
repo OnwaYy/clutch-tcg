@@ -1039,7 +1039,7 @@
   function openDeck(id) {
     if (!USER || !S) { openAuth('login'); return; }
     const d = id === 'new' ? null : (ARN.decks || []).find(function (x) { return x.id === +id; });
-    Object.assign(DK, { id: d ? d.id : null, nom: d ? d.nom : 'Deck ' + ((ARN.decks || []).length + 1), cards: d ? d.cartes.filter(function (x) { return owns(x); }) : [], q: '', fam: '', cost: '', pw: d && d.pouvoir || null });
+    Object.assign(DK, { id: d ? d.id : null, nom: d ? d.nom : 'Deck ' + ((ARN.decks || []).length + 1), cards: d ? d.cartes.filter(function (x) { return owns(x); }) : [], q: '', fam: '', cost: '', pw: d && d.pouvoir || null, theme: null });
     $('#dkName').value = DK.nom; $('#dkQ').value = ''; $('#dkFam').value = ''; $('#dkCost').value = '';
     $('#dkDel').hidden = !DK.id; $('#dkErr').textContent = '';
     $('#dkPrev').hidden = true;
@@ -1082,23 +1082,62 @@
     $('#dkCount2').textContent = n + '/20'; $('#dkClear').hidden = !n;
     $('#dkSave').disabled = n !== 20;
   }
-  // Compléter automatiquement : on suit la famille la plus présente, puis les meilleures cartes
-  function autoFill() {
-    const fam = {}; DK.cards.forEach(function (x) { const f = PV.DEFS[x].fam; fam[f] = (fam[f] || 0) + 1; });
-    let main = Object.keys(fam).sort(function (a, b) { return fam[b] - fam[a]; })[0];
-    if (!main) { const own = {}; CATALOG.forEach(function (c) { if (owns(c.id)) { const f = PV.DEFS[c.id].fam; own[f] = (own[f] || 0) + 1; } }); main = Object.keys(own).sort(function (a, b) { return own[b] - own[a]; })[0]; }
-    const RB = { C: 0, P: .5, E: 1, L: 2, S: 2.5, G: 3 };
-    const score = function (c) { const d = PV.DEFS[c.id]; return (d.fam === main ? 6 : d.fam === 'MULTI' ? 2 : 0) + (d.k === 'u' ? (d.a + d.h) / (d.c + 1) * 2 : 3) + d.fx.length * 1.2 + d.kw.length * .8 + RB[d.r] - Math.abs(d.c - 3.5) * .3; };
+  // Deck automatique : un thème (jeu, famille ou club), puis les meilleures cartes de ce thème avec un peu de hasard
+  const GAMEN = { CS: 'Counter-Strike', LoL: 'League of Legends', Dota: 'Dota 2', Val: 'Valorant', CoD: 'Call of Duty', RL: 'Rocket League', SC2: 'StarCraft II', BW: 'Brood War', WC3: 'Warcraft III', OW: 'Overwatch', FN: 'Fortnite', Quake: 'Quake', Halo: 'Halo', R6: 'Rainbow Six', Smash: 'Smash Bros.', SF: 'Street Fighter', FGC: 'Jeux de combat' };
+  function deckThemes() {
+    const own = CATALOG.filter(function (c) { return owns(c.id); }).map(function (c) { return PV.DEFS[c.id]; }), T = [];
+    const by = function (f) { const n = {}; own.forEach(function (d) { f(d).forEach(function (k) { n[k] = (n[k] || 0) + 1; }); }); return n; };
+    const g = by(function (d) { return d.g && d.g !== 'Multi' ? [d.g] : []; }), fm = by(function (d) { return d.fam !== 'MULTI' ? [d.fam] : []; }), cl = by(function (d) { return d.tags.filter(function (t) { return t.indexOf('club:') === 0; }); });
+    Object.keys(g).forEach(function (k) { if (g[k] >= 6) T.push({ k: 'g', v: k, fam: own.find(function (d) { return d.g === k; }).fam, nom: GAMEN[k] || k, w: 3 }); });
+    Object.keys(fm).forEach(function (k) { if (fm[k] >= 8) T.push({ k: 'f', v: k, nom: FAMN[k], w: 2 }); });
+    Object.keys(cl).forEach(function (k) {
+      if (cl[k] < 3) return;
+      const f = by(function (d) { return d.tags.indexOf(k) >= 0 && d.fam !== 'MULTI' ? [d.fam] : []; }), fam = Object.keys(f).sort(function (a, b) { return f[b] - f[a]; })[0] || 'MULTI';
+      T.push({ k: 'c', v: k, fam: fam, nom: (window.PVP_CLUBS || {})[k.slice(5)] || k.slice(5), w: 1.5 });
+    });
+    return T;
+  }
+  function fitTheme(d, th) {
+    if (!th) return 0;
+    const hitF = function (f) { return String(f || '').split('&').indexOf(th.v) >= 0; };
+    const fam = th.k === 'f' ? th.v : th.fam;
+    let s = th.k === 'g' && d.g === th.v ? 10 : th.k === 'c' && d.tags.indexOf(th.v) >= 0 ? 12 : d.fam === fam ? (th.k === 'f' ? 9 : 4) : d.fam === 'MULTI' ? 2 : -7;
+    if (d.fx.some(function (e) { return hitF(e.f); })) s += 5;                     // effets qui renforcent le thème
+    return s;
+  }
+  function autoFill(fresh) {
+    let th = null;
+    if (fresh) {
+      const T = deckThemes(); if (!T.length) { toast('Pas assez de cartes pour un deck à thème.', true); return; }
+      let r = Math.random() * T.reduce(function (a, t) { return a + t.w; }, 0);
+      th = T.find(function (t) { r -= t.w; return r <= 0; }) || T[0];
+      DK.cards = []; DK.pw = null;
+      if (/^Deck \d+$/.test(DK.nom) || DK.theme) { DK.nom = th.nom.slice(0, 24); $('#dkName').value = DK.nom; }
+      DK.theme = th;
+    } else if (DK.cards.length) {
+      // compléter : le thème suit ce qui est déjà dans le deck (jeu le plus présent)
+      const g = {}; DK.cards.forEach(function (x) { const d = PV.DEFS[x]; if (d.g !== 'Multi') g[d.g] = (g[d.g] || 0) + 1; });
+      const top = Object.keys(g).sort(function (a, b) { return g[b] - g[a]; })[0];
+      th = top ? { k: 'g', v: top, fam: PV.DEFS[DK.cards.find(function (x) { return PV.DEFS[x].g === top; })].fam } : null;
+    } else th = DK.theme || null;
+    const RB = { C: 0, P: .3, E: .6, L: 1.1, S: 1.3, G: 1.5 };
+    const noise = {};
+    const score = function (c) {
+      const d = PV.DEFS[c.id];
+      if (noise[c.id] == null) noise[c.id] = Math.random() * 4;
+      return fitTheme(d, th) + (d.k === 'u' ? (d.a + d.h) / (d.c + 1) * 2 : 2.5) + d.fx.length * 1.2 + d.kw.length * .8 + RB[d.r] - Math.abs(d.c - 3.5) * .3 + noise[c.id];
+    };
     const pool = CATALOG.filter(function (c) { return owns(c.id); }).sort(function (a, b) { return score(b) - score(a); });
     const curve = {}; DK.cards.forEach(function (x) { const c = PV.DEFS[x].c; curve[c] = (curve[c] || 0) + 1; });
     const nU = function () { return DK.cards.filter(function (x) { return PV.DEFS[x].k === 'u'; }).length; };
+    const units = 12 + Math.floor(Math.random() * 4);                              // 12 à 15 joueurs, le reste en sorts
     for (let pass = 0; pass < 3 && DK.cards.length < 20; pass++) pool.forEach(function (c) {
       const d = PV.DEFS[c.id], lim = pass > 1 ? 9 : d.c >= 6 ? 2 : d.c >= 4 ? 4 : 6;
-      if (pass === 0 && d.k !== 'u') return;                       // d'abord ~14 serviteurs, puis des sorts
-      if (pass === 0 && nU() >= 14) return;
+      if (pass === 0 && (d.k !== 'u' || nU() >= units)) return;
       while (DK.cards.length < 20 && dkCount(c.id) < dkMax(c.id) && (curve[d.c] || 0) < lim) { DK.cards.push(c.id); curve[d.c] = (curve[d.c] || 0) + 1; }
     });
     renderDeck();
+    if (fresh) toast('Deck aléatoire : thème ' + th.nom + ', pouvoir ' + PV.POWERS[PV.deckFamily(DK.cards)].nom + '.');
   }
   $('#dkModal').addEventListener('click', function (e) {
     const t = e.target.closest('[data-dk-rm], [data-dk-add], [data-dk-pw], [data-dk-close], #dkClear, .modal-bg'); if (!t || t.disabled) return;
@@ -1122,8 +1161,9 @@
   $('#dkCost').addEventListener('change', function () { DK.cost = this.value; renderDeck(); });
   $('#dkName').addEventListener('input', function () { DK.nom = this.value; });
   $('.dk-foot').insertAdjacentHTML('afterbegin', '');
-  $('#dkErr').insertAdjacentHTML('beforebegin', '<button class="btn btn-dark btn-sm" type="button" id="dkAuto">Compléter automatiquement</button>');
-  $('#dkAuto').addEventListener('click', autoFill);
+  $('#dkErr').insertAdjacentHTML('beforebegin', '<button class="btn btn-dark btn-sm" type="button" id="dkRand">🎲 Deck aléatoire</button><button class="btn btn-dark btn-sm" type="button" id="dkAuto">Compléter</button>');
+  $('#dkAuto').addEventListener('click', function () { autoFill(false); });
+  $('#dkRand').addEventListener('click', function () { autoFill(true); });
   $('#dkSave').addEventListener('click', async function () {
     const err = PV.deckError(DK.cards, S.collection); if (err) { $('#dkErr').textContent = err; return; }
     const btn = this; busy(btn, true, 'Enregistrement…');
