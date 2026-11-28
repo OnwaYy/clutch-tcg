@@ -216,7 +216,7 @@
       mes_defis: function () { return []; },
       pvp_demo: function (a) {
         const P = window.PVP, d = me();
-        const pack = function (m) { return { id: m.id, seq: m.seq, view: P.view(m.st, 0), adv: m.adv, bot: true }; };
+        const pack = function (m) { return { id: m.id, seq: m.seq, view: P.view(m.st, 0), adv: m.adv, bot: true, training: !!m.training }; };
         if (a.action === 'queue') return { wait: true };
         if (a.action === 'unqueue') return { ok: true };
         if (a.action === 'state') return { match: d.match && (!a.id || d.match.id === a.id) ? pack(d.match) : null };
@@ -229,7 +229,7 @@
           const v = function (x) { return ((x.k === 'u' ? x.a + x.h : 4) + x.fx.length * 2 + x.kw.length) / (x.c + 1); };
           const bot = [], add = function (list, cap) { list.sort(function (x, y) { return v(y) - v(x); }).forEach(function (x) { for (let k = 0; k < 2 && bot.length < cap; k++) bot.push(x.id); }); };
           add(ok.filter(function (x) { return x.k === 'u'; }), 14); add(ok.filter(function (x) { return x.k === 's'; }), 20);
-          const m = { id: 'demo-' + Date.now(), seq: 1, adv: NOMS[fam], st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', NOMS[fam]], pw: [deck.pouvoir, null] }) };
+          const m = { id: 'demo-' + Date.now(), seq: 1, training: !!a.training, adv: NOMS[fam], st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', NOMS[fam]], pw: [deck.pouvoir, null] }) };
           const steps = m.st.cur === 1 ? P.aiTurn(m.st, 1, 0) : [];
           d.match = m; save(d); return { match: pack(m), steps: steps };
         }
@@ -244,13 +244,13 @@
           return { points: pts, pieces: pcs, total: r.points, rang: T(r.points), ancien_rang: T(old) };
         };
         m.seq++;
-        if (a.action === 'forfeit') { m.st.over = true; const f = fin(-1); save(d); return { fin: f, res: -1 }; }
+        if (a.action === 'forfeit') { m.st.over = true; const f = m.training ? null : fin(-1); save(d); return { fin: f, res: -1 }; }
         const x = a.a || {};
         const err = P.check(m.st, 0, x); if (err) { m.seq--; throw new Error(err); }
         const steps = [{ a: x, ev: P.act(m.st, 0, x), view: P.view(m.st, 0) }];
         if (x.t === 'end' && !m.st.over && m.st.cur === 1) Array.prototype.push.apply(steps, P.aiTurn(m.st, 1, 0));
         let f = null, res = null;
-        if (m.st.over) { res = m.st.res.w === 0 ? 1 : m.st.res.w === 1 ? -1 : 0; f = fin(res); }
+        if (m.st.over) { res = m.st.res.w === 0 ? 1 : m.st.res.w === 1 ? -1 : 0; f = m.training ? null : fin(res); }
         save(d); return { steps: steps, view: P.view(m.st, 0), seq: m.seq, fin: f, res: res };
       },
       test_toutes_cartes: function () { const d = me(); let n = 0; CATALOG.forEach(function (c) { if (!d.col[c.id]) { d.col[c.id] = 1; n++; } }); save(d); return n; }
@@ -982,8 +982,10 @@
     try {
       const jobs = [rpc('classement_pvp')];
       if (USER) jobs.push(rpc('mon_pvp'), rpc('mes_decks'));
-      const r = await Promise.all(jobs);
-      ARN.board = r[0] || []; if (USER) { ARN.me = r[1]; ARN.decks = r[2] || []; }
+      const r = await Promise.allSettled(jobs), val = function (k) { return r[k] && r[k].status === 'fulfilled' ? r[k].value : null; };
+      ARN.board = val(0) || ARN.board || [];
+      if (USER) { ARN.me = val(1) || ARN.me; ARN.decks = val(2) || ARN.decks || []; } else { ARN.me = null; ARN.decks = null; }
+      const bad = r.find(function (x) { return x.status === 'rejected'; }); if (bad) toast(bad.reason.message, true);
     } catch (e) { toast(e.message, true); }
     renderArene();
   }
@@ -1004,6 +1006,7 @@
     const play = $('#arPlay');
     play.textContent = !USER ? 'Se connecter pour jouer' : me.en_cours ? 'Reprendre le match' : 'Jouer un match classé';
     play.disabled = USER && !me.en_cours && !valid.length;
+    $('#arTrain').disabled = play.disabled; $('#arTrain').hidden = !!me.en_cours;
     $('#arClaim').innerHTML = (me.a_recuperer || []).map(function (x) { return '<div class="ar-claim">🏆 Saison ' + esc(x.saison) + ' terminée au rang <b>' + esc(x.rang) + '</b><button class="btn btn-gold btn-sm" type="button" data-claim-season="' + esc(x.saison) + '">Récupérer mes récompenses</button></div>'; }).join('');
     // decks
     $('#arDecks').innerHTML = !USER ? '<p class="am-empty">Connecte-toi pour créer tes decks.</p>' : !ARN.decks ? '<p class="am-empty">Chargement…</p>' :
@@ -1026,6 +1029,7 @@
   }
   $('#arDeck').addEventListener('change', function () { ARN.sel = +this.value || null; try { localStorage.setItem('clutch-pvp-deck', ARN.sel); } catch (e) {} renderArene(); });
   $('#arPlay').addEventListener('click', function () { if (!USER) { openAuth('login'); return; } startMatch(); });
+  $('#arTrain').addEventListener('click', function () { if (!USER) { openAuth('login'); return; } if (ARN.me && ARN.me.en_cours) { startMatch(); return; } startBot(true); });
   document.addEventListener('click', function (e) {
     const t = e.target.closest('[data-deck-edit], [data-deck-sel], [data-claim-season], .ar-row[data-player]'); if (!t) return;
     if (t.dataset.deckEdit) { openDeck(t.dataset.deckEdit); return; }
@@ -1197,8 +1201,9 @@
     searchStart('queue');
   }
   // Match contre l'ordinateur (si personne n'est trouvé)
-  async function startBot() {
-    try { const r = await pvpCall('start', { deck: ARN.sel }); if (!r.match) throw new Error('Match introuvable.'); await openMatch(r.match, r.steps || [], r.resumed); }
+  async function startBot(training) {
+    if (!ARN.sel) { toast('Choisis d\'abord un deck complet.', true); return; }
+    try { const r = await pvpCall('start', { deck: ARN.sel, training: !!training }); if (!r.match) throw new Error('Match introuvable.'); await openMatch(r.match, r.steps || [], r.resumed); }
     catch (e) { toast(e.message, true); }
     renderArene();
   }
@@ -1279,7 +1284,7 @@
     } catch (x) { toast(x.message, true); }
   });
   async function openMatch(m, steps, resumed) {
-    Object.assign(MT, { id: m.id, seq: m.seq, v: m.view, adv: m.adv, sel: null, busy: true, live: !!m.live, classe: m.classe !== false, deadline: m.live ? Date.now() + (m.limite || 0) : 0 });
+    Object.assign(MT, { id: m.id, seq: m.seq, v: m.view, adv: m.adv, sel: null, busy: true, training: !!m.training, live: !!m.live, classe: m.classe !== false, deadline: m.live ? Date.now() + (m.limite || 0) : 0 });
     MT.ver++;
     $('#pvpMatch').hidden = false; document.body.style.overflow = 'hidden';
     $('#pmEndScreen').hidden = true; $('#pmPrev').hidden = true;
@@ -1536,7 +1541,7 @@
     $('#pmEndScreen').innerHTML = '<div class="pm-end-box tier tier-' + (fin ? fin.rang : 'Bronze') + '"><h2 class="' + T[1] + '">' + T[0] + '</h2>' +
       (fin ? '<div class="pm-end-gain"><span><b>' + (fin.points >= 0 ? '+' : '') + fin.points + '</b> pts</span><span><b>+' + fin.pieces + '</b> pièces</span><span>' + rankBadge(fin.rang, true) + ' ' + esc(fin.rang) + ' · ' + fin.total + ' pts</span></div>' : '') +
       (up ? '<div class="pm-rankup">Nouveau rang : ' + esc(fin.rang) + ' !</div>' : '') + (fin && !fin.pieces ? '<small class="muted">Limite de matchs récompensés en pièces atteinte pour aujourd\'hui.</small>' : '') +
-      (MT.live && !MT.classe ? '<small class="muted">Duel amical : pas de points ni de pièces.</small>' : '') +
+      (MT.live && !MT.classe ? '<small class="muted">Duel amical : pas de points ni de pièces.</small>' : MT.training ? '<small class="muted">Entraînement : pas de points ni de pièces.</small>' : '') +
       '<div class="pm-end-btns"><button class="btn btn-ghost" type="button" data-pm-back>Retour à l\'arène</button>' + (MT.live && !MT.classe ? '' : '<button class="btn btn-gold btn-lg" type="button" data-pm-again>Rejouer</button>') + '</div></div>';
     $('#pmEndScreen').hidden = false;
     if (ARN.me) ARN.me.en_cours = null;
@@ -1544,7 +1549,7 @@
   }
   $('#pmEndScreen').addEventListener('click', function (e) {
     if (e.target.closest('[data-pm-back]')) { closeMatch(); return; }
-    if (e.target.closest('[data-pm-again]')) { $('#pmEndScreen').hidden = true; $('#pvpMatch').hidden = true; document.body.style.overflow = ''; MT.id = null; MT.live = false; startMatch(); }
+    if (e.target.closest('[data-pm-again]')) { const tr = MT.training; $('#pmEndScreen').hidden = true; $('#pvpMatch').hidden = true; document.body.style.overflow = ''; MT.id = null; MT.live = false; if (tr) startBot(true); else startMatch(); }
   });
 
   function renderAll() { renderAuthState(); renderBinds(); renderQuests(); renderHome(); renderBoosters(); renderCollection(); renderBoard(); renderMe(); }
@@ -1598,6 +1603,7 @@
     if (!USER) { S = null; renderAll(); return; }
     closeModal($('#authModal'));
     await refresh();
+    if (location.hash === '#arene') loadArene();
     try { $('#testPanel').hidden = !(await rpc('suis_testeur')); } catch (e) {}
   }
 

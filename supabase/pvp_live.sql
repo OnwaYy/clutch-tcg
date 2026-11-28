@@ -91,3 +91,4 @@ language sql stable security definer set search_path = '' as $$
                                     + (select count(*) from public.pvp_defis where a = u and statut = 'attente' and cree_le > now() - interval '2 minutes'))
   from public.profils p where p.id = u
 $$;
+alter table public.pvp_matchs add column if not exists entrainement boolean not null default false;

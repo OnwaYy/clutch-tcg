@@ -76,7 +76,7 @@ function packLive(row: Any, d: Any) {
 }
 async function packAny(row: Any) {
   if (row.duel) { const d = await loadDuel(row.duel); if (d) return packLive(row, d); }
-  return { id: row.id, seq: row.tour, view: PVP.view(row.etat, 0), adv: row.adversaire, bot: !row.adv_id };
+  return { id: row.id, seq: row.tour, view: PVP.view(row.etat, 0), adv: row.adversaire, bot: !row.adv_id, training: !!row.entrainement };
 }
 // Applique une suite d'actions au duel ; renvoie les entrées ajoutées au journal
 function runLive(d: Any, list: { p: number; a: Any }[]) {
@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
     const act = body.action;
 
     const current = async () => (await admin.from('pvp_matchs').select('*').eq('joueur', u).eq('fini', false).order('cree_le', { ascending: false }).limit(1)).data?.[0];
-    const pack = (m: Any) => ({ id: m.id, seq: m.tour, view: PVP.view(m.etat, 0), adv: m.adversaire, bot: !m.adv_id });
+    const pack = (m: Any) => ({ id: m.id, seq: m.tour, view: PVP.view(m.etat, 0), adv: m.adversaire, bot: !m.adv_id, training: !!m.entrainement });
     const myRow = async (id: Any) => (await admin.from('pvp_matchs').select('*').eq('id', id).eq('joueur', u).single()).data;
 
     if (act === 'state') {
@@ -257,7 +257,7 @@ Deno.serve(async (req) => {
       const seed = crypto.getRandomValues(new Uint32Array(1))[0];
       const st = PVP.newMatch(deck.cartes, advDeck, { seed, names: [me?.pseudo || 'Toi', adv], pw: [deck.pouvoir, advPw] });
       const steps = st.cur === 1 ? PVP.aiTurn(st, 1, 0) : [];          // l'ordinateur commence
-      const { data: row, error } = await admin.from('pvp_matchs').insert({ joueur: u, deck: deck.cartes, adversaire: adv, adv_id: advId, adv_deck: advDeck, etat: st, tour: 1, saison: await saison() }).select('*').single();
+      const { data: row, error } = await admin.from('pvp_matchs').insert({ joueur: u, deck: deck.cartes, adversaire: adv, adv_id: advId, adv_deck: advDeck, etat: st, tour: 1, saison: await saison(), entrainement: !!body.training }).select('*').single();
       if (error) throw error;
       return json({ match: pack(row), steps });
     }
@@ -300,6 +300,7 @@ Deno.serve(async (req) => {
       if (act === 'forfeit') {
         const { data: ok } = await admin.from('pvp_matchs').update({ tour: next, maj_le: new Date().toISOString() }).eq('id', m.id).eq('tour', m.tour).eq('fini', false).select('id');
         if (!ok?.length) return fail('Réessaie.', 409);
+        if (m.entrainement) { await admin.from('pvp_matchs').update({ fini: true, resultat: -1, points: 0 }).eq('id', m.id); return json({ fin: null, res: -1 }); }
         return json({ fin: await finish(m.id, -1), res: -1 });
       }
       const st = m.etat;
@@ -311,7 +312,11 @@ Deno.serve(async (req) => {
       const { data: ok } = await admin.from('pvp_matchs').update({ etat: st, tour: next, maj_le: new Date().toISOString() }).eq('id', m.id).eq('tour', m.tour).select('id');
       if (!ok?.length) return fail('Le match a changé, on recharge.', 409);
       let fin = null, res = null;
-      if (st.over) { res = st.res.w === 0 ? 1 : st.res.w === 1 ? -1 : 0; fin = await finish(m.id, res); }
+      if (st.over) {
+        res = st.res.w === 0 ? 1 : st.res.w === 1 ? -1 : 0;
+        if (m.entrainement) await admin.from('pvp_matchs').update({ fini: true, resultat: res, points: 0 }).eq('id', m.id);
+        else fin = await finish(m.id, res);
+      }
       return json({ steps, view: PVP.view(st, 0), seq: next, fin, res });
     }
     return fail('Action inconnue.');
