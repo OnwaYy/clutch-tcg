@@ -17,14 +17,29 @@
   ];
   const RORDER = { common: 0, uncommon: 1, epic: 2, legend: 3, secret: 4, goat: 5 };
   const RCODE = { C: 'common', P: 'uncommon', E: 'epic', L: 'legend', S: 'secret', G: 'goat' };
-  // Chaque carte a un identifiant : 1 à 175 dans l'ordre de la série, puis les GOAT (176, 177…)
+  // Chaque carte a un identifiant : 1 à 175 dans l'ordre de la série, puis les GOAT (176, 177…), puis les ajouts (181…).
+  // Numéro affiché : les cartes normales d'abord (base puis ajouts), les secrètes ensuite.
   let goatN = 0;
-  const ORI_ALL = window.ORIGINES ? window.ORIGINES.cards.concat(window.ORIGINES.goat || []) : [];
+  const ORI_ADD = window.ORIGINES ? window.ORIGINES.ajouts || [] : [];
+  const ORI_ALL = window.ORIGINES ? window.ORIGINES.cards.concat(window.ORIGINES.goat || [], ORI_ADD) : [];
+  const ORI_NUM = (function () {
+    if (!window.ORIGINES) return {};
+    const base = window.ORIGINES.cards.length, gn = (window.ORIGINES.goat || []).length, order = [], num = {};
+    window.ORIGINES.cards.forEach(function (c, i) { if (c[1] !== 'S') order.push(i); });
+    ORI_ADD.forEach(function (c, k) { if (c[1] !== 'S') order.push(base + gn + k); });
+    window.ORIGINES.cards.forEach(function (c, i) { if (c[1] === 'S') order.push(i); });
+    ORI_ADD.forEach(function (c, k) { if (c[1] === 'S') order.push(base + gn + k); });
+    order.forEach(function (i, n) { num[i] = n + 1; });
+    return num;
+  })();
+  const ORI_SIZE = ORI_ALL.filter(function (c) { return c[1] !== 'S' && c[1] !== 'G'; }).length;
   const CATALOG = ORI_ALL.map(function (c, i) {
     const art = (window.ORIGINES.art || {})[c[0]] || {};
-    return { id: i + 1, set: 'ori', num: c[1] === 'G' ? 'GOAT' + (++goatN > 1 ? goatN : '') : i + 1, rarity: RCODE[c[1]], name: c[0], type: c[2], game: c[3], year: c[4], note: c[5], img: art.img || null, color: art.color || null, dark: !!art.dark, map: !!art.map, fade: !!art.fade, player: !!art.player, photo: !!art.photo };
+    return { id: i + 1, set: 'ori', num: c[1] === 'G' ? 'GOAT' + (++goatN > 1 ? goatN : '') : ORI_NUM[i], rarity: RCODE[c[1]], name: c[0], type: c[2], game: c[3], year: c[4], note: c[5], img: art.img || null, color: art.color || null, dark: !!art.dark, map: !!art.map, fade: !!art.fade, player: !!art.player, photo: !!art.photo };
   });
+  CATALOG.sort(function (a, b) { return (a.rarity === 'goat') - (b.rarity === 'goat') || (a.rarity === 'goat' ? a.id - b.id : a.num - b.num); });   // ordre de la checklist
   const BY_ID = {}; CATALOG.forEach(function (c) { BY_ID[c.id] = c; });
+  if (window.ORIGINES) { SETS[0].size = ORI_SIZE; SETS[0].secret = ORI_ALL.filter(function (c) { return c[1] === 'S'; }).length; }
   const NAME_OK = /^[A-Za-z0-9_.-]{3,16}$/;
 
   // =====================================================================

@@ -1,4 +1,4 @@
--- Catalogue de la série Origines (généré depuis data/origines.js) : 175 cartes + 5 GOAT
+-- Catalogue de la série Origines (généré depuis data/origines.js) : 175 cartes + 5 GOAT + ajouts (181…)
 insert into public.cartes (id, serie, rarete, nom) values
   (1, 'ori', 'common', 'mTw'),
   (2, 'ori', 'common', '4Kings'),
@@ -179,5 +179,6 @@ insert into public.cartes (id, serie, rarete, nom) values
   (177, 'ori', 'goat', 'ZywOo'),
   (178, 'ori', 'goat', 'Kaydop'),
   (179, 'ori', 'goat', 'Shotzzy'),
-  (180, 'ori', 'goat', 'N0tail')
+  (180, 'ori', 'goat', 'N0tail'),
+  (181, 'ori', 'common', 'Pause tactique')
 on conflict (id) do update set rarete = excluded.rarete, nom = excluded.nom;

@@ -11,7 +11,7 @@ import json, re, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 src = (ROOT / 'data/origines.js').read_text(encoding='utf-8')
 rows = re.findall(r'\["([^"]+)", "(\w)", "([^"]+)", "([^"]+)"', src)
-assert len(rows) == 180, len(rows)
+assert len(rows) >= 180, len(rows)
 
 GAME = {'Counter-Strike': 'CS', 'League of Legends': 'LoL', 'Dota 2': 'Dota', 'Valorant': 'Val', 'Call of Duty': 'CoD',
         'Rocket League': 'RL', 'StarCraft II': 'SC2', 'StarCraft: Brood War': 'BW', 'StarCraft': 'BW', 'Warcraft III': 'WC3',
@@ -23,7 +23,7 @@ FAM = {'CS': 'FPS', 'Val': 'FPS', 'CoD': 'FPS', 'OW': 'FPS', 'FN': 'FPS', 'Quake
        'RL': 'SPORT', 'Multi': 'MULTI'}
 TYPE = {'Joueur': 'J', 'Joueuse': 'J', 'Logo de club': 'Club', 'Équipe': 'Club', 'Moment': 'Mom', 'Jeu': 'Jeu', 'Logo de ligue': 'Lig',
         'Logo de tournoi': 'Lig', 'Map': 'Map', 'Événement': 'Evt', 'Lieu': 'Lieu', 'Trophée': 'Tro', 'Média': 'Med',
-        'Caster': 'Cast', 'Casters': 'Cast'}
+        'Caster': 'Cast', 'Casters': 'Cast', 'Action': 'Evt'}
 
 CLUBS = {
     'Vitality': [177, 165, 153, 163, 178, 122, 41, 164, 167, 171, 72],
@@ -238,7 +238,10 @@ unit(178, 7, 5, 6, ('charge', 'wind'))                                 # Kaydop
 unit(179, 6, 6, 5, (), play('dmg', n=2, t='allEnemy'))                 # Shotzzy
 unit(180, 7, 5, 7, ('taunt',), aura('buff', a=1, h=1, f='*'))          # N0tail
 
-assert sorted(C) == list(range(1, 181)), [i for i in range(1, 181) if i not in C]
+# ---- Ajouts (identifiants 181 et plus) ----
+spell(181, 2, play('freeze', t='enemyMin'), play('draw', n=1, f='*'))   # Pause tactique
+
+assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
 
 out = []
 for i, (name, rar, typ, game) in enumerate(rows, 1):
