@@ -59,9 +59,9 @@ def spell(i, cost, *fx): C[i] = dict(k='s', c=cost, kw=[], fx=list(fx))
 # ---- Clubs : des serviteurs qui renforcent leurs joueurs ----
 for i, cl in ((67, 'Fnatic'), (68, 'Liquid'), (69, 'G2'), (70, 'Cloud9'), (71, 'NaVi'), (72, 'Vitality'), (73, 'T1'),
               (74, 'GenG'), (75, 'FaZe'), (76, 'Astralis'), (77, 'NiP')):
-    unit(i, 3, 2, 4, (), aura('buff', a=1, h=1, f=club(cl)))
+    unit(i, 3, 3, 4, (), aura('buff', a=1, h=1, f=club(cl)))
 for i, cl in ((2, '4Kings'), (4, 'Dignitas'), (6, 'MOUZ'), (9, 'RNG'), (10, 'KT'), (14, 'EnVyUs'), (48, 'OpTic'), (49, 'EG'), (50, 'Secret')):
-    unit(i, 2, 1, 3, (), aura('buff', a=1, h=1, f=club(cl)))
+    unit(i, 2, 2, 3, (), aura('buff', a=1, h=1, f=club(cl)))
 unit(1, 2, 2, 3, (), play('buff', a=1, h=1, t='friendMin'))            # mTw
 unit(3, 1, 1, 2, ('taunt',))                                           # compLexity
 unit(5, 2, 2, 2, (), play('draw', n=1, f='LoL'))                       # CLG
@@ -79,7 +79,7 @@ unit(172, 4, 3, 5, (), aura('buff', a=2, h=2, f=club('T1')), aura('buff', a=1, h
 spell(15, 2, play('buff', a=1, h=1, t='allFriendMin', f='J&LoL'))      # LEC
 spell(16, 3, play('draw', n=2, f='LoL'))                               # LCK
 spell(17, 3, play('buff', a=2, h=0, t='allFriendMin', f='J&LoL'))      # LPL
-spell(18, 1, play('draw', n=1, f='LoL'))                               # LCS
+spell(18, 0, play('draw', n=1, f='LoL'))                               # LCS
 spell(19, 2, play('buff', a=1, h=1, t='allFriendMin', f='J&Val'))      # VCT
 spell(20, 2, play('buff', a=2, h=2, t='friendMin'))                    # RLCS
 spell(21, 2, play('buff', a=1, h=1, t='allFriendMin', f='J&CS'))       # ESL Pro League
@@ -94,26 +94,26 @@ spell(27, 4, play('dmg', n=2, t='allEnemyMin'))                        # Inferno
 spell(28, 5, play('dmg', n=4, t='allMin'))                             # Nuke
 spell(29, 3, play('freeze', t='allEnemyMin'))                 # Train
 spell(30, 1, play('buff', a=2, h=0, t='friendMin'), play('kw', k='charge', t='friendMin'))   # Overpass : le boost
-spell(31, 2, play('buff', a=1, h=1, t='allFriendMin', f='J&MOBA'))     # Faille de l'invocateur
+spell(31, 2, play('dmg', n=3, t='min'))                                  # Faille de l'invocateur
 spell(32, 3, play('dmg', n=2, t='min'), play('draw', n=1, f='*'))      # Ascent
 
 # ---- Jeux (sorts) ----
 spell(51, 1, play('dmg', n=1, t='enemy'), play('draw', n=1, f='*'))    # Quake
-spell(52, 1, play('draw', n=1, f='RTS'))                               # Brood War
+spell(52, 0, play('draw', n=1, f='RTS'))                               # Brood War
 spell(53, 2, play('cost', v=1, f='CS'))                                # Counter-Strike
-spell(54, 1, play('draw', n=1, f='RTS'))                               # Warcraft III
-spell(55, 1, play('draw', n=1, f='COMBAT'))                            # Smash
+spell(54, 0, play('draw', n=1, f='RTS'))                               # Warcraft III
+spell(55, 0, play('draw', n=1, f='COMBAT'))                            # Smash
 spell(56, 2, play('dmg', n=2, t='enemy'))                              # Halo
 spell(57, 3, play('draw', n=2, f='FPS'))                               # Call of Duty
 spell(58, 2, play('cost', v=1, f='LoL'))                               # League of Legends
 spell(59, 2, play('draw', n=2, f='RTS'))                               # StarCraft II
 spell(60, 2, play('cost', v=1, f='Dota'))                              # Dota 2
-spell(61, 1, play('draw', n=1, f='SPORT'))                             # Rocket League
+spell(61, 0, play('draw', n=1, f='SPORT'))                             # Rocket League
 spell(62, 2, play('buff', a=0, h=3, t='friendMin'), play('kw', k='taunt', t='friendMin'))   # Rainbow Six : barricade
 spell(63, 2, play('heal', n=5, t='any'))                               # Overwatch : soin
 spell(64, 3, play('dmg', n=2, t='allMin'))                             # Fortnite : battle royale
 spell(65, 2, play('cost', v=1, f='Val'))                               # Valorant
-spell(66, 1, play('draw', n=1, f='COMBAT'))                            # Street Fighter
+spell(66, 0, play('draw', n=1, f='COMBAT'))                            # Street Fighter
 
 # ---- Lieux, événements, médias, casters ----
 spell(79, 3, play('buff', a=2, h=2, t='friendMin', f='FPS'))           # Spodek

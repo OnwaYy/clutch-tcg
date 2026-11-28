@@ -230,7 +230,7 @@
           const bot = [], add = function (list, cap) { list.sort(function (x, y) { return v(y) - v(x); }).forEach(function (x) { for (let k = 0; k < 2 && bot.length < cap; k++) bot.push(x.id); }); };
           add(ok.filter(function (x) { return x.k === 'u'; }), 14); add(ok.filter(function (x) { return x.k === 's'; }), 20);
           const m = { id: 'demo-' + Date.now(), seq: 1, training: !!a.training, adv: NOMS[fam], st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', NOMS[fam]], pw: [deck.pouvoir, null] }) };
-          const steps = m.st.cur === 1 ? P.aiTurn(m.st, 1, 0) : [];
+          P.act(m.st, 1, P.aiStep(m.st, 1)); const steps = [];                 // l'ordinateur fait son mulligan
           d.match = m; save(d); return { match: pack(m), steps: steps };
         }
         const m = d.match; if (!m || m.id !== a.id || m.st.over) throw new Error('Ce match est terminé.');
@@ -248,7 +248,7 @@
         const x = a.a || {};
         const err = P.check(m.st, 0, x); if (err) { m.seq--; throw new Error(err); }
         const steps = [{ a: x, ev: P.act(m.st, 0, x), view: P.view(m.st, 0) }];
-        if (x.t === 'end' && !m.st.over && m.st.cur === 1) Array.prototype.push.apply(steps, P.aiTurn(m.st, 1, 0));
+        if ((x.t === 'end' || x.t === 'mull') && !m.st.over && !m.st.mull && m.st.cur === 1) Array.prototype.push.apply(steps, P.aiTurn(m.st, 1, 0));
         let f = null, res = null;
         if (m.st.over) { res = m.st.res.w === 0 ? 1 : m.st.res.w === 1 ? -1 : 0; f = m.training ? null : fin(res); }
         save(d); return { steps: steps, view: P.view(m.st, 0), seq: m.seq, fin: f, res: res };
@@ -1295,7 +1295,7 @@
     renderMatch();
     await banner(resumed ? 'Reprise du match' : foeName() + ' t\'affronte' + (MT.live ? (MT.classe ? ' (classé)' : ' (amical)') : ''), 1300);
     if (steps.length) { await banner('Il commence', 900); await playSteps(steps); }
-    MT.busy = false; renderMatch();
+    MT.busy = false; MT.mswap = []; renderMatch();
     if (MT.v.mine) banner('Ton tour', 900, true);
     if (MT.live) pollLive();
   }
@@ -1344,7 +1344,7 @@
     const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw aria-label="' + tip + '"><i>' + PV.POWER_COST + '</i>' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b></button>'
       : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" tabindex="0" aria-label="' + tip + '">' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b></span>';
     const pwTip = '<span class="pm-pwtip"><b>' + esc(P.nom) + '</b><em>' + PV.POWER_COST + ' énergie · 1 fois par tour' + (h.pwu ? ' · déjà utilisé' : '') + '</em>' + esc(PV.powerText(h.pw)) + '</span>';
-    return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span><span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw + pwTip +
+    return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span>' + (h.arm ? '<span class="arm" title="Armure : prend les dégâts avant les PV">' + h.arm + '</span>' : '') + '<span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw + pwTip +
       '<span class="hm" title="Énergie"><b>' + h.mana + '/' + h.max + '</b><span>' + Array.from({ length: Math.max(1, h.max) }, function (_, k) { return '<i class="' + (k < h.mana ? 'on' : '') + '"></i>'; }).join('') + '</span></span>';
   }
   function minionHTML(m) {
@@ -1368,6 +1368,7 @@
   function hintText() {
     const v = MT.v, s = MT.sel;
     if (!v || v.over) return '';
+    if (v.mull) return v.mull.me ? 'Choisis les cartes de départ à changer.' : 'En attente de ' + foeName() + '…';
     if (v.choice) return 'Choisis une carte parmi les 3.';
     if (!v.mine) return foeName() + ' joue…';
     if (MT.busy) return '';
@@ -1417,7 +1418,16 @@
     alignPlateau();
     let ch = $('#pmChoice');
     if (!ch) { ch = document.createElement('div'); ch.id = 'pmChoice'; ch.className = 'pm-choice'; ch.hidden = true; $('#pvpMatch').appendChild(ch); }
-    if (v.choice && !MT.busy) {
+    if (v.mull && !MT.busy) {
+      if (!v.mull.me) ch.innerHTML = '<h3>Cartes de départ</h3><p>En attente de ' + esc(foeName()) + '…</p>';
+      else {
+        MT.mswap = MT.mswap || [];
+        ch.innerHTML = '<h3>Cartes de départ</h3><p>' + (v.mull.first ? 'Tu commences.' : esc(foeName()) + ' commence, tu as une carte de plus et la Pause technique.') + ' Clique sur les cartes que tu veux changer.</p><div class="opts mull">' +
+          v.hand.map(function (h, i) { return h.c === 903 ? '<span class="keep">' + gcHTML(h.c) + '</span>' : '<button type="button" data-mswap="' + i + '"' + (MT.mswap.indexOf(i) >= 0 ? ' class="swap"' : '') + '>' + gcHTML(h.c) + '</button>'; }).join('') +
+          '</div><button class="btn btn-gold btn-lg" type="button" data-mok>' + (MT.mswap.length ? 'Changer ' + MT.mswap.length + ' carte' + (MT.mswap.length > 1 ? 's' : '') : 'Garder ma main') + '</button>';
+      }
+      ch.hidden = false;
+    } else if (v.choice && !MT.busy) {
       ch.innerHTML = '<h3>Draft</h3><p>Choisis une carte à ajouter à ta main</p><div class="opts">' + v.choice.map(function (c, i) { return '<button type="button" data-pick="' + i + '">' + gcHTML(c) + '</button>'; }).join('') + '</div>';
       ch.hidden = false;
     } else ch.hidden = true;
@@ -1436,7 +1446,7 @@
       await playSteps(r.steps);
       MT.v = r.view; MT.busy = false; renderMatch();
       if (r.res != null) { await wait(700); endScreen(r.res, r.fin); return; }
-      if (a.t === 'end' && MT.v.mine) banner('Ton tour', 900, true);
+      if ((a.t === 'end' || a.t === 'mull') && MT.v.mine) banner('Ton tour', 900, true);
       if (MT.live && !MT.polling) pollLive();
     } catch (e) {
       toast(e.message, true);
@@ -1446,6 +1456,12 @@
   }
   $('#pvpMatch').addEventListener('click', function (e) {
     $('#pmPrev').hidden = true;
+    if (!MT.busy && MT.v && MT.v.mull && MT.v.mull.me) {          // mulligan
+      const sw = e.target.closest('[data-mswap]');
+      if (sw) { const i = +sw.dataset.mswap, k = MT.mswap.indexOf(i); if (k >= 0) MT.mswap.splice(k, 1); else MT.mswap.push(i); renderMatch(); return; }
+      if (e.target.closest('[data-mok]')) { const swap = MT.mswap.slice(); MT.mswap = []; doAct({ t: 'mull', swap: swap }); }
+      return;
+    }
     if (MT.busy || !MT.v || !MT.v.mine) return;
     const h = e.target.closest('#pmHand [data-h]'), node = e.target.closest('[data-id]');
     const tg = targetsOfSel();
@@ -1532,7 +1548,7 @@
       else if (e.t === 'dmg') floatOn(e.id, '−' + e.n, 'dmg');
       else if (e.t === 'heal') floatOn(e.id, '+' + e.n, 'heal');
       else if (e.t === 'buff') floatOn(e.id, '+' + e.a + '/+' + e.h, 'buff');
-      else if (e.t === 'shield') floatOn(e.id, 'Armure brisée', 'info');
+      else if (e.t === 'shield') floatOn(e.id, 'Bouclier brisé', 'info');
       else if (e.t === 'silence') floatOn(e.id, 'Silence', 'info');
       else if (e.t === 'destroy') floatOn(e.id, 'Détruit', 'info');
       else if (e.t === 'kw') floatOn(e.id, PV.KWN[e.k], 'info');

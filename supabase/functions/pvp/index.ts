@@ -7,8 +7,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const RULES: [string, string][] = [
-  ['pvp-data.js', 'e1eec45c17198b120e5fd240daa488a26a33310599e026c3b5f8a7d1ebf31faa'],
-  ['pvp-engine.js', 'b993a142b2cc00137181fda4bd015d494070e4a279f466ccd38b5e397c1b8c05'],
+  ['pvp-data.js', '0599b50100ad0d80eac5aa9c53dbbd869f9a1181485ba0e685b2442a45b30ef3'],
+  ['pvp-engine.js', '81f91b24077136a44f0b93319636d276e40956436d76270b3b82f863c7df8869'],
 ];
 for (const [name, sha] of RULES) {
   const code = await (await fetch('https://onwayy.github.io/clutch-tcg/js/' + name + '?v=' + sha.slice(0, 8))).text();
@@ -83,10 +83,10 @@ function runLive(d: Any, list: { p: number; a: Any }[]) {
   const st = d.etat, out: Any[] = [];
   for (const { p, a } of list) {
     if (st.over) break;
-    const before = st.cur, ev = PVP.act(st, p, a);
+    const before = st.cur, wasMull = !!st.mull, ev = PVP.act(st, p, a);
     d.seq++;
     out.push({ s: d.seq, p, a: { t: a.t }, ev, v: [PVP.view(st, 0), PVP.view(st, 1)] });
-    if (st.cur !== before) d.limite = new Date(Date.now() + TURN_MS).toISOString();
+    if (st.cur !== before || (wasMull && !st.mull)) d.limite = new Date(Date.now() + TURN_MS).toISOString();
   }
   d.log = (d.log || []).concat(out).slice(-LOG_MAX);
   return out;
@@ -111,6 +111,12 @@ async function finishLive(d: Any) {
 async function applyTimeout(d: Any) {
   for (let k = 0; k < 2 && d && !d.fini && Date.now() > Date.parse(d.limite); k++) {
     const st = d.etat, p = st.cur, old = d.seq, acts: { p: number; a: Any }[] = [];
+    if (st.mull) {                                        // mulligan pas fait à temps : on garde la main
+      for (const s of [0, 1]) if (st.mull[s]) acts.push({ p: s, a: { t: 'mull', swap: [] } });
+      runLive(d, acts);
+      if (!(await saveDuel(d, old))) d = await loadDuel(d.id);
+      continue;
+    }
     if (st.choice && st.choice.p === p) acts.push({ p, a: { t: 'pick', i: 0 } });
     acts.push({ p, a: { t: 'end' } });
     d.afk = [d.afk[0], d.afk[1]]; d.afk[p] = (d.afk[p] || 0) + 1;
@@ -256,7 +262,7 @@ Deno.serve(async (req) => {
       if (!advDeck) { const b = BOTS[Math.floor(Math.random() * BOTS.length)]; adv = b[0]; advDeck = botDeck(b[1], Math.random() < .5 ? 'CPE' : 'CPEL'); }
       const seed = crypto.getRandomValues(new Uint32Array(1))[0];
       const st = PVP.newMatch(deck.cartes, advDeck, { seed, names: [me?.pseudo || 'Toi', adv], pw: [deck.pouvoir, advPw] });
-      const steps = st.cur === 1 ? PVP.aiTurn(st, 1, 0) : [];          // l'ordinateur commence
+      PVP.act(st, 1, PVP.aiStep(st, 1)); const steps: Any[] = [];          // l'ordinateur fait son mulligan
       const { data: row, error } = await admin.from('pvp_matchs').insert({ joueur: u, deck: deck.cartes, adversaire: adv, adv_id: advId, adv_deck: advDeck, etat: st, tour: 1, saison: await saison(), entrainement: !!body.training }).select('*').single();
       if (error?.code === '23505') { const o = await current(); if (o) return json({ match: await packAny(o), resumed: true }); }
       if (error) throw error;
@@ -270,7 +276,8 @@ Deno.serve(async (req) => {
       const a = x.t === 'play' ? { t: 'play', h: x.h | 0, tgt: x.tgt == null ? undefined : (typeof x.tgt === 'number' ? x.tgt : String(x.tgt)) }
         : x.t === 'atk' ? { t: 'atk', from: x.from | 0, to: typeof x.to === 'number' ? x.to : String(x.to) }
         : x.t === 'power' ? { t: 'power', tgt: x.tgt == null ? undefined : (typeof x.tgt === 'number' ? x.tgt : String(x.tgt)) }
-        : x.t === 'pick' ? { t: 'pick', i: x.i | 0 } : { t: 'end' };
+        : x.t === 'pick' ? { t: 'pick', i: x.i | 0 }
+        : x.t === 'mull' ? { t: 'mull', swap: Array.isArray(x.swap) ? x.swap.slice(0, 10).map((i: Any) => i | 0) : [] } : { t: 'end' };
 
       // --- match en direct ---
       if (m.duel) {
@@ -308,7 +315,7 @@ Deno.serve(async (req) => {
       const err = PVP.check(st, 0, a);
       if (err) return fail(err);
       const steps = [{ a, ev: PVP.act(st, 0, a), view: PVP.view(st, 0) }];
-      if (a.t === 'end' && !st.over && st.cur === 1) steps.push(...PVP.aiTurn(st, 1, 0));
+      if ((a.t === 'end' || a.t === 'mull') && !st.over && !st.mull && st.cur === 1) steps.push(...PVP.aiTurn(st, 1, 0));
       // verrou optimiste : une action à la fois
       const { data: ok } = await admin.from('pvp_matchs').update({ etat: st, tour: next, maj_le: new Date().toISOString() }).eq('id', m.id).eq('tour', m.tour).select('id');
       if (!ok?.length) return fail('Le match a changé, on recharge.', 409);

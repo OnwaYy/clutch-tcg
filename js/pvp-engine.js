@@ -30,7 +30,7 @@
   // ---------- Textes ----------
   const GNAME = { CS: 'Counter-Strike', LoL: 'LoL', Dota: 'Dota 2', Val: 'Valorant', CoD: 'Call of Duty', RL: 'Rocket League', SC2: 'StarCraft II', BW: 'Brood War', WC3: 'Warcraft III', OW: 'Overwatch', FN: 'Fortnite', Quake: 'Quake', Halo: 'Halo', R6: 'Rainbow Six', Smash: 'Smash', SF: 'Street Fighter', FGC: 'jeu de combat' };
   const FNAME = { FPS: 'FPS', MOBA: 'MOBA', RTS: 'de stratégie', COMBAT: 'de combat', SPORT: 'Rocket League', MULTI: 'multi-jeux' };
-  const KWN = { taunt: 'Provocation', charge: 'Charge', rush: 'Rush', shield: 'Armure', stealth: 'Camouflage', wind: 'Double attaque', life: 'Vol de vie' };
+  const KWN = { taunt: 'Provocation', charge: 'Charge', rush: 'Rush', shield: 'Bouclier', stealth: 'Camouflage', wind: 'Double attaque', life: 'Vol de vie' };
   const KWD = { taunt: 'les ennemis doivent l\'attaquer en premier', charge: 'peut attaquer dès qu\'il arrive', rush: 'peut attaquer les serviteurs adverses dès qu\'il arrive (pas le héros)', life: 'les dégâts qu\'il inflige en attaquant soignent ton héros', shield: 'ignore les premiers dégâts subis', stealth: 'ne peut pas être ciblé tant qu\'il n\'a pas attaqué', wind: 'peut attaquer deux fois par tour' };
   // f : filtre (« J&LoL », « club:T1 », « FPS »…) ; base : 'carte' ou 'serviteur' ; one : singulier
   function fLabel(f, one, base) {
@@ -72,6 +72,7 @@
     switch (e.o) {
       case 'dmg': return 'inflige ' + e.n + ' dégât' + (e.n > 1 ? 's' : '') + ' ' + aTo(tg) + (e.times ? ', ' + e.times + ' fois' : '');
       case 'heal': return 'rend ' + e.n + ' PV à ' + tg;
+      case 'armor': return 'gagne ' + e.n + ' point' + (e.n > 1 ? 's' : '') + ' d\'armure';
       case 'buff': return (e.t === 'self' ? 'gagne ' : 'donne ') + '+' + e.a + '/+' + e.h + (e.t === 'self' ? '' : ' à ' + tg);
       case 'buffPer': return 'gagne +' + e.a + '/+' + e.h + ' pour chaque autre ' + fLabel(e.f, true, 'serviteur') + ' que tu contrôles';
       case 'kw': return (e.t === 'self' ? 'gagne ' : 'donne ') + KWN[e.k] + (e.t === 'self' ? '' : ' à ' + tg);
@@ -130,8 +131,8 @@
   const POWERS = {
     FPS: { nom: 'Headshot', fx: [{ w: 'play', o: 'dmg', n: 1, t: 'enemy' }] },
     MOBA: { nom: 'Farm', fx: [{ w: 'play', o: 'buff', a: 1, h: 1, t: 'friendMin' }] },
-    RTS: { nom: 'Macro', fx: [{ w: 'play', o: 'draw', n: 1, f: '*' }, { w: 'play', o: 'dmg', n: 2, t: 'myHero' }] },
-    COMBAT: { nom: 'Combo', fx: [{ w: 'play', o: 'buff', a: 2, h: 0, t: 'friendMin' }] },
+    RTS: { nom: 'Macro', fx: [{ w: 'play', o: 'draw', n: 1, f: '*' }, { w: 'play', o: 'dmg', n: 1, t: 'myHero' }] },
+    COMBAT: { nom: 'Garde', fx: [{ w: 'play', o: 'armor', n: 2, t: 'myHero' }] },
     SPORT: { nom: 'Kickoff', fx: [{ w: 'play', o: 'summon', n: 1, tok: 901 }] },
     MULTI: { nom: 'Coaching', fx: [{ w: 'play', o: 'heal', n: 2, t: 'any' }] }
   };
@@ -148,14 +149,14 @@
   function newMatch(deckA, deckB, opts) {
     opts = opts || {};
     const st = { v: 2, rng: (opts.seed >>> 0) || 1, n: 0, turn: 0, cur: 0, over: false, res: null, names: opts.names || ['Toi', 'Adversaire'], pl: [] };
-    [deckA, deckB].forEach(function (deck, p) { const pw = opts && opts.pw && POWERS[opts.pw[p]] ? opts.pw[p] : deckFamily(deck); st.pl[p] = { hp: HERO_HP, max: 0, mana: 0, deck: shuffle(st, deck.slice()), hand: [], board: [], grave: [], fat: 0, pw: pw, pwu: 0 }; });
+    [deckA, deckB].forEach(function (deck, p) { const pw = opts && opts.pw && POWERS[opts.pw[p]] ? opts.pw[p] : deckFamily(deck); st.pl[p] = { hp: HERO_HP, max: 0, mana: 0, deck: shuffle(st, deck.slice()), hand: [], board: [], grave: [], fat: 0, arm: 0, pw: pw, pwu: 0 }; });
     const first = rnd(st) < .5 ? 0 : 1;
     const ev = [];
     for (let i = 0; i < 3; i++) { draw(st, first, '*', ev); draw(st, 1 - first, '*', ev); }
     draw(st, 1 - first, '*', ev);                         // le second joueur commence avec une carte de plus
     st.pl[1 - first].hand.push({ c: 903, m: 0 });          // … et une « Pause technique » (+1 énergie une fois)
-    st.first = first;
-    startTurn(st, first, ev);
+    st.first = first; st.cur = first;
+    st.mull = [1, 1];                                      // mulligan : chacun peut changer ses cartes de départ
     return st;
   }
   function draw(st, p, f, ev) {
@@ -208,7 +209,13 @@
   }
 
   // ---------- Dégâts, soins, morts ----------
-  function damageHero(st, p, n, ev) { if (n <= 0) return 0; st.pl[p].hp -= n; ev.push({ t: 'dmg', id: 'h' + p, n: n }); return n; }
+  function damageHero(st, p, n, ev) {
+    if (n <= 0) return 0;
+    const pl = st.pl[p], ab = Math.min(pl.arm || 0, n);           // l'armure prend les dégâts en premier
+    if (ab) { pl.arm -= ab; ev.push({ t: 'armor', p: p, n: -ab }); }
+    pl.hp -= n - ab; ev.push({ t: 'dmg', id: 'h' + p, n: n });
+    return n;
+  }
   function damage(st, id, n, ev) {
     if (n <= 0) return 0;
     if (id === 'h0' || id === 'h1') return damageHero(st, +id[1], n, ev);
@@ -305,6 +312,7 @@
         } else for (let k = 0; k < (e.times || 1); k++) ids.forEach(function (id) { damage(st, id, e.n, ev); });
         break;
       case 'heal': ids.forEach(function (id) { heal(st, id, e.n, ev); }); break;
+      case 'armor': st.pl[p].arm = (st.pl[p].arm || 0) + e.n; ev.push({ t: 'armor', p: p, n: e.n }); break;
       case 'buff': ids.forEach(function (id) { const m = findMin(st, id); if (m) { m.da += e.a; m.dh += e.h; ev.push({ t: 'buff', id: id, a: e.a, h: e.h }); } }); break;
       case 'buffPer': if (self) { const n = st.pl[p].board.filter(function (m) { return m !== self && match(e.f, m.c); }).length; if (n) { self.da += e.a * n; self.dh += e.h * n; ev.push({ t: 'buff', id: self.u, a: e.a * n, h: e.h * n }); } } break;
       case 'kw': ids.forEach(function (id) { const m = findMin(st, id); if (m) { m.kw[e.k] = 1; ev.push({ t: 'kw', id: id, k: e.k }); } }); break;
@@ -339,6 +347,7 @@
   // a : { t: 'play', h, tgt } | { t: 'atk', from, to } | { t: 'end' }
   function check(st, p, a) {
     if (st.over) return 'Le match est terminé.';
+    if (st.mull) return !st.mull[p] ? 'En attente de l\'adversaire.' : a && a.t === 'mull' && Array.isArray(a.swap) ? null : 'Choisis d\'abord tes cartes de départ.';
     if (st.cur !== p) return 'Ce n\'est pas ton tour.';
     if (!a || typeof a !== 'object') return 'Action invalide.';
     const pl = st.pl[p];
@@ -377,6 +386,15 @@
   function act(st, p, a) {
     const err = check(st, p, a); if (err) throw new Error(err);
     const ev = [], pl = st.pl[p];
+    if (a.t === 'mull') {
+      const idx = a.swap.map(function (i) { return i | 0; }).filter(function (i, k, l) { return i >= 0 && i < pl.hand.length && l.indexOf(i) === k && pl.hand[i].c !== 903; });
+      const back = idx.map(function (i) { return pl.hand[i].c; });
+      idx.forEach(function (i) { if (pl.deck.length) pl.hand[i] = { c: pl.deck.shift(), m: 0 }; });
+      pl.deck = shuffle(st, pl.deck.concat(back));
+      st.mull[p] = 0; ev.push({ t: 'mull', p: p, n: idx.length });
+      if (!st.mull[0] && !st.mull[1]) { st.mull = null; startTurn(st, st.first, ev); }
+      return ev;
+    }
     if (a.t === 'pick') {
       const c = st.choice.opts[a.i]; st.choice = null;
       if (pl.hand.length >= HAND_MAX) ev.push({ t: 'burn', p: p, c: c }); else { pl.hand.push({ c: c, m: 0 }); ev.push({ t: 'pick', p: p, c: c }); }
@@ -424,12 +442,13 @@
     const me = st.pl[p], fo = st.pl[1 - p];
     let s = 0;
     me.board.forEach(function (m) { s += minVal(st, m); }); fo.board.forEach(function (m) { s -= minVal(st, m) * 1.05; });
-    s += Math.sqrt(Math.max(0, me.hp)) * 4 - Math.sqrt(Math.max(0, fo.hp)) * 4.5 + me.hand.length * .8 - fo.hand.length * .4;
+    s += Math.sqrt(Math.max(0, me.hp + (me.arm || 0) * .8)) * 4 - Math.sqrt(Math.max(0, fo.hp + (fo.arm || 0) * .8)) * 4.5 + me.hand.length * .8 - fo.hand.length * .4;
     if (fo.hp <= 10) s += (10 - fo.hp) * .6;                        // presser quand l'adversaire est bas
     return s;
   }
   function aiStep(st, p) {
     const pl = st.pl[p];
+    if (st.mull) return st.mull[p] ? { t: 'mull', swap: pl.hand.map(function (h, i) { return DEFS[h.c].c >= 4 && h.c !== 903 ? i : -1; }).filter(function (i) { return i >= 0; }) } : null;
     if (st.choice && st.choice.p === p) {                       // Draft : la carte la plus forte pour son coût
       let bi = 0, bv = -1; st.choice.opts.forEach(function (c, i) { const d = DEFS[c], v = (d.k === 'u' ? d.a + d.h : 5) + d.fx.length * 2 + d.kw.length - Math.abs(d.c - Math.min(pl.max + 1, 6)) * .6; if (v > bv) { bv = v; bi = i; } });
       return { t: 'pick', i: bi };
@@ -462,6 +481,7 @@
   function aiTurn(st, p, viewFor) {
     const steps = [];
     for (let k = 0; k < 30 && !st.over && st.cur === p; k++) {
+      if (st.mull && !st.mull[p]) break;                          // mulligan fait, on attend l'autre joueur
       const a = aiStep(st, p) || { t: 'end' };
       const ev = act(st, p, a);
       steps.push({ a: a, ev: ev, view: viewFor != null ? view(st, viewFor) : null });
@@ -476,11 +496,12 @@
       can: m.o === me && canAttack(st, m), tg: m.o === me && canAttack(st, m) ? attackTargets(st, m) : null, frz: m.frz ? 1 : 0, sick: m.sick && !m.kw.charge ? 1 : 0 };
   }
   function view(st, p) {
-    const me = st.pl[p], fo = st.pl[1 - p], my = st.cur === p && !st.over;
+    const me = st.pl[p], fo = st.pl[1 - p], my = st.cur === p && !st.over && !st.mull;
     return {
       me: p, turn: st.turn, mine: my, over: st.over, res: st.res, names: st.names,
-      hero: [{ hp: me.hp, max: me.max, mana: me.mana, deck: me.deck.length, fat: me.fat, pw: me.pw || 'MULTI', pwu: me.pwu, pwok: my && !check(st, p, { t: 'power', tgt: (powerTargets(st, p) || [])[0] }), pwtg: powerTargets(st, p) },
-        { hp: fo.hp, max: fo.max, mana: fo.mana, deck: fo.deck.length, hand: fo.hand.length, pw: fo.pw || 'MULTI', pwu: fo.pwu }],
+      mull: st.mull ? { me: !!st.mull[p], foe: !!st.mull[1 - p], first: st.first === p } : null,
+      hero: [{ hp: me.hp, arm: me.arm || 0, max: me.max, mana: me.mana, deck: me.deck.length, fat: me.fat, pw: me.pw || 'MULTI', pwu: me.pwu, pwok: my && !check(st, p, { t: 'power', tgt: (powerTargets(st, p) || [])[0] }), pwtg: powerTargets(st, p) },
+        { hp: fo.hp, arm: fo.arm || 0, max: fo.max, mana: fo.mana, deck: fo.deck.length, hand: fo.hand.length, pw: fo.pw || 'MULTI', pwu: fo.pwu }],
       choice: st.choice && st.choice.p === p ? st.choice.opts : null,
       board: [me.board.map(function (m) { return minView(st, m, p); }), fo.board.map(function (m) { return minView(st, m, p); })],
       hand: me.hand.map(function (h) {
