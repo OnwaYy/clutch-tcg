@@ -248,6 +248,7 @@ spell(186, 3, play('draw', n=2, f='*'))                                 # Sponso
 spell(187, 4, play('dmg', n=5, t='min'))                                # Ban anti-cheat
 spell(188, 1, play('buff', a=1, h=0, t='friendMin'), play('kw', k='stealth', t='friendMin'))  # Smoke
 spell(189, 2, play('freeze', t='enemyMin'), play('dmg', n=1, t='enemyMin'))  # Flashbang
+spell(190, 6, play('buff', a=3, h=3, t='allFriendMin'))                  # Baron Nashor
 
 assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
 

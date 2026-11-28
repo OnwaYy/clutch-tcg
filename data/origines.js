@@ -193,7 +193,8 @@ window.ORIGINES = {
     "Sponsor": {"img": "assets/cartes/sponsor.jpg?v=8b275797", "color": "#d9dde6", "photo": true},
     "Ban anti-cheat": {"img": "assets/cartes/ban-anti-cheat.jpg?v=b4764bf9", "color": "#c8283a", "photo": true},
     "Smoke": {"img": "assets/cartes/smoke.jpg?v=5f93075e", "color": "#6f6a5c", "photo": true},
-    "Flashbang": {"img": "assets/cartes/flashbang.jpg?v=884bfeaa", "color": "#c9a76a", "photo": true}
+    "Flashbang": {"img": "assets/cartes/flashbang.jpg?v=884bfeaa", "color": "#c9a76a", "photo": true},
+    "Baron Nashor": {"img": "assets/cartes/baron-nashor.jpg?v=4b81e240", "color": "#2c1f5a", "photo": true}
   },
   cards: [
     ["mTw", "C", "Logo de club", "Multi-jeux", null, "Légende allemande des années 2000"],
@@ -391,6 +392,7 @@ window.ORIGINES = {
     ["Décision de l'arbitre", "P", "Action", "Multi-jeux", null, "L'arbitre suspend la partie pour vérifier une action litigieuse", "Evo — Las Vegas"],
     ["Sponsor", "P", "Action", "Multi-jeux", null, "Signer un sponsor, c'est du matériel, des salaires et les moyens de viser plus haut", "Décision de l'arbitre"],
     ["Bootcamp", "E", "Action", "Multi-jeux", null, "Des semaines d'entraînement intensif tous ensemble avant un grand tournoi", "TI4 — KeyArena"],
-    ["Ban anti-cheat", "E", "Action", "Valorant", null, "Le système anti-triche détecte un tricheur et met fin à la partie", "Bootcamp"]
+    ["Ban anti-cheat", "E", "Action", "Valorant", null, "Le système anti-triche détecte un tricheur et met fin à la partie", "Bootcamp"],
+    ["Baron Nashor", "L", "Action", "League of Legends", null, "Le monstre le plus redouté de la Faille : l'abattre renforce toute l'équipe pour pousser vers la victoire", "Fortnite World Cup — Arthur Ashe Stadium"]
   ]
 };
