@@ -204,7 +204,19 @@ window.ORIGINES = {
     "Boost": {"img": "assets/cartes/boost.jpg?v=d346549d", "color": "#e8a020", "photo": true},
     "Zerg rush": {"img": "assets/cartes/zerg-rush.jpg?v=7e44cc1a", "color": "#6a2a7a", "photo": true},
     "Scouting": {"img": "assets/cartes/scouting.jpg?v=e17e3ff0", "color": "#a8a030", "photo": true},
-    "Super combo": {"img": "assets/cartes/super-combo.jpg?v=e48d4b9e", "color": "#2a6ad8", "photo": true}
+    "Super combo": {"img": "assets/cartes/super-combo.jpg?v=e48d4b9e", "color": "#2a6ad8", "photo": true},
+    "Gale Force eSports": {"img": "assets/cartes/gale-force-esports.png?v=245b0081", "color": "#1e2a26"},
+    "NRG": {"img": "assets/cartes/nrg.jpg?v=0ee42c00", "color": "#1a1a1a", "photo": true},
+    "Team BDS": {"img": "assets/cartes/team-bds.png?v=bbd9cd88", "color": "#ffffff"},
+    "Spacestation Gaming": {"img": "assets/cartes/spacestation-gaming.png?v=e1c5e1c7", "color": "#f5b021"},
+    "Alpha54": {"img": "assets/cartes/alpha54.jpg?v=7fe56ff5", "color": "#e9ecf2", "photo": true},
+    "Vatira": {"img": "assets/cartes/vatira.jpg?v=210074dc", "color": "#c9ccd4", "photo": true},
+    "Fairy Peak!": {"img": "assets/cartes/fairy-peak.jpg?v=145d7841", "color": "#e8e21e", "photo": true},
+    "Kuxir97": {"img": "assets/cartes/kuxir97.jpg?v=60769c9f", "color": "#e9ecf2", "photo": true},
+    "GarrettG": {"img": "assets/cartes/garrettg.jpg?v=c3ff5a45", "color": "#e9ecf2", "photo": true},
+    "Squishy": {"img": "assets/cartes/squishy.jpg?v=bae867ca", "color": "#2a2f3a", "photo": true},
+    "jstn": {"img": "assets/cartes/jstn.jpg?v=a7cdaa6a", "color": "#3a2a1e", "photo": true},
+    "Turbopolsa": {"img": "assets/cartes/turbopolsa.jpg?v=7cc2c013", "color": "#1e1e2a", "photo": true}
   },
   cards: [
     ["mTw", "C", "Logo de club", "Multi-jeux", null, "Légende allemande des années 2000"],
@@ -413,6 +425,18 @@ window.ORIGINES = {
     ["Boost", "C", "Action", "Rocket League", null, "Un grand plot de boost : 100 % de turbo pour foncer", "Save"],
     ["Zerg rush", "P", "Action", "StarCraft II", null, "Une vague de zerglings lancée dès le début de partie pour submerger l'adversaire", "Sponsor"],
     ["Scouting", "P", "Action", "StarCraft: Brood War", null, "Envoyer une unité espionner la base adverse pour deviner sa stratégie", "Zerg rush"],
-    ["Super combo", "P", "Action", "Jeux de combat", null, "La jauge est pleine : le coup spécial qui renverse un round", "Scouting"]
+    ["Super combo", "P", "Action", "Jeux de combat", null, "La jauge est pleine : le coup spécial qui renverse un round", "Scouting"],
+    ["Gale Force eSports", "C", "Logo de club", "Rocket League", null, "Club espagnol champion du monde RLCS Saison 4, avec Kaydop, Turbopolsa et ViolentPanda", "Team Secret"],
+    ["NRG", "C", "Logo de club", "Rocket League", null, "Club américain champion du monde RLCS Saison 8 en 2019", "Gale Force eSports"],
+    ["Team BDS", "C", "Logo de club", "Rocket League", null, "Club suisse champion du monde RLCS 2021-2022", "NRG"],
+    ["Spacestation Gaming", "C", "Logo de club", "Rocket League", null, "Club américain reconnaissable à son astronaute", "Team BDS"],
+    ["Alpha54", "C", "Joueur", "Rocket League", null, "Attaquant français champion du monde RLCS 2023 avec Vitality, aux côtés de Zen", "Shroud"],
+    ["Vatira", "P", "Joueur", "Rocket League", null, "Prodige français, parmi les meilleurs joueurs du monde, avec Karmine Corp", "Gumayusi"],
+    ["Fairy Peak!", "P", "Joueur", "Rocket League", null, "Légende française, champion du monde RLCS Saison 7 avec Vitality en 2019", "Vatira"],
+    ["Kuxir97", "P", "Joueur", "Rocket League", null, "Italien, champion du monde RLCS Saison 2 avec FlipSid3 Tactics", "Fairy Peak!"],
+    ["GarrettG", "P", "Joueur", "Rocket League", null, "Pilier de NRG, champion du monde RLCS Saison 8 en 2019", "Kuxir97"],
+    ["Squishy", "E", "Joueur", "Rocket League", null, "Canadien, champion du monde RLCS Saison 6 avec Cloud9", "Justin Wong"],
+    ["jstn", "E", "Joueur", "Rocket League", null, "Auteur du but « zero seconds left », l'un des plus célèbres de l'histoire de Rocket League", "Squishy"],
+    ["Turbopolsa", "L", "Joueur", "Rocket League", null, "Suédois quadruple champion du monde RLCS, un record", "Fatal1ty — Le premier pro gamer star"]
   ]
 };

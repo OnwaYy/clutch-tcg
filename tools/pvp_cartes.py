@@ -26,19 +26,20 @@ TYPE = {'Joueur': 'J', 'Joueuse': 'J', 'Logo de club': 'Club', 'Équipe': 'Club'
         'Caster': 'Cast', 'Casters': 'Cast', 'Action': 'Evt'}
 
 CLUBS = {
-    'Vitality': [177, 165, 153, 163, 178, 122, 41, 164, 167, 171, 72],
+    'Vitality': [177, 165, 153, 163, 178, 122, 41, 164, 167, 171, 72, 205, 207],
     'Astralis': [98, 100, 101, 125, 159, 76], 'NiP': [123, 124, 158, 77],
     'G2': [88, 118, 33, 34, 35, 99, 69], 'Fnatic': [119, 38, 36, 108, 109, 151, 67],
-    'Liquid': [45, 103, 39, 40, 92, 150, 68], 'FaZe': [99, 40, 41, 75], 'Cloud9': [37, 39, 46, 148, 70],
+    'Liquid': [45, 103, 39, 40, 92, 150, 68], 'FaZe': [99, 40, 41, 75], 'Cloud9': [37, 39, 46, 148, 70, 210],
     'NaVi': [126, 128, 166, 152, 71], 'OG': [127, 104, 105, 174, 180, 160], 'T1': [176, 91, 147, 172, 135, 73],
     'GenG': [94, 97, 74], 'OpTic': [114, 44, 179, 48], 'EG': [90, 143, 49], 'Secret': [128, 50], 'RNG': [117, 9],
     'KT': [156, 10], 'EnVyUs': [121, 14], 'MOUZ': [41, 6], 'Dignitas': [163, 178, 4], '4Kings': [157, 2],
+    'GaleForce': [201, 212, 163, 178], 'NRG': [202, 209, 211, 212],
 }
 STREAM = [46, 116, 175, 85]
 CLUB_NAME = {'Vitality': 'Vitality', 'Astralis': 'Astralis', 'NiP': 'NiP', 'G2': 'G2', 'Fnatic': 'Fnatic', 'Liquid': 'Liquid',
              'FaZe': 'FaZe', 'Cloud9': 'Cloud9', 'NaVi': 'Na\'Vi', 'OG': 'OG', 'T1': 'T1', 'GenG': 'Gen.G', 'OpTic': 'OpTic',
              'EG': 'Evil Geniuses', 'Secret': 'Team Secret', 'RNG': 'RNG', 'KT': 'KT Rolster', 'EnVyUs': 'EnVyUs', 'MOUZ': 'MOUZ',
-             'Dignitas': 'Dignitas', '4Kings': '4Kings'}
+             'Dignitas': 'Dignitas', '4Kings': '4Kings', 'GaleForce': 'Gale Force', 'NRG': 'NRG'}
 
 # ---------- Écriture des effets ----------
 # w : quand l'effet agit — play (à l'entrée / sort), aura (tant qu'en jeu), end (fin de ton tour), death (dernier mot)
@@ -259,6 +260,18 @@ spell(197, 1, play('buff', a=2, h=0, t='friendMin'), play('kw', k='charge', t='f
 spell(198, 3, play('summon', n=3, tok=904))                             # Zerg rush
 spell(199, 1, play('draft', f='RTS'))                                   # Scouting
 spell(200, 3, play('dmg', n=4, t='min'))                                # Super combo
+unit(201, 2, 2, 3, (), aura('buff', a=1, h=1, f=club('GaleForce')))     # Gale Force eSports
+unit(202, 2, 2, 3, (), aura('buff', a=1, h=1, f=club('NRG')))           # NRG
+unit(203, 2, 3, 2, ('rush',))                                           # Team BDS
+unit(204, 1, 1, 3, ('taunt',))                                          # Spacestation Gaming
+unit(205, 2, 2, 2, (), play('draw', n=1, f='RL'))                       # Alpha54
+unit(206, 3, 3, 2, ('charge',))                                         # Vatira
+unit(207, 3, 3, 3, (), play('buff', a=1, h=1, t='friendMin'))           # Fairy Peak!
+unit(208, 3, 2, 4, ('taunt',))                                          # Kuxir97
+unit(209, 4, 3, 5, ('taunt',))                                          # GarrettG
+unit(210, 4, 4, 3, (), play('dmg', n=2, t='enemyMin'))                  # Squishy
+unit(211, 5, 4, 4, ('charge',))                                         # jstn
+unit(212, 6, 5, 6, (), play('buff', a=1, h=1, t='allFriendMin', f='J&RL'))# Turbopolsa
 
 assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
 
