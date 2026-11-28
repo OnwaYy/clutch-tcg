@@ -1,7 +1,7 @@
 // Série Origines — checklist (source : tableau « Checklist Origines »)
 // Chaque ligne : [nom, rareté, type, jeu, année, note]
 // Raretés : C commune, P peu commune, E épique, L légendaire, S secrète, G GOAT (hors série)
-// art : visuel par nom de carte — img, color (fond), dark (fond sombre pour un logo clair), map / player (cadrage)
+// art : visuel par nom de carte (« Nom (GOAT) » pour un GOAT qui porte le même nom qu'une autre carte) — img, color (fond), dark (fond sombre pour un logo clair), map / player (cadrage)
 window.ORIGINES = {
   code: 'ORI', name: 'Origines', edition: 'Édition 1', total: 150,
   art: {
@@ -152,7 +152,7 @@ window.ORIGINES = {
     "OG — Le doublé TI8 & TI9": {"img": "assets/cartes/og-le-double-ti8-ti9.jpg?v=08a4fe05", "color": "#2fd08a", "photo": true},
     "Kaydop": {"img": "assets/cartes/kaydop-goat.jpg?v=aa8a387f", "color": "#5aa9ff", "photo": true},
     "Shotzzy": {"img": "assets/cartes/shotzzy-goat.jpg?v=2f5beb79", "color": "#92c83e", "photo": true},
-    "N0tail": {"img": "assets/cartes/n0tail-goat.jpg?v=d08e1c27", "color": "#e84a3a", "photo": true},
+    "N0tail (GOAT)": {"img": "assets/cartes/n0tail-goat.jpg?v=d08e1c27", "color": "#e84a3a", "photo": true},
     "Kaydop — Triple champion du monde": {"img": "assets/cartes/kaydop-triple-champion-du-monde.jpg?v=8e10b0b5", "color": "#f5c935", "photo": true},
     "ZywOo": {"img": "assets/cartes/zywoo-goat.jpg?v=33563a72", "color": "#f5c935", "photo": true},
     "apEX — Le capitaine": {"img": "assets/cartes/apex-le-capitaine.jpg?v=ba0c87d5", "color": "#f5c935", "photo": true},

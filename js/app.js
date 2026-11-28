@@ -34,7 +34,7 @@
   })();
   const ORI_SIZE = ORI_ALL.filter(function (c) { return c[1] !== 'S' && c[1] !== 'G'; }).length;
   const CATALOG = ORI_ALL.map(function (c, i) {
-    const art = (window.ORIGINES.art || {})[c[0]] || {};
+    const A = window.ORIGINES.art || {}, art = (c[1] === 'G' && A[c[0] + ' (GOAT)']) || A[c[0]] || {};
     return { id: i + 1, set: 'ori', num: c[1] === 'G' ? 'GOAT' + (++goatN > 1 ? goatN : '') : ORI_NUM[i], rarity: RCODE[c[1]], name: c[0], type: c[2], game: c[3], year: c[4], note: c[5], img: art.img || null, color: art.color || null, dark: !!art.dark, map: !!art.map, fade: !!art.fade, player: !!art.player, photo: !!art.photo };
   });
   CATALOG.sort(function (a, b) { return (a.rarity === 'goat') - (b.rarity === 'goat') || (a.rarity === 'goat' ? a.id - b.id : a.num - b.num); });   // ordre de la checklist
