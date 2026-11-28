@@ -216,7 +216,21 @@ window.ORIGINES = {
     "GarrettG": {"img": "assets/cartes/garrettg.jpg?v=c3ff5a45", "color": "#e9ecf2", "photo": true},
     "Squishy": {"img": "assets/cartes/squishy.jpg?v=bae867ca", "color": "#2a2f3a", "photo": true},
     "jstn": {"img": "assets/cartes/jstn.jpg?v=a7cdaa6a", "color": "#3a2a1e", "photo": true},
-    "Turbopolsa": {"img": "assets/cartes/turbopolsa.jpg?v=7cc2c013", "color": "#1e1e2a", "photo": true}
+    "Turbopolsa": {"img": "assets/cartes/turbopolsa.jpg?v=7cc2c013", "color": "#1e1e2a", "photo": true},
+    "Infiltration": {"img": "assets/cartes/infiltration.jpg?v=80d682c2", "color": "#1a1a1a", "photo": true},
+    "Punk": {"img": "assets/cartes/punk.jpg?v=2adb3282", "color": "#e9ecf2", "photo": true},
+    "Knee": {"img": "assets/cartes/knee.jpg?v=ba7fbc37", "color": "#b8b2a8", "photo": true},
+    "Mew2King": {"img": "assets/cartes/mew2king.jpg?v=2aefc4e0", "color": "#d9d9dc", "photo": true},
+    "Hungrybox": {"img": "assets/cartes/hungrybox.jpg?v=a770b9e6", "color": "#1a1a1a", "photo": true},
+    "Leffen": {"img": "assets/cartes/leffen.jpg?v=f0d0a5e4", "color": "#e9ecf2", "photo": true},
+    "Arslan Ash": {"img": "assets/cartes/arslan-ash.jpg?v=9e97f41b", "color": "#1c2a6a", "photo": true},
+    "Zain": {"img": "assets/cartes/zain.jpg?v=55b62a58", "color": "#2a2f3a", "photo": true},
+    "SonicFox": {"img": "assets/cartes/sonicfox.jpg?v=70eab39b", "color": "#1a2a22", "photo": true},
+    "Daigo — Evo Moment 37": {"img": "assets/cartes/daigo-evo-moment-37.jpg?v=5a3afc7d", "color": "#7a1414", "photo": true},
+    "Moon": {"img": "assets/cartes/moon.jpg?v=4c1316c0", "color": "#1a1a1a", "photo": true},
+    "Bisu": {"img": "assets/cartes/bisu.jpg?v=862d11e3", "color": "#e2502a", "photo": true},
+    "Rogue": {"img": "assets/cartes/rogue.jpg?v=7237aabf", "color": "#2a2030", "photo": true},
+    "Maru": {"img": "assets/cartes/maru.jpg?v=7a397954", "color": "#1e2a3a", "photo": true}
   },
   cards: [
     ["mTw", "C", "Logo de club", "Multi-jeux", null, "Légende allemande des années 2000"],
@@ -437,6 +451,20 @@ window.ORIGINES = {
     ["GarrettG", "P", "Joueur", "Rocket League", null, "Pilier de NRG, champion du monde RLCS Saison 8 en 2019", "Kuxir97"],
     ["Squishy", "E", "Joueur", "Rocket League", null, "Canadien, champion du monde RLCS Saison 6 avec Cloud9", "Justin Wong"],
     ["jstn", "E", "Joueur", "Rocket League", null, "Auteur du but « zero seconds left », l'un des plus célèbres de l'histoire de Rocket League", "Squishy"],
-    ["Turbopolsa", "L", "Joueur", "Rocket League", null, "Suédois quadruple champion du monde RLCS, un record", "Fatal1ty — Le premier pro gamer star"]
+    ["Turbopolsa", "L", "Joueur", "Rocket League", null, "Suédois quadruple champion du monde RLCS, un record", "Fatal1ty — Le premier pro gamer star"],
+    ["Infiltration", "C", "Joueur", "Street Fighter", null, "Joueur coréen de Street Fighter, double champion d'Evo", "Alpha54"],
+    ["Punk", "C", "Joueur", "Street Fighter", null, "Américain, l'un des meilleurs joueurs de Street Fighter V", "Infiltration"],
+    ["Knee", "C", "Joueur", "Tekken", null, "Légende coréenne de Tekken, réputé pour maîtriser presque tous les personnages", "Punk"],
+    ["Mew2King", "C", "Joueur", "Super Smash Bros. Melee", null, "L'un des « Cinq Dieux » de Melee, réputé pour sa science technique du jeu", "Knee"],
+    ["Hungrybox", "P", "Joueur", "Super Smash Bros. Melee", null, "L'un des « Cinq Dieux » de Melee, champion d'Evo 2016 avec Jigglypuff", "GarrettG"],
+    ["Leffen", "P", "Joueur", "Super Smash Bros. Melee", null, "Suédois, l'un des meilleurs joueurs de Melee de l'histoire", "Hungrybox"],
+    ["Arslan Ash", "P", "Joueur", "Tekken", null, "Le Pakistanais qui a remporté Evo Japan et Evo la même année, en 2019", "Leffen"],
+    ["Zain", "E", "Joueur", "Super Smash Bros. Melee", null, "Américain, l'un des meilleurs joueurs de Melee de sa génération", "jstn"],
+    ["SonicFox", "E", "Joueur", "Jeux de combat", null, "Américain, champion d'Evo sur plusieurs jeux de combat, de Mortal Kombat à Dragon Ball FighterZ", "Zain"],
+    ["Daigo — Evo Moment 37", "L", "Joueur", "Street Fighter", null, "En 2004, il pare un à un tous les coups de la super de Justin Wong avant de gagner : le moment le plus célèbre des jeux de combat", "Turbopolsa"],
+    ["Moon", "P", "Joueur", "Warcraft III", null, "Légende coréenne de Warcraft III, célèbre pour son jeu Elfe de la nuit imprévisible", "Arslan Ash"],
+    ["Bisu", "P", "Joueur", "StarCraft: Brood War", null, "Le « Révolutionnaire » : le Protoss qui a renversé la domination de sAviOr en 2007", "Moon"],
+    ["Rogue", "E", "Joueur", "StarCraft II", null, "Zerg coréen, champion du monde de StarCraft II à la BlizzCon 2017", "SonicFox"],
+    ["Maru", "E", "Joueur", "StarCraft II", null, "Terran coréen, le joueur aux plus nombreux titres en GSL", "Rogue"]
   ]
 };

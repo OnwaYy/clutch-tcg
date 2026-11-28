@@ -16,10 +16,10 @@ assert len(rows) >= 180, len(rows)
 GAME = {'Counter-Strike': 'CS', 'League of Legends': 'LoL', 'Dota 2': 'Dota', 'Valorant': 'Val', 'Call of Duty': 'CoD',
         'Rocket League': 'RL', 'StarCraft II': 'SC2', 'StarCraft: Brood War': 'BW', 'StarCraft': 'BW', 'Warcraft III': 'WC3',
         'Overwatch': 'OW', 'Fortnite': 'FN', 'Quake': 'Quake', 'Halo': 'Halo', 'Rainbow Six Siege': 'R6',
-        'Super Smash Bros. Melee': 'Smash', 'Super Smash Bros.': 'Smash', 'Street Fighter': 'SF', 'Jeux de combat': 'FGC', 'Counter-Strike / Valorant': 'CS',
+        'Super Smash Bros. Melee': 'Smash', 'Super Smash Bros.': 'Smash', 'Street Fighter': 'SF', 'Jeux de combat': 'FGC', 'Tekken': 'Tekken', 'Counter-Strike / Valorant': 'CS',
         'Multi-jeux': 'Multi'}
 FAM = {'CS': 'FPS', 'Val': 'FPS', 'CoD': 'FPS', 'OW': 'FPS', 'FN': 'FPS', 'Quake': 'FPS', 'Halo': 'FPS', 'R6': 'FPS',
-       'LoL': 'MOBA', 'Dota': 'MOBA', 'SC2': 'RTS', 'BW': 'RTS', 'WC3': 'RTS', 'Smash': 'COMBAT', 'SF': 'COMBAT', 'FGC': 'COMBAT',
+       'LoL': 'MOBA', 'Dota': 'MOBA', 'SC2': 'RTS', 'BW': 'RTS', 'WC3': 'RTS', 'Smash': 'COMBAT', 'SF': 'COMBAT', 'FGC': 'COMBAT', 'Tekken': 'COMBAT',
        'RL': 'SPORT', 'Multi': 'MULTI'}
 TYPE = {'Joueur': 'J', 'Joueuse': 'J', 'Logo de club': 'Club', 'Équipe': 'Club', 'Moment': 'Mom', 'Jeu': 'Jeu', 'Logo de ligue': 'Lig',
         'Logo de tournoi': 'Lig', 'Map': 'Map', 'Événement': 'Evt', 'Lieu': 'Lieu', 'Trophée': 'Tro', 'Média': 'Med',
@@ -271,7 +271,21 @@ unit(208, 3, 2, 4, ('taunt',))                                          # Kuxir9
 unit(209, 4, 3, 5, ('taunt',))                                          # GarrettG
 unit(210, 4, 4, 3, (), play('dmg', n=2, t='enemyMin'))                  # Squishy
 unit(211, 5, 4, 4, ('charge',))                                         # jstn
-unit(212, 6, 5, 6, (), play('buff', a=1, h=1, t='allFriendMin', f='J&RL'))# Turbopolsa
+unit(212, 6, 5, 6, (), play('buff', a=1, h=1, t='allFriendMin', f='J&RL'))  # Turbopolsa
+unit(213, 2, 3, 2, ('rush',))                                             # Infiltration
+unit(214, 2, 2, 3, (), play('armor', n=2, t='myHero'))                    # Punk
+unit(215, 3, 3, 3, (), play('dmg', n=1, t='enemy'))                       # Knee
+unit(216, 2, 2, 2, (), play('draw', n=1, f='COMBAT'))                     # Mew2King
+unit(217, 3, 2, 5, ('taunt',))                                            # Hungrybox
+unit(218, 3, 2, 3, ('wind',))                                             # Leffen
+unit(219, 4, 4, 4, (), play('freeze', t='enemyMin'))                      # Arslan Ash
+unit(220, 4, 3, 4, ('rush', 'life'))                                      # Zain
+unit(221, 5, 4, 5, (), play('buff', a=1, h=1, t='allFriendMin', f='J&COMBAT'))  # SonicFox
+unit(222, 5, 5, 5, ('shield',), play('armor', n=5, t='myHero'))           # Daigo — Evo Moment 37
+unit(223, 3, 3, 3, ('stealth',))                                          # Moon
+unit(224, 3, 2, 4, ('shield',))                                           # Bisu
+unit(225, 4, 3, 3, (), play('summon', n=2, tok=904))                      # Rogue
+unit(226, 5, 4, 4, (), play('dmg', n=2, t='allEnemyMin'))                 # Maru
 
 assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
 

@@ -211,5 +211,19 @@ insert into public.cartes (id, serie, rarete, nom) values
   (209, 'ori', 'uncommon', 'GarrettG'),
   (210, 'ori', 'epic', 'Squishy'),
   (211, 'ori', 'epic', 'jstn'),
-  (212, 'ori', 'legend', 'Turbopolsa')
+  (212, 'ori', 'legend', 'Turbopolsa'),
+  (213, 'ori', 'common', 'Infiltration'),
+  (214, 'ori', 'common', 'Punk'),
+  (215, 'ori', 'common', 'Knee'),
+  (216, 'ori', 'common', 'Mew2King'),
+  (217, 'ori', 'uncommon', 'Hungrybox'),
+  (218, 'ori', 'uncommon', 'Leffen'),
+  (219, 'ori', 'uncommon', 'Arslan Ash'),
+  (220, 'ori', 'epic', 'Zain'),
+  (221, 'ori', 'epic', 'SonicFox'),
+  (222, 'ori', 'legend', 'Daigo — Evo Moment 37'),
+  (223, 'ori', 'uncommon', 'Moon'),
+  (224, 'ori', 'uncommon', 'Bisu'),
+  (225, 'ori', 'epic', 'Rogue'),
+  (226, 'ori', 'epic', 'Maru')
 on conflict (id) do update set rarete = excluded.rarete, nom = excluded.nom;
