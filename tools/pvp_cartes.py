@@ -249,6 +249,16 @@ spell(187, 4, play('dmg', n=5, t='min'))                                # Ban an
 spell(188, 1, play('buff', a=1, h=0, t='friendMin'), play('kw', k='stealth', t='friendMin'))  # Smoke
 spell(189, 2, play('freeze', t='enemyMin'), play('dmg', n=1, t='enemyMin'))  # Flashbang
 spell(190, 6, play('buff', a=3, h=3, t='allFriendMin'))                  # Baron Nashor
+spell(191, 2, play('heal', n=4, t='myHero'), play('draw', n=1, f='*'))  # Recall
+spell(192, 2, play('armor', n=4, t='myHero'), play('draw', n=1, f='RTS'))# Bunker
+spell(193, 1, play('armor', n=3, t='myHero'))                           # Parade
+spell(194, 2, play('freeze', t='enemyMin'), play('armor', n=2, t='myHero'))# Combo breaker
+spell(195, 2, play('dmg', n=3, t='min'))                                # Démolition
+spell(196, 2, play('armor', n=3, t='myHero'), play('draw', n=1, f='*')) # Save
+spell(197, 1, play('buff', a=2, h=0, t='friendMin'), play('kw', k='charge', t='friendMin'))# Boost
+spell(198, 3, play('summon', n=3, tok=904))                             # Zerg rush
+spell(199, 1, play('draft', f='RTS'))                                   # Scouting
+spell(200, 3, play('dmg', n=4, t='min'))                                # Super combo
 
 assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
 

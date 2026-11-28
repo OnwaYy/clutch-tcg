@@ -194,7 +194,17 @@ window.ORIGINES = {
     "Ban anti-cheat": {"img": "assets/cartes/ban-anti-cheat.jpg?v=b4764bf9", "color": "#c8283a", "photo": true},
     "Smoke": {"img": "assets/cartes/smoke.jpg?v=5f93075e", "color": "#6f6a5c", "photo": true},
     "Flashbang": {"img": "assets/cartes/flashbang.jpg?v=884bfeaa", "color": "#c9a76a", "photo": true},
-    "Baron Nashor": {"img": "assets/cartes/baron-nashor.jpg?v=4b81e240", "color": "#2c1f5a", "photo": true}
+    "Baron Nashor": {"img": "assets/cartes/baron-nashor.jpg?v=4b81e240", "color": "#2c1f5a", "photo": true},
+    "Recall": {"img": "assets/cartes/recall.jpg?v=a9c4d024", "color": "#1d6b5a", "photo": true},
+    "Bunker": {"img": "assets/cartes/bunker.jpg?v=d556eafe", "color": "#3a3d44", "photo": true},
+    "Parade": {"img": "assets/cartes/parade.jpg?v=12fd2b42", "color": "#c86a3a", "photo": true},
+    "Combo breaker": {"img": "assets/cartes/combo-breaker.jpg?v=552a4440", "color": "#b8202c", "photo": true},
+    "Démolition": {"img": "assets/cartes/demolition.jpg?v=d0e3cfc1", "color": "#e2741c", "photo": true},
+    "Save": {"img": "assets/cartes/save.jpg?v=e664942d", "color": "#2f8a3a", "photo": true},
+    "Boost": {"img": "assets/cartes/boost.jpg?v=d346549d", "color": "#e8a020", "photo": true},
+    "Zerg rush": {"img": "assets/cartes/zerg-rush.jpg?v=7e44cc1a", "color": "#6a2a7a", "photo": true},
+    "Scouting": {"img": "assets/cartes/scouting.jpg?v=e17e3ff0", "color": "#a8a030", "photo": true},
+    "Super combo": {"img": "assets/cartes/super-combo.jpg?v=e48d4b9e", "color": "#2a6ad8", "photo": true}
   },
   cards: [
     ["mTw", "C", "Logo de club", "Multi-jeux", null, "Légende allemande des années 2000"],
@@ -393,6 +403,16 @@ window.ORIGINES = {
     ["Sponsor", "P", "Action", "Multi-jeux", null, "Signer un sponsor, c'est du matériel, des salaires et les moyens de viser plus haut", "Décision de l'arbitre"],
     ["Bootcamp", "E", "Action", "Multi-jeux", null, "Des semaines d'entraînement intensif tous ensemble avant un grand tournoi", "TI4 — KeyArena"],
     ["Ban anti-cheat", "E", "Action", "Valorant", null, "Le système anti-triche détecte un tricheur et met fin à la partie", "Bootcamp"],
-    ["Baron Nashor", "L", "Action", "League of Legends", null, "Le monstre le plus redouté de la Faille : l'abattre renforce toute l'équipe pour pousser vers la victoire", "Fortnite World Cup — Arthur Ashe Stadium"]
+    ["Baron Nashor", "L", "Action", "League of Legends", null, "Le monstre le plus redouté de la Faille : l'abattre renforce toute l'équipe pour pousser vers la victoire", "Fortnite World Cup — Arthur Ashe Stadium"],
+    ["Recall", "C", "Action", "League of Legends", null, "Le retour à la base pour se soigner et acheter, avant de repartir au combat", "Flashbang"],
+    ["Bunker", "C", "Action", "StarCraft: Brood War", null, "Le bâtiment défensif des Terrans, rempli de soldats pour tenir une position", "Recall"],
+    ["Parade", "C", "Action", "Street Fighter", null, "Bloquer au bon moment pour encaisser sans broncher, puis contre-attaquer", "Bunker"],
+    ["Combo breaker", "C", "Action", "Jeux de combat", null, "Briser le combo adverse pour reprendre la main", "Parade"],
+    ["Démolition", "C", "Action", "Rocket League", null, "Percuter une voiture adverse à pleine vitesse pour la détruire", "Combo breaker"],
+    ["Save", "C", "Action", "Rocket League", null, "Un arrêt décisif devant son but à la dernière seconde", "Démolition"],
+    ["Boost", "C", "Action", "Rocket League", null, "Un grand plot de boost : 100 % de turbo pour foncer", "Save"],
+    ["Zerg rush", "P", "Action", "StarCraft II", null, "Une vague de zerglings lancée dès le début de partie pour submerger l'adversaire", "Sponsor"],
+    ["Scouting", "P", "Action", "StarCraft: Brood War", null, "Envoyer une unité espionner la base adverse pour deviner sa stratégie", "Zerg rush"],
+    ["Super combo", "P", "Action", "Jeux de combat", null, "La jauge est pleine : le coup spécial qui renverse un round", "Scouting"]
   ]
 };
