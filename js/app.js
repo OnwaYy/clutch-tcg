@@ -1353,14 +1353,33 @@
     if (m.can && MT.v.mine) cls.push('can');
     if (MT.sel && MT.sel.type === 'atk' && MT.sel.from === m.u) cls.push('sel');
     if (m.frz) cls.push('frz');
-    let ic = m.frz ? '<i class="k-frz">Timeout</i>' : '';
-    m.kw.forEach(function (k) { ic += '<i class="k-' + k + '">' + PV.KWN[k] + '</i>'; });
+    const chip = function (cl, t, tip) { return '<i' + (cl ? ' class="' + cl + '"' : '') + ' title="' + tip + '">' + t + '</i>'; };
+    let ic = m.frz ? chip('k-frz', 'Timeout', MKTIP.frz) : '';
+    m.kw.forEach(function (k) { ic += chip('k-' + k, PV.KWN[k], MKTIP[k]); });
     if (!m.sil) {
-      if (d.fx.some(function (e) { return e.w === 'death'; })) ic += '<i>Dernier mot</i>';
-      if (d.fx.some(function (e) { return e.w === 'aura'; })) ic += '<i>Aura</i>';
-      if (d.fx.some(function (e) { return e.w === 'end'; })) ic += '<i>Fin de tour</i>';
+      if (d.fx.some(function (e) { return e.w === 'death'; })) ic += chip('', 'Dernier mot', MKTIP.death);
+      if (d.fx.some(function (e) { return e.w === 'aura'; })) ic += chip('', 'Aura', MKTIP.aura);
+      if (d.fx.some(function (e) { return e.w === 'end'; })) ic += chip('', 'Fin de tour', MKTIP.end);
     }
     return gcHTML(m.c, { a: m.a, h: m.h, mh: m.mh, cls: cls.join(' '), attrs: ' data-id="' + m.u + '"' }).replace(/<\/div>$/, (ic ? '<span class="mi">' + ic + '</span>' : '') + '</div>');
+  }
+  const MKTIP = { taunt: 'Doit être attaqué en premier.', charge: 'Peut attaquer dès qu\'il est posé.', rush: 'Peut attaquer dès qu\'il est posé, mais seulement les serviteurs.', shield: 'Ignore les premiers dégâts reçus.', stealth: 'Ne peut pas être ciblé avant d\'attaquer.', wind: 'Attaque deux fois par tour.', life: 'Soigne son héros des dégâts qu\'il inflige.', frz: 'Ne peut pas attaquer à son prochain tour.', death: 'Effet quand il meurt (voir la carte).', aura: 'Effet actif tant qu\'il est en jeu (voir la carte).', end: 'Effet à chaque fin de tour (voir la carte).' };
+  // Phrase d'aide : ce que le joueur peut faire maintenant
+  function hintText() {
+    const v = MT.v, s = MT.sel;
+    if (!v || v.over) return '';
+    if (v.choice) return 'Choisis une carte parmi les 3.';
+    if (!v.mine) return foeName() + ' joue…';
+    if (MT.busy) return '';
+    if (s && s.type === 'atk') return 'Clique sur la cible à attaquer (entourée). Échap pour annuler.';
+    if (s && s.type === 'power') return 'Clique sur la cible du pouvoir. Échap pour annuler.';
+    if (s && s.type === 'play') return targetsOfSel().length ? 'Clique sur la cible de la carte. Échap pour annuler.' : 'Clique sur ton terrain pour poser la carte.';
+    const h = v.hand.some(function (x) { return x.ok; }), b = v.board[0].some(function (m) { return m.can; }), p = v.hero[0].pwok;
+    if (h && b) return 'Joue une carte de ta main (bord vert) ou attaque avec un de tes joueurs qui brille.';
+    if (h) return 'Clique une carte de ta main au bord vert pour la jouer.';
+    if (b) return 'Clique un de tes joueurs qui brille, puis sa cible, pour attaquer.';
+    if (p) return 'Il te reste ton pouvoir (' + PV.POWER_COST + ' énergie), ou finis ton tour.';
+    return 'Plus rien à jouer : clique sur « Fin du tour ».';
   }
   function targetsOfSel() {
     const s = MT.sel; if (!s) return [];
@@ -1388,6 +1407,7 @@
     const anyMove = v.mine && (v.hand.some(function (h) { return h.ok; }) || v.board[0].some(function (m) { return m.can; }));
     const btn = $('#pmEnd'); btn.disabled = !v.mine || MT.busy || v.over || !!v.choice; btn.textContent = v.mine ? 'Fin du tour' : 'Tour adverse'; btn.classList.toggle('ready', v.mine && !anyMove && !MT.busy);
     const tag = $('#pmTurnTag'); tag.textContent = (v.over ? 'Match terminé' : v.mine ? 'Ton tour' : 'Tour de ' + foeName()) + timerText(); tag.classList.toggle('mine', v.mine && !v.over);
+    $('#pmHint').textContent = hintText(); $('.pm-ring').innerHTML = v.turn ? '<small>Tour</small>' + Math.ceil(v.turn / 2) : '';
     // cibles possibles
     const tg = targetsOfSel();
     $$('#pvpMatch .tgt').forEach(function (x) { x.classList.remove('tgt'); });

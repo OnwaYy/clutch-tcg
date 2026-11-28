@@ -1030,6 +1030,12 @@
   .pm-pw.ok { box-shadow: 0 0 0 2px #46ff86, 0 0 20px rgba(70,255,134,.55); }
   .pm-pw.sel { box-shadow: 0 0 0 3px #fff, 0 0 22px rgba(242,194,91,.85); }
   .pm-pw.foe { background: url(assets/arene/bouton-rond.webp) center / contain no-repeat; filter: hue-rotate(205deg); width: 46px; height: 46px; color: #fff; box-shadow: none; }
+  .pm-status { display: grid; justify-items: start; gap: 6px; max-width: calc(50% - 90px); }
+  #pmHint { font: 600 14px/1.3 'Barlow', sans-serif; color: #f1ecff; padding: 7px 12px; border-radius: 10px; background: rgba(10,8,18,.78); box-shadow: inset 0 0 0 1px rgba(242,194,91,.35); }
+  #pmHint:empty { display: none; }
+  .pm-ring { display: grid; place-content: center; text-align: center; font: 800 30px/1 var(--f-display); color: #f2c25b; font-style: normal; }
+  .pm-ring small { display: block; font: 600 10px var(--f-mono); letter-spacing: .2em; text-transform: uppercase; color: #c9b88f; margin-bottom: 2px; }
+  .pm .pm-hero .hp { min-width: 44px; height: 34px; font-size: 21px; bottom: -12px; }
   .pm-pwtip { position: absolute; z-index: 30; right: -40px; bottom: calc(100% + 12px); transform: translateY(4px); width: 240px; padding: 10px 12px; border-radius: 10px; background: rgba(12,10,20,.96); box-shadow: 0 0 0 1px rgba(242,194,91,.55), 0 12px 28px rgba(0,0,0,.6); font: 500 13px/1.35 'Barlow', sans-serif; color: #e9e6f5; text-align: left; opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; }
   .pm-pwtip b { display: block; font: 800 14px/1.1 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: #f2c25b; }
   .pm-pwtip em { display: block; margin: 3px 0 6px; font: 600 11px var(--f-mono); font-style: normal; letter-spacing: .06em; color: #8fd0ff; }
@@ -1096,7 +1102,7 @@
     .pm-board { gap: 5px; } .gc.mn { --cw: 58px; } .mn .mi { display: none; }
     .pm-hand { height: 96px; } .pm-hand .gc { --cw: 72px; margin: 0 -12px; transform: translateY(26px) rotate(calc((var(--k) - var(--n) / 2 + .5) * 3deg)); }
     .pm-hand .gc:hover, .pm-hand .gc.sel { transform: translateY(-60px) scale(1.5); margin: 0 4px; }
-    .pm-endbtn { font-size: 13px; padding: 10px 12px; } .pm-line #pmTurnTag { font-size: 10px; }
+    .pm-endbtn { font-size: 13px; padding: 10px 12px; } .pm-line #pmTurnTag { font-size: 10px; } .pm-status { max-width: calc(50% - 34px); } #pmHint { font-size: 12px; padding: 6px 9px; } .pm-ring { font-size: 20px; } .pm-ring small { font-size: 8px; } .pm .pm-hero .hp { min-width: 34px; height: 28px; font-size: 17px; }
     .pm-mana { right: 6px; bottom: 206px; } .pm .pm-mana i { width: 9px; height: 9px; } .pm-hero .pf { width: 50px; height: 50px; } .pm-hero .pf .avatar { width: 40px; height: 40px; font-size: 15px; } .pm-hero .hp { left: 32px; } .pm-endbtn { width: 78px; height: 78px; font-size: 10px; padding: 0 12px; } .pm-pw { width: 44px; height: 44px; } .pm-pw.foe { width: 38px; height: 38px; } .pm-plateau { border-width: 34px; border-image-width: 34px; } .pm-midline { left: 28px; right: 28px; } .pm-ring { width: 56px; height: 56px; } .pm-hero .hm { padding-left: 6px; margin-left: 0; } .pm-hero .hm b { font-size: 15px; } .pm-hero .hm i { width: 7px; height: 9px; } .pm-hero .hm span { gap: 2px; } .pm-mana.foe { top: 66px; bottom: auto; } .pm-mana.foe i { width: 9px; height: 11px; } .pm-hero.foe .hn small { display: none; } .pm-hero.foe { max-width: calc(100% - 96px); } .pm-pw { width: 64px; min-height: 40px; padding: 4px; } .pm-pw small { display: none; } .pm-pw b { font-size: 10px; } .pm-choice .gc { --cw: 104px; } .pm-choice .opts { gap: 8px; } .pm-hero.foe { justify-self: start; margin-left: 4px; } .pm-msg { font-size: 20px; padding: 12px 20px; white-space: nowrap; } .pm-mana i { width: 9px; height: 11px; } .pm-mana b { font-size: 16px; }
     .pm-prev { left: 50%; top: 40%; transform: translate(-50%, -50%); }
     .pm-quit { top: 4px; right: 4px; padding: 6px 8px; font-size: 11px; }
@@ -1890,7 +1896,7 @@
   <div class="pm-hero foe" data-id="h1" id="pmFoeHero"></div>
   <div class="pm-foehand" id="pmFoeHand"></div>
   <div class="pm-board foe" id="pmFoeBoard"></div>
-  <div class="pm-line"><span id="pmTurnTag">Tour 1</span><button class="pm-endbtn" type="button" id="pmEnd">Fin du tour</button></div>
+  <div class="pm-line"><span class="pm-status"><span id="pmTurnTag">Tour 1</span><span id="pmHint"></span></span><button class="pm-endbtn" type="button" id="pmEnd">Fin du tour</button></div>
   <div class="pm-board mine" id="pmMyBoard"></div>
   <div class="pm-hero mine" data-id="h0" id="pmMyHero"></div>
   <div class="pm-mana" id="pmMana"></div>
@@ -2086,6 +2092,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/pvp-data.js?v=d3c27dce"></script>
 <script src="js/pvp-engine.js?v=50c90995"></script>
-<script src="js/app.js?v=18249ed3"></script>
+<script src="js/app.js?v=01e1bdcb"></script>
 </body>
 </html>
