@@ -1,26 +1,41 @@
 // Fonction serveur « pvp » : arbitre les matchs classés.
 // Le navigateur envoie seulement ses coups ; le serveur garde l'état complet (mains, decks, hasard),
 // joue l'adversaire et calcule le résultat.
-// Les règles (pvp-data.js, pvp-engine.js) sont chargées depuis le site publié, donc identiques au jeu.
-// Leur empreinte SHA-256 est vérifiée : après chaque changement de règles, publier le site puis
-// redéployer cette fonction avec les nouvelles empreintes (sha256sum js/pvp-data.js js/pvp-engine.js).
+// Les règles viennent du site publié, donc identiques au jeu :
+// - le moteur (pvp-engine.js) est du code : son empreinte SHA-256 est vérifiée. Après un changement du moteur,
+//   publier le site puis redéployer cette fonction avec la nouvelle empreinte (sha256sum js/pvp-engine.js).
+// - les cartes (pvp-data.json) ne sont que des données : relues toutes les 5 minutes, sans redéploiement.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const RULES: [string, string][] = [
-  ['pvp-data.js', '83b3549dd13663f69f3001434882c28e4024a63a500f07f503e0dd0cb836f561'],
-  ['pvp-engine.js', '81f91b24077136a44f0b93319636d276e40956436d76270b3b82f863c7df8869'],
-];
-for (const [name, sha] of RULES) {
-  const code = await (await fetch('https://onwayy.github.io/clutch-tcg/js/' + name + '?v=' + sha.slice(0, 8))).text();
-  const got = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)))).map((b) => b.toString(16).padStart(2, '0')).join('');
-  if (got !== sha) throw new Error('Règles PvP inattendues pour ' + name + ' : redéployer la fonction.');
-  (0, eval)(code);
+const SITE = 'https://onwayy.github.io/clutch-tcg/js/';
+const ENGINE_SHA = 'e77591e500e83d1f456846bf2284e049284b0659293574edfb320ff300c51480';
+const sha256 = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, '0')).join('');
+const engineCode = await (await fetch(SITE + 'pvp-engine.js?v=' + ENGINE_SHA.slice(0, 8))).text();
+if ((await sha256(engineCode)) !== ENGINE_SHA) throw new Error('Moteur PvP inattendu : redéployer la fonction.');
+// deno-lint-ignore no-explicit-any
+let PVP: any = null, CARDS: any[] = [], rulesAt = 0, dataSha = '';
+async function loadRules() {
+  if (PVP && Date.now() - rulesAt < 300000) return;
+  try {
+    const txt = await (await fetch(SITE + 'pvp-data.json?t=' + Math.floor(Date.now() / 300000))).text();
+    const sha = await sha256(txt);
+    if (!PVP || sha !== dataSha) {
+      const data = JSON.parse(txt);
+      if (!Array.isArray(data.cards) || !data.cards.length) throw new Error('cartes vides');
+      // deno-lint-ignore no-explicit-any
+      const g = globalThis as any;
+      g.PVP_CARDS = data.cards; g.PVP_CLUBS = data.clubs || {};
+      (0, eval)(engineCode);
+      PVP = g.PVP; CARDS = data.cards; dataSha = sha;
+    }
+    rulesAt = Date.now();
+  } catch (e) {
+    if (!PVP) throw e;                     // on garde les anciennes cartes si le site ne répond pas
+    console.error('cartes non rechargées', e); rulesAt = Date.now();
+  }
 }
+await loadRules();
 
-// deno-lint-ignore no-explicit-any
-const PVP = (globalThis as any).PVP;
-// deno-lint-ignore no-explicit-any
-const CARDS = (globalThis as any).PVP_CARDS as any[];
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -152,6 +167,7 @@ async function myDeck(u: string, deckId: Any) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
+    await loadRules();
     const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
     const { data: auth } = await admin.auth.getUser(jwt);
     const u = auth?.user?.id;

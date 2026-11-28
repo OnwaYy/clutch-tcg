@@ -242,6 +242,8 @@ unit(180, 7, 5, 7, ('taunt',), aura('buff', a=1, h=1, f='*'))          # N0tail
 spell(181, 2, play('freeze', t='enemyMin'), play('draw', n=1, f='*'))   # Pause tactique
 spell(182, 2, play('summon', n=1, tok=902), play('draw', n=1, f='*'))  # Remplaçant
 spell(183, 4, play('buff', a=1, h=1, t='allFriendMin'), play('armor', n=3, t='myHero'))  # Bootcamp
+spell(184, 2, play('armor', n=5, t='myHero'))                           # Prolongations
+spell(185, 2, play('silence', t='enemyMin'), play('freeze', t='enemyMin'))  # Décision de l'arbitre
 
 assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
 
@@ -264,4 +266,6 @@ js = ('// Généré par tools/pvp_cartes.py — ne pas modifier à la main.\n'
       '  root.PVP_CLUBS = ' + json.dumps(clubs, ensure_ascii=False) + ';\n'
       '})(typeof window !== \'undefined\' ? window : globalThis);\n')
 (ROOT / 'js/pvp-data.js').write_text(js, encoding='utf-8')
+# même contenu en JSON pur : le serveur le lit sans exécuter de code
+(ROOT / 'js/pvp-data.json').write_text(json.dumps({'cards': out, 'clubs': clubs}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 print('ok', len(out), 'cartes')

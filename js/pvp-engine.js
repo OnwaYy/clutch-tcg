@@ -90,6 +90,12 @@
     }
     return '';
   }
+  const PRON = {
+    freeze: function () { return 'le met en Timeout'; },
+    silence: function () { return 'le réduit au silence (il perd ses effets)'; },
+    dmg: function (e) { return 'lui inflige ' + e.n + ' dégât' + (e.n > 1 ? 's' : ''); },
+    buff: function (e) { return 'lui donne +' + e.a + '/+' + e.h; }
+  };
   const cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
   // Phrases d'un groupe d'effets : « A, puis B. », « Si X : A et B. Sinon, C. »
   function sentence(list) {
@@ -119,6 +125,7 @@
         last.t = last.t.replace(' à ', ' et ' + KWN[e.k] + ' à '); return;
       }
       if (e.w === 'aura') t = e.o === 'self' ? 'a +' + e.a + '/+' + e.h + ' tant que ' + condText(e.if) : 'tes autres ' + fLabel(e.f, false, 'serviteur') + ' ont +' + e.a + '/+' + e.h;
+      else if (p && CHOICE[e.t] && p.t === e.t && p.w === e.w && !e.if && !p.if && PRON[e.o]) t = PRON[e.o](e);   // même cible : « … puis le met en Timeout »
       else t = opText(e, spell);
       const kw = spell ? 'Sort' : { play: 'Entrée', aura: 'Aura', end: 'Fin de tour', death: 'Dernier mot' }[e.w];
       (groups[kw] = groups[kw] || []).push({ t: t, c: e.w === 'aura' ? null : e.if });
