@@ -7,7 +7,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const RULES: [string, string][] = [
-  ['pvp-data.js', 'b0860340c42591581d78edd2beed380d2c87ca0b9d48c91445286f39dd41b8a4'],
+  ['pvp-data.js', 'cd14257dc0b5615d86e5baf1a04c911658ac0f26e9dac9d9e67625498c1d2ea6'],
   ['pvp-engine.js', '81f91b24077136a44f0b93319636d276e40956436d76270b3b82f863c7df8869'],
 ];
 for (const [name, sha] of RULES) {

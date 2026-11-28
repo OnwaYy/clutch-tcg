@@ -240,6 +240,7 @@ unit(180, 7, 5, 7, ('taunt',), aura('buff', a=1, h=1, f='*'))          # N0tail
 
 # ---- Ajouts (identifiants 181 et plus) ----
 spell(181, 2, play('freeze', t='enemyMin'), play('draw', n=1, f='*'))   # Pause tactique
+spell(182, 2, play('summon', n=1, tok=902), play('draw', n=1, f='*'))  # Remplaçant
 
 assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
 
@@ -254,7 +255,7 @@ for i, (name, rar, typ, game) in enumerate(rows, 1):
 out.append(dict(id=901, k='u', c=1, a=1, h=1, kw=[], fx=[], g='Multi', fam='MULTI', t='Tok', r='C', tags=[], nom='Fan', src=85))
 out.append(dict(id=904, k='u', c=1, a=1, h=1, kw=['charge'], fx=[], g='SC2', fam='RTS', t='Tok', r='C', tags=[], nom='Zergling', src=161))
 out.append(dict(id=903, k='s', c=0, kw=[], fx=[play('mana', n=1)], g='Multi', fam='MULTI', t='Tok', r='C', tags=[], nom='Pause technique'))
-out.append(dict(id=902, k='u', c=2, a=2, h=2, kw=[], fx=[], g='Multi', fam='MULTI', t='Tok', r='C', tags=[], nom='Remplaçant', src=174))
+out.append(dict(id=902, k='u', c=2, a=2, h=2, kw=[], fx=[], g='Multi', fam='MULTI', t='Tok', r='C', tags=[], nom='Remplaçant', src=182))
 
 clubs = {k: CLUB_NAME[k] for k in CLUBS}
 js = ('// Généré par tools/pvp_cartes.py — ne pas modifier à la main.\n'
