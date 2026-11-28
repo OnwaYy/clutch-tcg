@@ -372,9 +372,9 @@ window.ORIGINES = {
     ["Shotzzy", "G", "Joueur", "Call of Duty", "2018-2025", "Champion du monde de Halo en 2018, puis triple champion du monde de Call of Duty : 2020 avec Dallas Empire, 2024 et 2025 avec OpTic Texas"],
     ["N0tail", "G", "Joueur", "Dota 2", "2018-2019", "Le GOAT de Dota 2 : double champion de The International avec OG, en 2018 et 2019, et joueur le mieux payé de l'histoire de l'e-sport"]
   ],
-  // Ajouts : nouvelles cartes de la série, numérotées après les 150 de base (les secrètes passent derrière).
-  // Leur identifiant suit les GOAT (181, 182…) pour ne pas changer les cartes déjà possédées.
+  // Ajouts : nouvelles cartes de la série. Leur identifiant suit les GOAT (181, 182…) pour ne pas changer
+  // les cartes déjà possédées. Le 7e champ dit après quelle carte la ranger dans la checklist (numéro affiché).
   ajouts: [
-    ["Pause tactique", "C", "Action", "Multi-jeux", null, "Chaque équipe peut demander une pause en plein match pour se reparler stratégie"]
+    ["Pause tactique", "C", "Action", "Multi-jeux", null, "Chaque équipe peut demander une pause en plein match pour se reparler stratégie", "Ascent"]
   ]
 };

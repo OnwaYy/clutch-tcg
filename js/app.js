@@ -24,11 +24,11 @@
   const ORI_ALL = window.ORIGINES ? window.ORIGINES.cards.concat(window.ORIGINES.goat || [], ORI_ADD) : [];
   const ORI_NUM = (function () {
     if (!window.ORIGINES) return {};
-    const base = window.ORIGINES.cards.length, gn = (window.ORIGINES.goat || []).length, order = [], num = {};
-    window.ORIGINES.cards.forEach(function (c, i) { if (c[1] !== 'S') order.push(i); });
-    ORI_ADD.forEach(function (c, k) { if (c[1] !== 'S') order.push(base + gn + k); });
-    window.ORIGINES.cards.forEach(function (c, i) { if (c[1] === 'S') order.push(i); });
-    ORI_ADD.forEach(function (c, k) { if (c[1] === 'S') order.push(base + gn + k); });
+    const base = window.ORIGINES.cards.length, gn = (window.ORIGINES.goat || []).length, num = {};
+    // ordre de la checklist : chaque ajout se range juste après la carte nommée dans son 7e champ
+    let order = window.ORIGINES.cards.map(function (c, i) { return i; });
+    ORI_ADD.forEach(function (c, k) { const at = c[6] ? order.findIndex(function (i) { return ORI_ALL[i][0] === c[6]; }) : -1; order.splice(at >= 0 ? at + 1 : order.length, 0, base + gn + k); });
+    order = order.filter(function (i) { return ORI_ALL[i][1] !== 'S'; }).concat(order.filter(function (i) { return ORI_ALL[i][1] === 'S'; }));
     order.forEach(function (i, n) { num[i] = n + 1; });
     return num;
   })();
