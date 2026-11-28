@@ -1282,7 +1282,7 @@
     Object.assign(MT, { id: m.id, seq: m.seq, v: m.view, adv: m.adv, sel: null, busy: true, live: !!m.live, classe: m.classe !== false, deadline: m.live ? Date.now() + (m.limite || 0) : 0 });
     MT.ver++;
     $('#pvpMatch').hidden = false; document.body.style.overflow = 'hidden';
-    $('#pmEndScreen').hidden = true; $('#pmPrev').hidden = true; $('#pmFeed').innerHTML = '';
+    $('#pmEndScreen').hidden = true; $('#pmPrev').hidden = true;
     if (steps.length) { MT.v = steps[0].view && steps[0].view.turn > 1 ? MT.v : MT.v; }
     renderMatch();
     await banner(resumed ? 'Reprise du match' : foeName() + ' t\'affronte' + (MT.live ? (MT.classe ? ' (classé)' : ' (amical)') : ''), 1300);
@@ -1320,22 +1320,12 @@
   const absId = function (id) { return id === 'h0' || id === 'h1' ? 'h' + (id === 'h0' ? MT.v.me : 1 - MT.v.me) : id; };
   const myName = function () { return MT.v.names[MT.v.me]; }, foeName = function () { return MT.v.names[1 - MT.v.me]; };
   const el = function (id) { return $('#pvpMatch [data-id="' + domId(id) + '"]'); };
-  const PW_ICON = { FPS: '🎯', MOBA: '🌾', RTS: '🧠', COMBAT: '👊', SPORT: '⚽', MULTI: '🎧' };
-  // Fil des actions (façon kill feed)
-  function unitName(id) {
-    if (id === 'h0' || id === 'h1') return MT.v.names[+id[1]];
-    const m = MT.v.board[0].concat(MT.v.board[1]).find(function (x) { return x.u === id; }); return m ? cardName(m.c) : '?';
-  }
-  function unitOwner(id) { if (id === 'h0' || id === 'h1') return +id[1]; const m = MT.v.board[0].concat(MT.v.board[1]).find(function (x) { return x.u === id; }); return m ? m.o : MT.v.me; }
-  function feed(p, html) { const f = $('#pmFeed'); if (!f) return; const r = document.createElement('p'); r.className = p === MT.v.me ? 'me' : 'foe'; r.innerHTML = html; f.prepend(r); while (f.children.length > 7) f.lastChild.remove(); }
   function heroHTML(i) {
     const v = MT.v, h = v.hero[i], name = i === 0 ? myName() : foeName(), av = i === 0 ? avatarHTML(S && S.avatar && owns(S.avatar) ? S.avatar : null, name) : avatarHTML(null, name);
     const P = PV.POWERS[h.pw], tip = esc(P.nom + ' (' + PV.POWER_COST + ' énergie) : ' + PV.powerText(h.pw));
-    const ic = '<span class="ic">' + (PW_ICON[h.pw] || '★') + '</span>';
-    const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw title="' + tip + '"><i>' + PV.POWER_COST + '</i>' + ic + '<b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></button>'
-      : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" title="' + tip + '">' + ic + '<b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></span>';
-    return '<span class="cam">' + av + '<em>LIVE</em></span><span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' +
-      '<span class="hp' + (h.hp <= 10 ? ' low' : '') + '"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.7 4.7 0 0 1 8-3.3A4.7 4.7 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>' + h.hp + '</span>' + pw;
+    const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw title="' + tip + '"><i>' + PV.POWER_COST + '</i><b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></button>'
+      : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" title="' + tip + '"><b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></span>';
+    return av + '<span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span><span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw;
   }
   function minionHTML(m) {
     const d = PV.DEFS[m.c], cls = ['mn'];
@@ -1493,10 +1483,6 @@
   }
   async function playEvents(ev, stepView) {
     for (const e of ev) {
-      if (e.t === 'play') feed(e.p, '<b>' + esc(MT.v.names[e.p]) + '</b> joue ' + esc(cardName(e.c)));
-      else if (e.t === 'atk') feed(unitOwner(e.from), '<b>' + esc(unitName(e.from)) + '</b> ⚔ ' + esc(unitName(e.to)));
-      else if (e.t === 'die') feed(1 - unitOwner(e.u), '☠ ' + esc(unitName(e.u)));
-      else if (e.t === 'power') feed(e.p, '<b>' + esc(MT.v.names[e.p]) + '</b> · ' + esc(PV.POWERS[e.pw].nom));
       if (e.t === 'play' && e.p !== MT.v.me) await showCard(e.c, foeName());
       else if (e.t === 'atk') await lunge(e.from, e.to);
       else if (e.t === 'dmg') floatOn(e.id, '−' + e.n, 'dmg');
