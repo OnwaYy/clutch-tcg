@@ -1335,7 +1335,7 @@
     const P = PV.POWERS[h.pw], tip = esc(P.nom + ' (' + PV.POWER_COST + ' énergie) : ' + PV.powerText(h.pw));
     const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw title="' + tip + '"><i>' + PV.POWER_COST + '</i>' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></button>'
       : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" title="' + tip + '">' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></span>';
-    return av + '<span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span><span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw;
+    return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span><span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw;
   }
   function minionHTML(m) {
     const d = PV.DEFS[m.c], cls = ['mn'];
@@ -1358,6 +1358,9 @@
     if (s.type === 'power') return MT.v.hero[0].pwtg || [];
     const h = MT.v.hand[s.h]; return h && h.tg ? h.tg : [];
   }
+  // Aligne la ligne centrale du plateau illustré sur la ligne de jeu
+  function alignPlateau() { const l = $('#pvpMatch .pm-line'); if (!l || $('#pvpMatch').hidden) return; const r = l.getBoundingClientRect(); $('#pvpMatch').style.setProperty('--mid', Math.round(r.top + r.height / 2) + 'px'); }
+  window.addEventListener('resize', alignPlateau);
   function renderMatch() {
     const v = MT.v; if (!v) return;
     $('#pmFoeHero').innerHTML = heroHTML(1); $('#pmMyHero').innerHTML = heroHTML(0);
@@ -1381,6 +1384,7 @@
     tg.forEach(function (id) { const e = el(id); if (e) e.classList.add('tgt'); });
     $('#pmMyBoard').classList.toggle('drop', !!(MT.sel && MT.sel.type === 'play' && !tg.length));
     if (!MT.sel) $('#pmArrow').style.display = 'none';
+    alignPlateau();
     let ch = $('#pmChoice');
     if (!ch) { ch = document.createElement('div'); ch.id = 'pmChoice'; ch.className = 'pm-choice'; ch.hidden = true; $('#pvpMatch').appendChild(ch); }
     if (v.choice && !MT.busy) {
