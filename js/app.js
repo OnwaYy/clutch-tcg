@@ -1320,11 +1320,21 @@
   const absId = function (id) { return id === 'h0' || id === 'h1' ? 'h' + (id === 'h0' ? MT.v.me : 1 - MT.v.me) : id; };
   const myName = function () { return MT.v.names[MT.v.me]; }, foeName = function () { return MT.v.names[1 - MT.v.me]; };
   const el = function (id) { return $('#pvpMatch [data-id="' + domId(id) + '"]'); };
+  // Icônes des pouvoirs (trait simple)
+  const PW_PATH = {
+    FPS: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+    MOBA: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
+    RTS: '<rect x="4" y="6" width="11" height="14" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v12"/>',
+    COMBAT: '<path d="M13 2L5 13h6l-1 9 8-11h-6z"/>',
+    SPORT: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>',
+    MULTI: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'
+  };
+  const PW_SVG = function (f) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (PW_PATH[f] || PW_PATH.MULTI) + '</svg>'; };
   function heroHTML(i) {
     const v = MT.v, h = v.hero[i], name = i === 0 ? myName() : foeName(), av = i === 0 ? avatarHTML(S && S.avatar && owns(S.avatar) ? S.avatar : null, name) : avatarHTML(null, name);
     const P = PV.POWERS[h.pw], tip = esc(P.nom + ' (' + PV.POWER_COST + ' énergie) : ' + PV.powerText(h.pw));
-    const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw title="' + tip + '"><i>' + PV.POWER_COST + '</i><b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></button>'
-      : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" title="' + tip + '"><b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></span>';
+    const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw title="' + tip + '"><i>' + PV.POWER_COST + '</i>' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></button>'
+      : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" title="' + tip + '">' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b><small>' + esc(PV.powerText(h.pw)) + '</small></span>';
     return av + '<span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span><span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw;
   }
   function minionHTML(m) {
