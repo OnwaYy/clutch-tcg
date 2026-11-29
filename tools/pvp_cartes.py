@@ -288,6 +288,11 @@ unit(225, 4, 3, 4, (), play('summon', n=2, tok=904))                      # Rogu
 unit(226, 5, 4, 4, (), play('dmg', n=2, t='allEnemyMin'))                 # Maru
 
 assert sorted(C) == list(range(1, len(rows) + 1)), [i for i in range(1, len(rows) + 1) if i not in C]
+# Les ajouts (181+) : le nom en commentaire doit être celui de la carte à cet identifiant dans data/origines.js
+# (l'identifiant = la position dans la liste ; on ajoute toujours à la fin, le rang dans la checklist vient du 7e champ)
+for m in re.finditer(r"^(?:unit|spell)\((\d+),.*#\s*(.+?)\s*$", pathlib.Path(__file__).read_text(encoding='utf-8'), re.M):
+    i = int(m.group(1))
+    if i > 180: assert rows[i - 1][0] == m.group(2), f'carte {i} : {rows[i - 1][0]!r} dans origines.js, {m.group(2)!r} ici'
 
 out = []
 for i, (name, rar, typ, game) in enumerate(rows, 1):

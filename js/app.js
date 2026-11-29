@@ -213,6 +213,12 @@
       },
       annuler_echange: function (a) { const d = soc(me()), x = d.ex.find(function (y) { return y.id === a.p_id && y.sens === 'envoye' && y.statut === 'attente'; }); if (!x) throw new Error('Échange introuvable ou déjà traité.'); x.statut = 'annulee'; x.fini_le = new Date().toISOString(); save(d); },
       // Mode classé de démo : même moteur, adversaire académie, tout reste dans le navigateur
+      choisir_depart: function (a) {
+        const d = me(), c = DEPART[a.p_famille]; if (d.depart) throw new Error('Tu as déjà reçu ton deck de départ.'); if (!c) throw new Error('Famille inconnue.');
+        c.forEach(function (x) { d.col[x] = (d.col[x] || 0) + 1; }); d.depart = true;
+        d.decks = d.decks || []; d.deckN = d.deckN || 0; const x = { id: ++d.deckN, nom: DEPART_NOM[a.p_famille], cartes: c.slice(), pouvoir: a.p_famille, maj_le: new Date().toISOString() };
+        d.decks.unshift(x); save(d); return x.id;
+      },
       mes_decks: function () { const d = me(); return (d.decks || []).map(function (x) { return Object.assign({}, x, { valide: !window.PVP.deckError(x.cartes, d.col) }); }); },
       sauver_deck: function (a) {
         const d = me(), e = window.PVP.deckError(a.p_cartes, d.col); if (e) throw new Error(e);
@@ -224,7 +230,7 @@
       supprimer_deck: function (a) { const d = me(); d.decks = (d.decks || []).filter(function (x) { return x.id !== a.p_id; }); save(d); },
       mon_pvp: function () {
         const d = me(), r = d.pvp || { points: 0, v: 0, l: 0, n: 0, serie: 0 }, fin = new Date(); fin.setMonth(fin.getMonth() + 1, 1); fin.setHours(0, 0, 0, 0);
-        return { saison: new Date().toISOString().slice(0, 7), fin: fin.toISOString(), points: r.points, victoires: r.v, defaites: r.l, nuls: r.n, serie: r.serie, position: 1, en_cours: d.match && !d.match.st.over ? d.match.id : null, a_recuperer: [] };
+        return { saison: new Date().toISOString().slice(0, 7), fin: fin.toISOString(), points: r.points, victoires: r.v, defaites: r.l, nuls: r.n, serie: r.serie, position: 1, depart: !!d.depart, en_cours: d.match && !d.match.st.over ? d.match.id : null, a_recuperer: [] };
       },
       classement_pvp: function () { const d = load(), r = d && d.pvp; return (r && d.pseudo ? [{ pseudo: d.pseudo, avatar: d.avatar || null, titre: d.titre || 'recrue', points: r.points, victoires: r.v, defaites: r.l }] : []).concat([{ pseudo: 'Nyx', avatar: null, titre: 'legendes', points: 120, victoires: 6, defaites: 3 }]).sort(function (a, b) { return b.points - a.points; }); },
       recuperer_saison: function () { throw new Error('Rien à récupérer pour cette saison.'); },
@@ -1004,6 +1010,18 @@
     } catch (e) { toast(e.message, true); }
     renderArene();
   }
+  // Decks de départ (les mêmes listes sont dans la base : réglage « decks_depart »)
+  const DEPART = {"FPS":[3,3,6,6,12,12,13,13,21,25,25,26,30,40,40,41,41,44,46,47],"MOBA":[4,4,5,5,9,9,11,15,31,33,33,34,34,35,36,37,38,45,47,191],"SPORT":[20,47,195,195,196,197,203,203,204,204,205,205,206,206,207,207,208,208,209,209],"COMBAT":[1,47,181,193,194,200,200,213,213,214,214,215,215,216,217,217,218,218,219,219],"RTS":[1,1,2,2,4,11,47,47,87,181,181,192,192,198,198,199,223,223,224,224]};
+  const DEPART_NOM = { FPS: 'Départ FPS', MOBA: 'Départ MOBA', RTS: 'Départ RTS', COMBAT: 'Départ Combat', SPORT: 'Départ Rocket League' };
+  const DEPART_TXT = { FPS: 'Counter-Strike, Valorant… Des tirs précis et des cartes pour nettoyer le terrain.', MOBA: 'League of Legends et Dota 2. Des joueurs qui se renforcent ensemble.',
+    SPORT: 'Rocket League. Rapide, des défenseurs solides et des démolitions.', COMBAT: 'Street Fighter, Smash, Tekken. Armure et coups puissants.', RTS: 'StarCraft et Warcraft III. Des unités en nombre et du bunker.' };
+  function departHTML() {
+    return '<div class="ar-depart"><h4>🎁 Ton deck de départ</h4><p>Choisis une famille : tu reçois ses 20 cartes dans ta collection et un deck prêt à jouer. Une seule fois.</p><div class="ar-depart-opts">' +
+      ['FPS', 'MOBA', 'SPORT', 'COMBAT', 'RTS'].map(function (f) {
+        return '<button type="button" data-depart="' + f + '"><span class="ar-fan">' + DEPART[f].filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return PV.DEFS[b].c - PV.DEFS[a].c; }).slice(0, 3).map(function (x) { return miniCard(x); }).join('') +
+          '</span><b>' + esc(FAMN[f]) + '</b><small>' + DEPART_TXT[f] + '</small></button>';
+      }).join('') + '</div></div>';
+  }
   function renderArene() {
     const me = ARN.me || { points: 0, victoires: 0, defaites: 0, nuls: 0, position: null, saison: null, a_recuperer: [] };
     const t = tierOf(me.points);
@@ -1025,7 +1043,7 @@
     $('#arClaim').innerHTML = (me.a_recuperer || []).map(function (x) { return '<div class="ar-claim">🏆 Saison ' + esc(x.saison) + ' terminée au rang <b>' + esc(x.rang) + '</b><button class="btn btn-gold btn-sm" type="button" data-claim-season="' + esc(x.saison) + '">Récupérer mes récompenses</button></div>'; }).join('');
     // decks
     $('#arDecks').innerHTML = !USER ? '<p class="am-empty">Connecte-toi pour créer tes decks.</p>' : !ARN.decks ? '<p class="am-empty">Chargement…</p>' :
-      (decks.length ? decks.map(function (d) {
+      (ARN.me && ARN.me.depart === false ? departHTML() : '') + (decks.length ? decks.map(function (d) {
         const top = d.cartes.slice().sort(function (a, b) { return PV.DEFS[b].c - PV.DEFS[a].c; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 5);
         const fam = {}; d.cartes.forEach(function (x) { const f = PV.DEFS[x].fam; fam[f] = (fam[f] || 0) + 1; });
         const main = Object.keys(fam).sort(function (a, b) { return fam[b] - fam[a]; }).slice(0, 2).map(function (f) { return FAMN[f] + ' ×' + fam[f]; }).join(' · ');
@@ -1046,7 +1064,14 @@
   $('#arPlay').addEventListener('click', function () { if (!USER) { openAuth('login'); return; } startMatch(); });
   $('#arTrain').addEventListener('click', function () { if (!USER) { openAuth('login'); return; } if (ARN.me && ARN.me.en_cours) { startMatch(); return; } startBot(true); });
   document.addEventListener('click', function (e) {
-    const t = e.target.closest('[data-deck-edit], [data-deck-sel], [data-claim-season], .ar-row[data-player]'); if (!t) return;
+    const t = e.target.closest('[data-deck-edit], [data-deck-sel], [data-claim-season], [data-depart], .ar-row[data-player]'); if (!t) return;
+    if (t.dataset.depart) {
+      if (!confirm('Prendre le deck de départ ' + FAMN[t.dataset.depart] + ' ? Tu ne pourras en choisir qu\'un.')) return;
+      $$('[data-depart]').forEach(function (b) { b.disabled = true; });
+      rpc('choisir_depart', { p_famille: t.dataset.depart }).then(function (id) { if (id) { ARN.sel = id; try { localStorage.setItem('clutch-pvp-deck', id); } catch (x) {} } toast('Deck ' + DEPART_NOM[t.dataset.depart] + ' ajouté : 20 cartes dans ta collection !'); ARN.decks = null; return refresh(); })
+        .then(function () { return loadArene(); }).catch(function (x) { toast(x.message, true); loadArene(); });
+      return;
+    }
     if (t.dataset.deckEdit) { openDeck(t.dataset.deckEdit); return; }
     if (t.dataset.deckSel) { ARN.sel = +t.dataset.deckSel; try { localStorage.setItem('clutch-pvp-deck', ARN.sel); } catch (x) {} renderArene(); return; }
     if (t.dataset.claimSeason) {
