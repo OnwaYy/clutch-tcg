@@ -1112,7 +1112,7 @@
     }).join('') : '<p class="am-empty">Aucun joueur ne correspond.</p>';
     $('#dkList').innerHTML = (n ? DK.cards.map(function (x) {
       const c = BY_ID[x], d = PV.DEFS[x];
-      return '<div class="dk-li r-' + c.rarity + '" data-cid="' + x + '"><i>' + d.ab.length + '</i><span>' + esc(cardName(x)) + '</span><small>' + d.pv + ' PV</small><em>' + esc(GLAB[d.g] || '') + '</em>' +
+      return '<div class="dk-li r-' + c.rarity + '" data-cid="' + x + '"><i>' + d.ab.length + '</i><span>' + esc(cardName(x)) + '</span><small>' + esc(PV.GN[d.g] || d.g) + ' · ' + d.pv + ' PV</small>' +
         '<button type="button" class="dk-rm" data-dk-rm="' + x + '" aria-label="Retirer" title="Retirer">−</button></div>';
     }).join('') : '<p class="am-empty">Ton line-up est vide. Clique sur un joueur à gauche pour l\'ajouter.</p>') +
       '<p class="dk-note" style="margin-top:10px">Tes <b>' + pool.length + '</b> cartes non-joueur (actions, terrains, clubs, objets) forment ta <b>boutique</b> : 3 au hasard tous les ' + PV.SHOP_EVERY + ' tours, de plus en plus rares au fil du match.</p>';
