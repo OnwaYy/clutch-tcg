@@ -1052,6 +1052,32 @@
   .ar-depart-opts button:disabled { opacity: .5; cursor: wait; transform: none; }
   .ar-depart-opts b { font: 800 16px var(--f-display); text-transform: uppercase; }
   .ar-depart-opts small { font-size: 12px; opacity: .75; line-height: 1.3; }
+  .pm-turnmsg { position: fixed; z-index: 77; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: grid; justify-items: center; gap: 4px; padding: 22px 16px; pointer-events: none; text-align: center; animation: turnIn 1.5s ease forwards; }
+  .pm-turnmsg::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, transparent, rgba(8,6,14,.92) 22%, rgba(8,6,14,.92) 78%, transparent); border-block: 2px solid var(--tc); box-shadow: 0 0 40px -6px var(--tc); }
+  .pm-turnmsg b { font: 900 clamp(34px, 6vw, 64px)/1 var(--f-display); text-transform: uppercase; letter-spacing: .06em; color: var(--tc); text-shadow: 0 0 24px var(--tc), 0 4px 10px #000; }
+  .pm-turnmsg small { font: 700 13px var(--f-mono); letter-spacing: .18em; text-transform: uppercase; color: #d9d2ee; }
+  .pm-turnmsg.mine { --tc: #f2c25b; } .pm-turnmsg.foe { --tc: #ff5a4c; }
+  @keyframes turnIn { 0% { opacity: 0; transform: translateY(-50%) scaleY(.3); } 12% { opacity: 1; transform: translateY(-50%) scaleY(1.06); } 20% { transform: translateY(-50%) scaleY(1); } 82% { opacity: 1; } 100% { opacity: 0; } }
+  #pvpMatch.turn-mine .pm-bg::after, #pvpMatch.turn-foe .pm-bg::after { content: ""; position: absolute; inset: 0; pointer-events: none; transition: box-shadow .4s; }
+  #pvpMatch.turn-mine .pm-bg::after { box-shadow: inset 0 0 70px -20px rgba(242,194,91,.55); }
+  #pvpMatch.turn-foe .pm-bg::after { box-shadow: inset 0 0 70px -20px rgba(255,80,70,.45); }
+  .pm-ring.timed { background: radial-gradient(circle, #120c1f 62%, transparent 63%), conic-gradient(var(--rc, #f2c25b) calc(var(--t, 1) * 360deg), rgba(255,255,255,.08) 0); border-color: transparent; }
+  .pm-ring.hurry { --rc: #ff4a3d; animation: ringHurry .8s ease-in-out infinite; }
+  @keyframes ringHurry { 50% { box-shadow: 0 0 26px rgba(255,74,61,.8); } }
+  .pm-ring em { display: block; margin-top: 3px; font: 700 11px var(--f-mono); font-style: normal; letter-spacing: .08em; color: #d9d2ee; }
+  .pm-ring.hurry em { color: #ff7a6e; }
+  .mn .mfx { position: absolute; z-index: 6; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); width: calc(var(--cw) + 12px); display: grid; gap: 2px; pointer-events: none; }
+  .mn .mfx > span { display: block; padding: 3px 6px; border-radius: 6px; background: rgba(8,6,14,.88); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); font: 600 10px/1.25 'Archivo', sans-serif; color: #e6e0f5; text-align: left; }
+  .mn .mfx > span.neg { box-shadow: inset 0 0 0 1px rgba(255,90,76,.55); } .mn .mfx > span.pos { box-shadow: inset 0 0 0 1px rgba(110,230,150,.35); }
+  .mn .mfx i, .pv-fx i { display: inline-block; margin-right: 5px; padding: 1px 5px; border-radius: 4px; font: 800 9px/1.4 var(--f-display); font-style: normal; letter-spacing: .06em; text-transform: uppercase; background: #3a3550; color: #fff; }
+  .pm-board.mine .mn .mfx { top: auto; bottom: calc(100% + 4px); }
+  .mn .mfx .more { text-align: center; font-size: 9.5px; color: #b9b0d4; }
+  i.k-taunt { background: #8a6420 !important; } i.k-shield { background: #9a7414 !important; } i.k-charge { background: #c2412d !important; } i.k-rush { background: #b8641d !important; } i.k-wind { background: #1b78c4 !important; }
+  i.k-stealth { background: #4a3b6b !important; } i.k-life { background: #23874e !important; } i.k-frz { background: #2a8fc4 !important; } i.k-sil { background: #6b4fa8 !important; } i.k-buff { background: #2f8f4f !important; }
+  i.k-debuff, i.k-hurt { background: #b3262f !important; } i.k-aura { background: #7b4fd1 !important; } i.k-death { background: #a8325a !important; } i.k-end { background: #34618f !important; } i.k-sick { background: #555 !important; }
+  .pv-fx { margin-top: 10px; width: 300px; padding: 10px 12px; border-radius: 12px; background: rgba(8,6,14,.94); box-shadow: 0 0 0 1px rgba(242,194,91,.35); }
+  .pv-fx h5 { margin: 0 0 6px; font: 800 12px var(--f-display); text-transform: uppercase; letter-spacing: .1em; color: #f2c25b; }
+  .pv-fx p { margin: 0 0 5px; font: 600 13px/1.35 'Archivo', sans-serif; color: #e6e0f5; } .pv-fx p.neg { color: #ffb3ab; }
   .pm-pwtip { position: absolute; z-index: 30; right: -40px; bottom: calc(100% + 12px); transform: translateY(4px); width: 240px; padding: 10px 12px; border-radius: 10px; background: rgba(12,10,20,.96); box-shadow: 0 0 0 1px rgba(242,194,91,.55), 0 12px 28px rgba(0,0,0,.6); font: 500 13px/1.35 'Barlow', sans-serif; color: #e9e6f5; text-align: left; opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; }
   .pm-pwtip b { display: block; font: 800 14px/1.1 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: #f2c25b; }
   .pm-pwtip em { display: block; margin: 3px 0 6px; font: 600 11px var(--f-mono); font-style: normal; letter-spacing: .06em; color: #8fd0ff; }
@@ -1141,13 +1167,13 @@
   @media (max-width: 760px) {
     .pm { padding: 4px 4px 0; }
     .pm-hero .avatar { width: 40px; height: 40px; font-size: 14px; } .pm-hero .hp { left: 26px; min-width: 24px; height: 24px; font-size: 14px; } .pm-hero .hn b { font-size: 13px; }
-    .pm-board { gap: 5px; } .gc.mn { --cw: 58px; } .mn .mi { display: none; }
+    .pm-board { gap: 5px; } .gc.mn { --cw: 58px; } .mn .mi { display: none; } .mn .mfx { width: 64px; } .mn .mfx > span { font-size: 0; padding: 2px; text-align: center; } .mn .mfx > span i { margin: 0; font-size: 7px; } .mn .mfx .more { display: none; } .pv-fx { width: min(300px, 86vw); }
     .pm-hand { height: 96px; } .pm-hand .gc { --cw: 72px; margin: 0 -12px; transform: translateY(26px) rotate(calc((var(--k) - var(--n) / 2 + .5) * 3deg)); }
     .pm-hand .gc:hover, .pm-hand .gc.sel { transform: translateY(-60px) scale(1.5); margin: 0 4px; }
     .pm-endbtn { font-size: 13px; padding: 10px 12px; } .pm-line #pmTurnTag { font-size: 10px; } .pm-status { max-width: calc(50% - 34px); } .pm .pm-hero .arm { left: 76px; height: 26px; min-width: 32px; font-size: 15px; } .pm-choice .opts.mull { gap: 8px; } .pm-choice .opts.mull .gc { --cw: 92px; } #pmHint { font-size: 12px; padding: 6px 9px; } .pm-ring { font-size: 20px; } .pm-ring small { font-size: 8px; } .pm .pm-hero .hp { min-width: 34px; height: 28px; font-size: 17px; }
     .pm-mana { right: 6px; bottom: 206px; } .pm .pm-mana i { width: 9px; height: 9px; } .pm-hero .pf { width: 50px; height: 50px; } .pm-hero .pf .avatar { width: 40px; height: 40px; font-size: 15px; } .pm-hero .hp { left: 32px; } .pm-endbtn { width: 78px; height: 78px; font-size: 10px; padding: 0 12px; } .pm-pw { width: 44px; height: 44px; } .pm-pw.foe { width: 38px; height: 38px; } .pm-plateau { border-width: 34px; border-image-width: 34px; } .pm-midline { left: 28px; right: 28px; } .pm-ring { width: 56px; height: 56px; } .pm-hero .hm { padding-left: 6px; margin-left: 0; } .pm-hero .hm b { font-size: 15px; } .pm-hero .hm i { width: 7px; height: 9px; } .pm-hero .hm span { gap: 2px; } .pm-mana.foe { top: 66px; bottom: auto; } .pm-mana.foe i { width: 9px; height: 11px; } .pm-hero.foe .hn small { display: none; } .pm-hero.foe { max-width: calc(100% - 96px); } .pm-pw { width: 64px; min-height: 40px; padding: 4px; } .pm-pw small { display: none; } .pm-pw b { font-size: 10px; } .pm-choice .gc { --cw: 104px; } .pm-choice .opts { gap: 8px; } .pm-hero.foe { justify-self: start; margin-left: 4px; } .pm-msg { font-size: 20px; padding: 12px 20px; white-space: nowrap; } .pm-mana i { width: 9px; height: 11px; } .pm-mana b { font-size: 16px; }
     .pm-prev { left: 50%; top: 40%; transform: translate(-50%, -50%); }
-    .pm-quit { top: 4px; right: 4px; padding: 6px 8px; font-size: 11px; } .pm-histbtn { top: 4px; right: 92px; padding: 6px 8px; font-size: 11px; } .pm-hist { top: 40px; left: 8px; right: 8px; width: auto; bottom: 90px; }
+    .pm-quit { top: 4px; right: 4px; padding: 6px 8px; font-size: 11px; } .pm-histbtn { top: 36px; right: 4px; padding: 6px 8px; font-size: 11px; } .pm-hist { top: 70px; left: 8px; right: 8px; width: auto; bottom: 90px; }
     .pm-foehand i { width: 14px; height: 20px; }
   }
 
@@ -1599,6 +1625,42 @@
     .slots { grid-template-columns: repeat(auto-fill, 150px); gap: 12px; }
   }
   @media (prefers-reduced-motion: reduce) { .pack, .live-dot { animation: none !important; } }
+
+  /* ===== Kit Figma « Interface de combat » (assets/arene/ui) ===== */
+  #pvpMatch .pm-hero { background: url(assets/arene/ui/bandeau.svg) 0 0 / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; filter: drop-shadow(0 10px 18px rgba(0,0,0,.55)); padding: 8px 22px 8px 10px; }
+  #pvpMatch .pm-hero.foe { background-image: url(assets/arene/ui/bandeau-adverse.svg); }
+  #pvpMatch .pm-hero .pfr { background-image: url(assets/arene/ui/portrait.svg); }
+  #pvpMatch .pm-hero .hp { width: 46px; height: 49px; min-width: 0; padding: 4px 0 0; border-radius: 0; left: 26px; bottom: -14px; background: url(assets/arene/ui/pv.svg) center / contain no-repeat; box-shadow: none; display: grid; place-items: center;
+    font: 900 18px/1 'Archivo Black', var(--f-display); color: #fff; text-shadow: 0 2px 3px rgba(0,0,0,.8); filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+  #pvpMatch .pm-hero .hp.low { animation: none; filter: drop-shadow(0 0 10px rgba(255,40,30,.95)); }
+  #pvpMatch .pm .pm-hero .arm, #pvpMatch .pm-hero .arm { width: 36px; height: 40px; min-width: 0; padding: 2px 0 0; left: 66px; bottom: -12px; border-radius: 0; background: url(assets/arene/ui/armure.svg) center / contain no-repeat; box-shadow: none; display: grid; place-items: center;
+    font: 900 15px/1 'Archivo Black', var(--f-display); color: #141925; text-shadow: 0 1px 0 rgba(255,255,255,.5); filter: drop-shadow(0 3px 5px rgba(0,0,0,.6)); }
+  #pvpMatch .pm-hero .arm::before { content: none; }
+  #pvpMatch .pm-hero .hm { border-left-color: rgba(242,194,91,.25); }
+  #pvpMatch .pm-hero .hm span { gap: 3px; }
+  #pvpMatch .pm-hero .hm i { width: 15px; height: 18px; clip-path: none; background: url(assets/arene/ui/cristal-vide.svg) center / contain no-repeat; filter: none; }
+  #pvpMatch .pm-hero .hm i.on { background-image: url(assets/arene/ui/cristal-plein.svg); filter: drop-shadow(0 0 4px rgba(64,140,255,.8)); }
+  #pvpMatch .pm-pw { width: 62px; height: 62px; border-radius: 0; background: url(assets/arene/ui/pouvoir-utilise.svg) center / contain no-repeat; box-shadow: none; filter: none; color: #9a98ad; }
+  #pvpMatch .pm-pw.ok { background-image: url(assets/arene/ui/pouvoir.svg); color: #fff; box-shadow: none; filter: drop-shadow(0 0 9px rgba(155,123,255,.95)); }
+  #pvpMatch .pm-pw.sel { background-image: url(assets/arene/ui/pouvoir.svg); filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px rgba(255,211,107,.9)); box-shadow: none; }
+  #pvpMatch .pm-pw i { top: -7px; left: -7px; width: 22px; height: 26px; border-radius: 0; background: url(assets/arene/ui/cristal-plein.svg) center / contain no-repeat; box-shadow: none; font: 900 12px/1 'Archivo Black', var(--f-display); color: #fff; text-shadow: 0 1px 2px #0a1640; padding-top: 2px; }
+  #pvpMatch .pm-pw.foe { width: 50px; height: 50px; background-image: url(assets/arene/ui/pouvoir-adverse.svg); filter: none; color: #fff; box-shadow: none; }
+  #pvpMatch .pm-pw.foe.used { background-image: url(assets/arene/ui/pouvoir-utilise.svg); }
+  #pvpMatch .pm-endbtn { width: 128px; height: 128px; padding: 0 22px; background: url(assets/arene/ui/fin-actions.svg) center / contain no-repeat; color: #fff; filter: drop-shadow(0 8px 12px rgba(0,0,0,.6)); animation: none; }
+  #pvpMatch .pm-endbtn.ready { background-image: url(assets/arene/ui/fin-pret.svg); color: #2a1606; text-shadow: none; animation: endReady 1.6s ease-in-out infinite; }
+  #pvpMatch .pm-endbtn:disabled { background-image: url(assets/arene/ui/fin-adverse.svg); color: #9aa1b5; filter: drop-shadow(0 8px 12px rgba(0,0,0,.6)); animation: none; }
+  @keyframes endReady { 0%, 100% { filter: drop-shadow(0 0 8px rgba(255,200,77,.5)); } 50% { filter: drop-shadow(0 0 26px rgba(255,200,77,1)); } }
+  #pvpMatch .pm-ring { width: 104px; height: 104px; border: 0; border-radius: 50%; background: url(assets/arene/ui/tour.svg) center / contain no-repeat; box-shadow: 0 0 22px rgba(242,194,91,.35); }
+  #pvpMatch .pm-ring.timed { background: url(assets/arene/ui/tour.svg) center / 86% no-repeat, conic-gradient(var(--rc, #f2c25b) calc(var(--t, 1) * 360deg), rgba(255,255,255,.08) 0); }
+  @media (max-width: 760px) {
+    #pvpMatch .pm-hero { padding: 5px 12px 5px 6px; }
+    #pvpMatch .pm-hero .hp { width: 34px; height: 36px; left: 18px; bottom: -10px; font-size: 13px; }
+    #pvpMatch .pm-hero .arm { width: 26px; height: 29px; left: 48px; bottom: -8px; font-size: 11px; }
+    #pvpMatch .pm-hero .hm i { width: 10px; height: 12px; }
+    #pvpMatch .pm-pw { width: 44px; height: 44px; } #pvpMatch .pm-pw.foe { width: 38px; height: 38px; }
+    #pvpMatch .pm-endbtn { width: 82px; height: 82px; padding: 0 12px; font-size: 10px; }
+    #pvpMatch .pm-ring { width: 72px; height: 72px; }
+  }
 </style>
 </head>
 <body>
@@ -1954,6 +2016,7 @@
   <div class="pm-prev" id="pmPrev" hidden></div>
   <div class="pm-show" id="pmShow" hidden></div>
   <div class="pm-msg" id="pmMsg" hidden></div>
+  <div class="pm-turnmsg" id="pmTurn" hidden></div>
   <div class="pm-end" id="pmEndScreen" hidden></div>
 </div>
 
@@ -2139,6 +2202,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/pvp-data.js?v=1b4dfb9e"></script>
 <script src="js/pvp-engine.js?v=e32a5d8e"></script>
-<script src="js/app.js?v=72d731bc"></script>
+<script src="js/app.js?v=5b35112f"></script>
 </body>
 </html>

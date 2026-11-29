@@ -1342,7 +1342,7 @@
     await banner(resumed ? 'Reprise du match' : foeName() + ' t\'affronte' + (MT.live ? (MT.classe ? ' (classé)' : ' (amical)') : ''), 1300);
     if (steps.length) { await banner('Il commence', 900); await playSteps(steps); }
     MT.busy = false; MT.mswap = []; renderMatch();
-    if (MT.v.mine) banner('Ton tour', 900, true);
+    if (MT.v.mine) turnBanner(true);
     if (MT.live) pollLive();
   }
   function closeMatch() { $('#pvpMatch').hidden = true; document.body.style.overflow = ''; MT.id = null; MT.live = false; loadArene(); }
@@ -1352,6 +1352,7 @@
     if (!MT.live || !MT.v || $('#pvpMatch').hidden) return;
     const tag = $('#pmTurnTag'); tag.textContent = (MT.v.over ? 'Match terminé' : MT.v.mine ? 'Ton tour' : 'Tour de ' + foeName()) + timerText();
     tag.classList.toggle('hurry', MT.deadline - Date.now() < 15000 && !MT.v.over);
+    timerRing();
   }, 500);
   async function pollLive() {
     if (MT.polling) return; MT.polling = true;
@@ -1365,7 +1366,7 @@
       if (r.log && r.log.length) { MT.busy = true; await playSteps(r.log); MT.busy = false; }
       MT.v = r.match.view; MT.seq = r.match.seq; MT.deadline = Date.now() + (r.match.limite || 0); renderMatch();
       if (r.res != null) { await wait(600); endScreen(r.res, r.fin); break; }
-      if (MT.v.mine && !wasMine) banner('Ton tour', 900, true);
+      if (MT.v.mine && !wasMine) turnBanner(true);
     }
     MT.polling = false;
   }
@@ -1393,6 +1394,42 @@
     return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span>' + (h.arm ? '<span class="arm" title="Armure : prend les dégâts avant les PV">' + h.arm + '</span>' : '') + '<span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw + pwTip +
       '<span class="hm" title="Énergie"><b>' + h.mana + '/' + h.max + '</b><span>' + Array.from({ length: Math.max(1, h.max) }, function (_, k) { return '<i class="' + (k < h.mana ? 'on' : '') + '"></i>'; }).join('') + '</span></span>';
   }
+  // Tout ce qui agit sur un serviteur, avec ce que ça fait (affiché sous la carte et dans l'aperçu)
+  const FXD = { taunt: 'doit être attaqué en premier', charge: 'peut attaquer dès son arrivée', rush: 'attaque les serviteurs dès son arrivée', shield: 'ignore les prochains dégâts reçus',
+    stealth: 'ne peut pas être ciblé avant d\'attaquer', wind: 'attaque 2 fois par tour', life: 'ses dégâts soignent son héros' };
+  function minEffects(m) {
+    const out = [];
+    if (m.frz) out.push({ cl: 'k-frz', t: 'Timeout', d: 'ne peut pas attaquer au prochain tour', neg: 1 });
+    if (m.sil) out.push({ cl: 'k-sil', t: 'Silence', d: 'a perdu tous ses effets', neg: 1 });
+    m.kw.forEach(function (k) { out.push({ cl: 'k-' + k, t: PV.KWN[k], d: FXD[k] || '', pos: 1 }); });
+    const da = m.a - m.ba, dh = m.mh - m.bh;
+    if (da > 0 || dh > 0) out.push({ cl: 'k-buff', t: 'Bonus', d: (da > 0 ? '+' + da + ' ATQ' : '') + (da > 0 && dh > 0 ? ', ' : '') + (dh > 0 ? '+' + dh + ' PV max' : ''), pos: 1 });
+    if (da < 0 || dh < 0) out.push({ cl: 'k-debuff', t: 'Malus', d: (da < 0 ? da + ' ATQ' : '') + (da < 0 && dh < 0 ? ', ' : '') + (dh < 0 ? dh + ' PV max' : ''), neg: 1 });
+    if (m.h < m.mh) out.push({ cl: 'k-hurt', t: 'Blessé', d: m.h + '/' + m.mh + ' PV', neg: 1 });
+    if (!m.sil) PV.cardText(m.c).forEach(function (x) { if (x.kw === 'Aura' || x.kw === 'Dernier mot' || x.kw === 'Fin de tour') out.push({ cl: x.kw === 'Aura' ? 'k-aura' : x.kw === 'Dernier mot' ? 'k-death' : 'k-end', t: x.kw, d: x.txt.replace(/\.$/, '') }); });
+    if (m.sick && m.o === MT.v.me && MT.v.mine && !m.kw.length) out.push({ cl: 'k-sick', t: 'Arrivé', d: 'pourra attaquer au prochain tour' });
+    return out;
+  }
+  function prevFx(id) {
+    if (!id || !MT.v) return ''; const m = MT.v.board[0].concat(MT.v.board[1]).find(function (x) { return String(x.u) === String(id); }); if (!m) return '';
+    const fx = minEffects(m); if (!fx.length) return '';
+    return '<div class="pv-fx"><h5>Effets en cours</h5>' + fx.map(function (x) { return '<p class="' + (x.neg ? 'neg' : x.pos ? 'pos' : '') + '"><i class="' + x.cl + '">' + esc(x.t) + '</i>' + esc(x.d) + '</p>'; }).join('') + '</div>';
+  }
+  async function turnBanner(mine) {
+    const el = $('#pmTurn'); if (!el) return;
+    el.className = 'pm-turnmsg ' + (mine ? 'mine' : 'foe');
+    el.innerHTML = '<b>' + (mine ? 'Ton tour' : 'Tour de ' + esc(foeName())) + '</b><small>' + (mine ? (MT.live ? 'Tu as ' + Math.round(Math.max(0, MT.deadline - Date.now()) / 1000) + ' secondes' : 'À toi de jouer') : (MT.live ? 'Il a 75 secondes pour jouer' : 'Il réfléchit…')) + '</small>';
+    el.hidden = false; await wait(mine ? 1500 : 1100); el.hidden = true;
+  }
+  function timerRing() {
+    const r = $('#pvpMatch .pm-ring'); if (!r) return;
+    const live = MT.live && MT.v && !MT.v.over, left = live ? Math.max(0, MT.deadline - Date.now()) : 0;
+    r.classList.toggle('timed', !!live); r.classList.toggle('hurry', !!live && left < 15000);
+    r.style.setProperty('--t', live ? Math.min(1, left / 75000).toFixed(3) : 1);
+    let sec = r.querySelector('em'); if (live) { if (!sec) { sec = document.createElement('em'); r.appendChild(sec); } sec.textContent = Math.ceil(left / 1000) + ' s'; } else if (sec) sec.remove();
+    if (live && MT.v.mine && left < 10000 && left > 0 && !MT.warned) { MT.warned = 1; toast('Plus que 10 secondes pour jouer !', true); }
+    if (left > 15000) MT.warned = 0;
+  }
   function minionHTML(m) {
     const d = PV.DEFS[m.c], cls = ['mn'];
     m.kw.forEach(function (k) { cls.push(k); }); if (m.sil) cls.push('sil');
@@ -1407,7 +1444,10 @@
       if (d.fx.some(function (e) { return e.w === 'aura'; })) ic += chip('', 'Aura', MKTIP.aura);
       if (d.fx.some(function (e) { return e.w === 'end'; })) ic += chip('', 'Fin de tour', MKTIP.end);
     }
-    return gcHTML(m.c, { a: m.a, h: m.h, mh: m.mh, cls: cls.join(' '), attrs: ' data-id="' + m.u + '"' }).replace(/<\/div>$/, (ic ? '<span class="mi">' + ic + '</span>' : '') + '</div>');
+    const fx = minEffects(m), shown = fx.slice(0, 2);
+    const box = fx.length ? '<span class="mfx">' + shown.map(function (x) { return '<span class="' + (x.neg ? 'neg' : x.pos ? 'pos' : '') + '"><i class="' + x.cl + '">' + esc(x.t) + '</i>' + esc(x.d) + '</span>'; }).join('') +
+      (fx.length > 2 ? '<span class="more">+' + (fx.length - 2) + ' effet' + (fx.length > 3 ? 's' : '') + ' · survole la carte</span>' : '') + '</span>' : '';
+    return gcHTML(m.c, { a: m.a, h: m.h, mh: m.mh, cls: cls.join(' '), attrs: ' data-id="' + m.u + '"' }).replace(/<\/div>$/, box + '</div>');
   }
   const MKTIP = { taunt: 'Doit être attaqué en premier.', charge: 'Peut attaquer dès qu\'il est posé.', rush: 'Peut attaquer dès qu\'il est posé, mais seulement les serviteurs.', shield: 'Ignore les premiers dégâts reçus.', stealth: 'Ne peut pas être ciblé avant d\'attaquer.', wind: 'Attaque deux fois par tour.', life: 'Soigne son héros des dégâts qu\'il inflige.', frz: 'Ne peut pas attaquer à son prochain tour.', death: 'Effet quand il meurt (voir la carte).', aura: 'Effet actif tant qu\'il est en jeu (voir la carte).', end: 'Effet à chaque fin de tour (voir la carte).' };
   // Phrase d'aide : ce que le joueur peut faire maintenant
@@ -1503,7 +1543,7 @@
     const anyMove = v.mine && (v.hand.some(function (h) { return h.ok; }) || v.board[0].some(function (m) { return m.can; }));
     const btn = $('#pmEnd'); btn.disabled = !v.mine || MT.busy || v.over || !!v.choice; btn.textContent = v.mine ? 'Fin du tour' : 'Tour adverse'; btn.classList.toggle('ready', v.mine && !anyMove && !MT.busy);
     const tag = $('#pmTurnTag'); tag.textContent = (v.over ? 'Match terminé' : v.mine ? 'Ton tour' : 'Tour de ' + foeName()) + timerText(); tag.classList.toggle('mine', v.mine && !v.over);
-    $('#pmHint').textContent = hintText(); $('.pm-ring').innerHTML = v.turn ? '<small>Tour</small>' + Math.ceil(v.turn / 2) : '';
+    $('#pmHint').textContent = hintText(); $('.pm-ring').innerHTML = v.turn ? '<small>Tour</small>' + Math.ceil(v.turn / 2) : ''; timerRing(); $('#pvpMatch').classList.toggle('turn-mine', !!(v.mine && !v.over)); $('#pvpMatch').classList.toggle('turn-foe', !!(!v.mine && !v.over && !v.mull));
     // cibles possibles
     const tg = targetsOfSel();
     $$('#pvpMatch .tgt').forEach(function (x) { x.classList.remove('tgt'); });
@@ -1541,7 +1581,7 @@
       await playSteps(r.steps);
       MT.v = r.view; MT.busy = false; renderMatch();
       if (r.res != null) { await wait(700); endScreen(r.res, r.fin); return; }
-      if ((a.t === 'end' || a.t === 'mull') && MT.v.mine) banner('Ton tour', 900, true);
+      if ((a.t === 'end' || a.t === 'mull') && MT.v.mine) turnBanner(true);
       if (MT.live && !MT.polling) pollLive();
     } catch (e) {
       toast(e.message, true);
@@ -1604,7 +1644,8 @@
   $('#pvpMatch').addEventListener('mouseover', function (e) {
     const g = e.target.closest('[data-cid]'), pv = $('#pmPrev');
     if (!g || !matchMedia('(hover: hover)').matches || Date.now() - lastTouch < 900) { pv.hidden = true; return; }
-    if (pv._c !== g.dataset.cid) { pv.innerHTML = bigCard(+g.dataset.cid); pv._c = g.dataset.cid; }
+    const key = g.dataset.cid + '/' + (g.dataset.id || '');
+    if (pv._c !== key) { pv.innerHTML = bigCard(+g.dataset.cid) + prevFx(g.dataset.id); pv._c = key; }
     pv.hidden = false;
   });
   let lp = null, lastTouch = 0;
@@ -1742,7 +1783,7 @@
         const before = MT.v.board.map(function (b) { return b.map(function (m) { return m.u; }); });
         MT.v = st.view; renderMatch();
         [0, 1].forEach(function (k) { MT.v.board[k].forEach(function (m) { if (before[k].indexOf(m.u) < 0) { const n = el(m.u); if (n) n.classList.add('pop'); } }); });
-        if (st.ev.some(function (e) { return e.t === 'turn' && e.p !== MT.v.me; })) await banner('Tour de ' + foeName(), 800);
+        if (st.ev.some(function (e) { return e.t === 'turn' && e.p !== MT.v.me; })) await turnBanner(false);
         await wait(st.view && !st.view.mine && st.a && st.a.t !== 'end' ? 950 : 120);
       }
     }
