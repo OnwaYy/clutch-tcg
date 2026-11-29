@@ -246,11 +246,15 @@
           const deck = (d.decks || []).find(function (x) { return x.id === a.deck; }); if (!deck) throw new Error('Deck introuvable.');
           const e = P.deckError(deck.cartes, d.col); if (e) throw new Error(e);
           const fams = ['FPS', 'MOBA', 'RTS'], fam = fams[Math.floor(Math.random() * fams.length)], NOMS = { FPS: 'Académie FPS', MOBA: 'Académie MOBA', RTS: 'Académie des solistes' };
-          const ok = window.PVP_CARDS.filter(function (x) { return x.t !== 'Tok' && (x.fam === fam || x.k === 's') && 'CPE'.indexOf(x.r) >= 0; });
+          const diff = a.training ? a.diff || 'normal' : 'normal', rar = diff === 'difficile' ? 'CPELSG' : 'CPE';
+          if (diff === 'difficile') Object.keys(NOMS).forEach(function (k) { NOMS[k] += ' (élite)'; });
+          const ok = window.PVP_CARDS.filter(function (x) { return x.t !== 'Tok' && (x.fam === fam || x.k === 's') && rar.indexOf(x.r) >= 0; });
           const v = function (x) { return ((x.k === 'u' ? x.a + x.h : 4) + x.fx.length * 2 + x.kw.length) / (x.c + 1); };
           const bot = [], add = function (list, cap) { list.sort(function (x, y) { return v(y) - v(x); }).forEach(function (x) { for (let k = 0; k < 2 && bot.length < cap; k++) bot.push(x.id); }); };
-          add(ok.filter(function (x) { return x.k === 'u'; }), 14); add(ok.filter(function (x) { return x.k === 's'; }), 20);
-          const m = { id: 'demo-' + Date.now(), seq: 1, training: !!a.training, adv: NOMS[fam], st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', NOMS[fam]], pw: [deck.pouvoir, null] }) };
+          add(ok.filter(function (x) { return x.k === 'u' && (bot.indexOf(x.id) < 0 || 'LSG'.indexOf(x.r) < 0); }), 14); add(ok.filter(function (x) { return x.k === 's'; }), 20);
+          let advPw = null;
+          if (diff === 'facile') { const fs = Object.keys(DEPART), f = fs[Math.floor(Math.random() * fs.length)]; bot.length = 0; DEPART[f].forEach(function (x) { bot.push(x); }); NOMS[fam] = 'Recrue ' + FAMN[f]; advPw = f; }
+          const m = { id: 'demo-' + Date.now(), seq: 1, training: !!a.training, adv: NOMS[fam], st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', NOMS[fam]], pw: [deck.pouvoir, advPw] }) };
           P.act(m.st, 1, P.aiStep(m.st, 1)); const steps = [];                 // l'ordinateur fait son mulligan
           d.match = m; save(d); return { match: pack(m), steps: steps };
         }
@@ -1039,7 +1043,7 @@
     const play = $('#arPlay');
     play.textContent = !USER ? 'Se connecter pour jouer' : me.en_cours ? 'Reprendre le match' : 'Jouer un match classé';
     play.disabled = USER && !me.en_cours && !valid.length;
-    $('#arTrain').disabled = play.disabled; $('#arTrain').hidden = !!me.en_cours;
+    $('#arTrain').disabled = play.disabled; $('#arTrain').hidden = $('#arDiff').hidden = !!me.en_cours;
     $('#arClaim').innerHTML = (me.a_recuperer || []).map(function (x) { return '<div class="ar-claim">🏆 Saison ' + esc(x.saison) + ' terminée au rang <b>' + esc(x.rang) + '</b><button class="btn btn-gold btn-sm" type="button" data-claim-season="' + esc(x.saison) + '">Récupérer mes récompenses</button></div>'; }).join('');
     // decks
     $('#arDecks').innerHTML = !USER ? '<p class="am-empty">Connecte-toi pour créer tes decks.</p>' : !ARN.decks ? '<p class="am-empty">Chargement…</p>' :
@@ -1062,6 +1066,8 @@
   }
   $('#arDeck').addEventListener('change', function () { ARN.sel = +this.value || null; try { localStorage.setItem('clutch-pvp-deck', ARN.sel); } catch (e) {} renderArene(); });
   $('#arPlay').addEventListener('click', function () { if (!USER) { openAuth('login'); return; } startMatch(); });
+  try { const v = localStorage.getItem('clutch-diff'); if (v) $('#arDiff').value = v; } catch (x) {}
+  $('#arDiff').addEventListener('change', function () { try { localStorage.setItem('clutch-diff', this.value); } catch (x) {} });
   $('#arTrain').addEventListener('click', function () { if (!USER) { openAuth('login'); return; } if (ARN.me && ARN.me.en_cours) { startMatch(); return; } startBot(true); });
   document.addEventListener('click', function (e) {
     const t = e.target.closest('[data-deck-edit], [data-deck-sel], [data-claim-season], [data-depart], .ar-row[data-player]'); if (!t) return;
@@ -1245,7 +1251,7 @@
     if (!ARN.sel) { toast('Choisis d\'abord un deck complet.', true); return; }
     if (startBot.busy) return;
     startBot.busy = true; const tb = $('#arTrain'); busy(tb, true, 'Chargement…');
-    try { const r = await pvpCall('start', { deck: ARN.sel, training: !!training }); if (!r.match) throw new Error('Match introuvable.'); await openMatch(r.match, r.steps || [], r.resumed); }
+    try { const r = await pvpCall('start', { deck: ARN.sel, training: !!training, diff: $('#arDiff').value }); if (!r.match) throw new Error('Match introuvable.'); await openMatch(r.match, r.steps || [], r.resumed); }
     catch (e) { toast(e.message, true); }
     startBot.busy = false; busy(tb, false);
     renderArene();

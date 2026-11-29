@@ -786,7 +786,7 @@
   .ar-play h1 { font-size: clamp(40px, 6vw, 72px); font-weight: 900; font-stretch: 112%; line-height: .9; margin: 10px 0 8px; }
   .ar-play p { max-width: 560px; }
   .ar-cta { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
-  .ar-cta .input { width: 240px; }
+  .ar-cta .input { width: 240px; } .ar-cta .ar-diff { width: auto; align-self: stretch; }
   .ar-claim { margin-top: 14px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(242,194,91,.5); background: rgba(242,194,91,.08); font-size: 14px; flex-wrap: wrap; }
   .ar-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; align-items: start; margin-bottom: 22px; }
   .ar-decks { display: grid; gap: 10px; }
@@ -1793,6 +1793,7 @@
           <select class="input" id="arDeck" aria-label="Deck"></select>
           <button class="btn btn-gold btn-lg" type="button" id="arPlay">Jouer un match classé</button>
           <button class="btn btn-dark btn-lg" type="button" id="arTrain" title="Match contre l'IA, sans points ni pièces">Entraînement</button>
+          <select class="input ar-diff" id="arDiff" aria-label="Difficulté de l'entraînement" title="Difficulté de l'entraînement"><option value="facile">IA : Facile</option><option value="normal" selected>IA : Normale</option><option value="difficile">IA : Difficile</option></select>
         </div>
         <div id="arClaim"></div>
       </div>
@@ -2110,6 +2111,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/pvp-data.js?v=c2b12edb"></script>
 <script src="js/pvp-engine.js?v=e32a5d8e"></script>
-<script src="js/app.js?v=a22f0b1e"></script>
+<script src="js/app.js?v=fa74b5e1"></script>
 </body>
 </html>

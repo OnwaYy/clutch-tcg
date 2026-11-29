@@ -50,6 +50,7 @@ const BOTS: [string, (d: any) => boolean][] = [
   ['Académie des solistes', (d) => ['RTS', 'COMBAT'].includes(d.fam) || d.k === 's'],
   ['Académie FPS', (d) => d.fam === 'FPS'],
 ];
+const FAMN: Record<string, string> = { FPS: 'FPS', MOBA: 'MOBA', RTS: 'Stratégie', COMBAT: 'Combat', SPORT: 'Rocket League' };
 const val = (d: any) => (d.k === 'u' ? d.a + d.h : 4) + d.fx.length * 2 + d.kw.length;
 function botDeck(f: (d: any) => boolean, rarOk: string) {
   const ok = CARDS.filter((d) => d.t !== 'Tok' && f(d) && rarOk.includes(d.r)), deck: number[] = [], curve: Record<number, number> = {};
@@ -267,13 +268,23 @@ Deno.serve(async (req) => {
       const { data: err } = await admin.rpc('_deck_erreur', { u, cartes: deck.cartes });
       if (err) return fail(err);
       const { data: me } = await admin.from('profils').select('pseudo').eq('id', u).single();
-      // adversaire : le deck d'un vrai joueur (joué par l'ordinateur), sinon une académie
+      // adversaire : le deck d'un vrai joueur (joué par l'ordinateur), sinon une académie.
+      // Entraînement « facile » : un deck de départ (Communes) ; « difficile » : une académie avec les meilleures cartes.
       let adv = '', advId: string | null = null, advDeck: number[] | null = null, advPw: string | null = null;
-      const { data: pool } = await admin.from('decks').select('cartes, pouvoir, joueur, profils(pseudo)').neq('joueur', u).order('maj_le', { ascending: false }).limit(40);
-      const cand = (pool || []).filter((d: Any) => d.profils?.pseudo && !PVP.deckError(d.cartes)).sort(() => Math.random() - .5);
-      for (const d of cand.slice(0, 4)) {
-        const { data: e2 } = await admin.rpc('_deck_erreur', { u: d.joueur, cartes: d.cartes });
-        if (!e2) { adv = d.profils.pseudo; advId = d.joueur; advDeck = d.cartes; advPw = d.pouvoir; break; }
+      const diff = body.training ? String(body.diff || 'normal') : 'normal';
+      if (diff === 'facile') {
+        const dd = (await admin.from('reglages').select('valeur').eq('cle', 'decks_depart').single()).data?.valeur || {};
+        const fams = Object.keys(dd), f = fams[Math.floor(Math.random() * fams.length)];
+        if (f) { adv = 'Recrue ' + (FAMN[f] || f); advDeck = dd[f]; advPw = f; }
+      } else if (diff === 'difficile') {
+        const b = BOTS[Math.floor(Math.random() * BOTS.length)]; adv = b[0] + ' (élite)'; advDeck = botDeck(b[1], 'CPELSG');
+      } else {
+        const { data: pool } = await admin.from('decks').select('cartes, pouvoir, joueur, profils(pseudo)').neq('joueur', u).order('maj_le', { ascending: false }).limit(40);
+        const cand = (pool || []).filter((d: Any) => d.profils?.pseudo && !PVP.deckError(d.cartes)).sort(() => Math.random() - .5);
+        for (const d of cand.slice(0, 4)) {
+          const { data: e2 } = await admin.rpc('_deck_erreur', { u: d.joueur, cartes: d.cartes });
+          if (!e2) { adv = d.profils.pseudo; advId = d.joueur; advDeck = d.cartes; advPw = d.pouvoir; break; }
+        }
       }
       if (!advDeck) { const b = BOTS[Math.floor(Math.random() * BOTS.length)]; adv = b[0]; advDeck = botDeck(b[1], Math.random() < .5 ? 'CPE' : 'CPEL'); }
       const seed = crypto.getRandomValues(new Uint32Array(1))[0];
