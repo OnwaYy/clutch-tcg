@@ -940,7 +940,7 @@
   const UPI = { casque: '🎧', souris: '🖱️', boisson: '🥤', trousse: '🩹', grenade: '💣', maillot: '👕', chaise: '🪑', clavier: '⌨️', drone: '🛸', megaphone: '📣', ecran: '🖥️', garde: '🛡️', regime: '🥗', mental: '🧠', fusil: '🎯', coach: '📋', contrat: '📜', trophee: '🏆', orbitale: '☄️' };
   function upTile(cid) {
     const d = PV.DEFS[cid], r = { C: 'common', P: 'uncommon', E: 'epic', L: 'legend' }[d.r] || 'common';
-    return '<div class="up-tile r-' + r + '"><span class="up-ic">' + (UPI[d.ic] || '◆') + '</span><b>' + esc(d.nom) + '</b><small>' + (d.ab ? 'Capacité · recharge ' + d.ab.cd : 'Passif') + '</small><p>' + esc(PV.cardText(cid)) + '</p></div>';
+    return '<div class="up-tile r-' + r + '"><span class="up-ic">' + (UPI[d.ic] || '◆') + '<img src="assets/upg/' + d.ic + '.webp" alt="" onerror="this.remove()"></span><b>' + esc(d.nom) + '</b><small>' + (d.ab ? 'Capacité · recharge ' + d.ab.cd : 'Passif') + '</small><p>' + esc(PV.cardText(cid)) + '</p></div>';
   }
   const GLAB = { CS: 'Counter-Strike', LoL: 'League of Legends', Dota: 'Dota 2', Val: 'Valorant', CoD: 'Call of Duty', RL: 'Rocket League', SC2: 'StarCraft II', BW: 'Brood War', WC3: 'Warcraft III', OW: 'Overwatch', FN: 'Fortnite', Quake: 'Quake', Halo: 'Halo', R6: 'Rainbow Six', Smash: 'Smash Bros.', SF: 'Street Fighter', FGC: 'Jeux de combat', Tekken: 'Tekken', Multi: 'Multi-jeux' };
   const isJ = function (cid) { return PV.DEFS[cid] && PV.DEFS[cid].k === 'J'; };

@@ -1908,7 +1908,8 @@
   .sm-slot { width: min(520px, 94vw); } .sm-slots { display: grid; gap: 8px; }
   .up-tile { --rc: #8b8798; height: 100%; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 16px 14px 14px; border-radius: 16px; background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--rc) 35%, transparent), transparent 70%), #17122a; box-shadow: inset 0 0 0 2px var(--rc), 0 8px 20px rgba(0,0,0,.45); }
   .up-tile.r-uncommon { --rc: #4fd1c5; } .up-tile.r-epic { --rc: #b46bff; } .up-tile.r-legend { --rc: #f2c25b; }
-  .up-ic { width: 84px; height: 84px; display: grid; place-items: center; font-size: 48px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 45%, #1d1830), #120e1e 70%); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rc) 60%, transparent), 0 0 24px color-mix(in srgb, var(--rc) 40%, transparent); }
+  .up-ic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .up-ic { position: relative; overflow: hidden; width: 84px; height: 84px; display: grid; place-items: center; font-size: 48px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 45%, #1d1830), #120e1e 70%); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rc) 60%, transparent), 0 0 24px color-mix(in srgb, var(--rc) 40%, transparent); }
   .up-tile b { font: 900 17px var(--f-display); text-transform: uppercase; letter-spacing: .03em; }
   .up-tile small { font: 700 10.5px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--rc) 70%, #fff); }
   .up-tile p { margin: 0; font: 500 13px/1.4 'Archivo', sans-serif; color: #e9e3f7; }
@@ -2486,6 +2487,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/clutch-data.js?v=74575858"></script>
 <script src="js/clutch-engine.js?v=dde39169"></script>
-<script src="js/app.js?v=3ef22e44"></script>
+<script src="js/app.js?v=c01f2037"></script>
 </body>
 </html>
