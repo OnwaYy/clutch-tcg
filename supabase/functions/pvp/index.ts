@@ -8,7 +8,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const SITE = 'https://onwayy.github.io/clutch-tcg/js/';
-const ENGINE_SHA = '75fa7f9c2a847f6ac8213b5710c4c31ca5aec8c1778026239fcf3746e736b9e7';
+const ENGINE_SHA = '2369b68aa86998967acf9c6c800a905722bee26a076d8edd2cf989963c1cc377';
 const sha256 = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, '0')).join('');
 const engineCode = await (await fetch(SITE + 'clutch-engine.js?v=' + ENGINE_SHA.slice(0, 8))).text();
 if ((await sha256(engineCode)) !== ENGINE_SHA) throw new Error('Moteur PvP inattendu : redéployer la fonction.');
