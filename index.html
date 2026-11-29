@@ -1652,6 +1652,12 @@
   @keyframes endReady { 0%, 100% { filter: drop-shadow(0 0 8px rgba(255,200,77,.5)); } 50% { filter: drop-shadow(0 0 26px rgba(255,200,77,1)); } }
   #pvpMatch .pm-ring { width: 104px; height: 104px; border: 0; border-radius: 50%; background: url(assets/arene/ui/tour.svg) center / contain no-repeat; box-shadow: 0 0 22px rgba(242,194,91,.35); }
   #pvpMatch .pm-ring.timed { background: url(assets/arene/ui/tour.svg) center / 86% no-repeat, conic-gradient(var(--rc, #f2c25b) calc(var(--t, 1) * 360deg), rgba(255,255,255,.08) 0); }
+
+  /* Fond du plateau (Figma) : sa ligne médiane est à 44,9 % de sa hauteur, posée sur --mid */
+  #pvpMatch .pm-plateau { left: 0; right: 0; top: 0; height: calc(var(--mid, 50vh) / .449); border: 0; border-image: none; background: url(assets/arene/fond-figma.webp) center top / 100% 100% no-repeat; }
+  #pvpMatch .pm-midline { display: none; }
+  #pvpMatch .pm-bg { background: #07050d; }
+  @media (max-aspect-ratio: 4/3) { #pvpMatch .pm-plateau { background-size: auto 100%; background-image: url(assets/arene/fond-figma-m.webp); } }
   @media (max-width: 760px) {
     #pvpMatch .pm-hero { padding: 5px 12px 5px 6px; }
     #pvpMatch .pm-hero .hp { width: 34px; height: 36px; left: 18px; bottom: -10px; font-size: 13px; }
