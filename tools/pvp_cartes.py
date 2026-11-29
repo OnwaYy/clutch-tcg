@@ -60,7 +60,7 @@ def spell(i, cost, *fx): C[i] = dict(k='s', c=cost, kw=[], fx=list(fx))
 # ---- Clubs : des serviteurs qui renforcent leurs joueurs ----
 for i, cl in ((67, 'Fnatic'), (68, 'Liquid'), (69, 'G2'), (70, 'Cloud9'), (71, 'NaVi'), (72, 'Vitality'), (73, 'T1'),
               (74, 'GenG'), (75, 'FaZe'), (76, 'Astralis'), (77, 'NiP')):
-    unit(i, 3, 3, 4, (), aura('buff', a=1, h=1, f=club(cl)))
+    unit(i, 3, 2, 4, (), aura('buff', a=1, h=1, f=club(cl)))
 for i, cl in ((2, '4Kings'), (4, 'Dignitas'), (6, 'MOUZ'), (9, 'RNG'), (10, 'KT'), (14, 'EnVyUs'), (48, 'OpTic'), (49, 'EG'), (50, 'Secret')):
     unit(i, 2, 2, 3, (), aura('buff', a=1, h=1, f=club(cl)))
 unit(1, 2, 2, 3, (), play('buff', a=1, h=1, t='friendMin'))            # mTw
@@ -137,7 +137,7 @@ spell(134, 3, play('buff', a=2, h=0, t='allFriendMin', f='J&Val'))     # Sentine
 spell(140, 7, play('dmg', n=5, t='allEnemyMin'))                       # Le dragon des Worlds 2017
 spell(141, 3, play('buff', a=2, h=2, t='friendMin'), play('kw', k='shield', t='friendMin'))   # Luminosity
 spell(143, 4, play('draw', n=3, f='*'))                                # EG — TI5
-spell(144, 5, play('buff', a=2, h=2, t='allFriendMin', f='J&LoL'))     # Invictus Gaming
+spell(144, 6, play('buff', a=2, h=2, t='allFriendMin', f='J&LoL'))     # Invictus Gaming
 spell(145, 4, play('heal', n=8, t='myHero'), play('draw', n=1, f='*')) # Team Spirit — le miracle
 spell(146, 4, play('destroy', t='enemyMin'))                           # Taipei Assassins — le hold-up
 spell(147, 4, play('buff', a=2, h=2, t='friendMin'), play('kw', k='wind', t='friendMin'))   # SKT — le doublé
@@ -156,7 +156,7 @@ spell(171, 6, play('buff', a=3, h=3, t='allFriendMin'))                # Vitalit
 spell(173, 2, play('heal', n=10, t='myHero', **{'if': HURT}), play('draw', n=2, f='*', **{'if': HURT}), play('draw', n=1, f='*', **{'if': NOTHURT}))
 
 # ---- Trophées : on les pose sur la table ----
-unit(168, 5, 0, 8, ('taunt',), aura('buff', a=2, h=0, f='J&LoL'))
+unit(168, 5, 0, 8, ('taunt',), aura('buff', a=1, h=0, f='J&LoL'))
 unit(169, 5, 0, 8, ('taunt',), aura('buff', a=2, h=0, f='J&Dota'))
 unit(170, 5, 0, 8, ('taunt',), aura('buff', a=2, h=0, f='J&CS'))
 
@@ -184,13 +184,13 @@ unit(93, 2, 1, 3, (), play('dmg', n=2, t='enemyMin'))                  # Madlife
 unit(94, 4, 4, 4, (), play('buffPer', a=1, h=0, f='J&LoL'))            # Ruler
 unit(95, 2, 1, 3, (), end('buff', a=1, h=1, t='self'))                 # Rookie
 unit(96, 4, 5, 3, ('charge',))                                         # TheShy
-unit(97, 3, 2, 4, (), end('buff', a=1, h=0, t='self'))                 # Chovy
+unit(97, 3, 1, 4, (), end('buff', a=1, h=0, t='self'))                 # Chovy
 unit(98, 3, 2, 4, ('shield',), play('buff', a=2, h=2, t='self', **{'if': HURT}))   # Xyp9x — le clutch
 unit(99, 4, 4, 4, (), play('dmg', n=2, t='min'))                       # NiKo
 unit(100, 3, 3, 3, (), play('buffPer', a=1, h=1, f=club('Astralis')))  # dupreeh
 unit(101, 3, 2, 4, (), aura('buff', a=1, h=0, f='J&CS'), play('freeze', t='enemyMin'))               # gla1ve — IGL
 unit(102, 4, 3, 3, (), play('dmg', n=3, t='min'))                      # ScreaM
-unit(103, 4, 3, 4, ('life',), end('buff', a=1, h=1, t='self'))                # Miracle-
+unit(103, 4, 2, 4, ('life',), end('buff', a=1, h=1, t='self'))                # Miracle-
 unit(104, 3, 3, 4, ('taunt',))                                         # Ceb
 unit(105, 5, 5, 5, ('stealth', 'life'))                                       # Ana
 unit(106, 3, 3, 3, ('stealth',))                                       # cNed
