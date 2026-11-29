@@ -304,7 +304,7 @@ for i, (name, rar, typ, game) in enumerate(rows, 1):
 # jetons invoqués par certains effets
 out.append(dict(id=901, k='u', c=1, a=1, h=1, kw=[], fx=[], g='Multi', fam='MULTI', t='Tok', r='C', tags=[], nom='Fan', src=85))
 out.append(dict(id=904, k='u', c=1, a=1, h=1, kw=['charge'], fx=[], g='SC2', fam='RTS', t='Tok', r='C', tags=[], nom='Zergling', src=161))
-out.append(dict(id=903, k='s', c=0, kw=[], fx=[play('mana', n=1)], g='Multi', fam='MULTI', t='Tok', r='C', tags=[], nom='Pause technique'))
+out.append(dict(id=903, k='s', c=0, kw=[], fx=[play('mana', n=1)], g='Multi', fam='MULTI', t='Tok', r='C', tags=[], nom='Pause technique', src=181))
 out.append(dict(id=902, k='u', c=2, a=2, h=2, kw=[], fx=[], g='Multi', fam='MULTI', t='Tok', r='C', tags=[], nom='Remplaçant', src=182))
 
 clubs = {k: CLUB_NAME[k] for k in CLUBS}
