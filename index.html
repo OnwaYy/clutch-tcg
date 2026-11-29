@@ -1735,7 +1735,7 @@
   /* ===== Combat v3 (style SPAM) : tout est sur la carte ===== */
   #pvpMatch.v3 { grid-template-columns: minmax(190px, 220px) minmax(0, 1fr) minmax(140px, 155px); grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
     grid-template-areas: "fh fh fh" "hand fb side" "hand line side" "hand mb side" "mh mh mh"; column-gap: 10px; padding: 8px 12px 8px;
-    --pcw: min(calc((100vw - 400px) / 5.3), calc((100vh - 160px) / 2.8), 250px); }
+    --pcw: min(calc((100vw - 400px) / 5.3), calc((100vh - 205px) / 3.7), 230px); }
   #pvpMatch.v3 .pm-hero.foe, #pvpMatch.v3 .pm-hero.mine { justify-self: center; margin: 0; }
   #pvpMatch.v3 .pm-hero { padding: 3px 12px 3px 4px; gap: 10px; border-radius: 12px; min-height: 0; }
   #pvpMatch.v3 .pm-hero .pf { width: 42px; height: 42px; } #pvpMatch.v3 .pm-hero .pf .avatar { width: 34px; height: 34px; font-size: 13px; }
@@ -1815,6 +1815,39 @@
   .pc-frz { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) rotate(-8deg); padding: .3em .6em; border-radius: 6px; background: #2a8fc4; font: 900 .85em/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
   .pc-ko { position: absolute; inset: 0; display: grid; place-items: center; font: 900 2.2em/1 var(--f-display); color: #ff5a4f; text-shadow: 0 2px 12px #000; }
   .pc.dying { animation: pcDie .6s ease-in forwards; } @keyframes pcDie { to { transform: scale(.9); filter: grayscale(1) brightness(.4); } }
+
+  /* carte de match = vraie carte de collection + capacités et PV par-dessus */
+  .gc.pcard { --cw: var(--pcw); width: var(--pcw); font-size: calc(var(--pcw) * .066); color: #fff; user-select: none; transition: transform .15s, filter .2s; }
+  .pcard .cc { box-shadow: 0 6px 14px rgba(0,0,0,.55); }
+  .pcard .cc-foot, .pcard p.gm-fx, .pcard .cc-band > p, .pcard .cc-ed, .pcard .gm-cost, .pcard .gm-stats, .pcard .cc-num, .pcard .cc-tag, .pcard .g3-tag, .pcard .g3-meta, .pcard .g3-plate small, .pcard .g3-hook, .pcard .cc-story, .pcard .cc-set { display: none !important; }
+  .gc.pcard { display: flex; flex-direction: column; }
+  .pcard .pc-panel { margin-top: calc(var(--pcw) * -.035); padding: calc(var(--pcw) * .055) .35em .35em; border-radius: 0 0 calc(var(--pcw) * .06) calc(var(--pcw) * .06); background: linear-gradient(180deg, #1d1830, #110e1c); box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 8px 18px rgba(0,0,0,.55); display: grid; gap: .3em; position: relative; z-index: 1; }
+  .pcard .cc { position: relative; z-index: 2; }
+  .pcard .pc-rows { position: static; display: grid; gap: .2em; align-content: start; height: 4.15em; }
+  .pcard .pc-row { min-height: 1.6em; }
+  .pcard .pc-hp { position: relative; left: auto; right: auto; bottom: auto; height: 1.3em; margin: 0; }
+  .pcard.r-epic .pc-panel { box-shadow: 0 0 0 1px rgba(180,107,255,.45), 0 8px 18px rgba(0,0,0,.55); } .pcard.r-legend .pc-panel, .pcard.r-goat .pc-panel { box-shadow: 0 0 0 1px rgba(242,194,91,.5), 0 8px 18px rgba(0,0,0,.55); }
+  .pcard .pc-kw { position: absolute; z-index: 8; right: 5%; top: 5%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .pcard .pc-kw i { font: 800 .55em/1 'Barlow', sans-serif; font-style: normal; letter-spacing: .05em; text-transform: uppercase; padding: .35em .45em; border-radius: 4px; background: #3a3550; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .pcard .pc-kw i.k-taunt { background: #5b6276; } .pcard .pc-kw i.k-shield { background: #9a7414; } .pcard .pc-kw i.k-stealth { background: #3b4a5e; } .pcard .pc-kw i.k-wind { background: #1d6fa3; } .pcard .pc-kw i.k-life { background: #a3243a; }
+  .pcard .pc-frz, .pcard .pc-ko { z-index: 9; }
+  .pcard.can .cc { box-shadow: 0 0 0 2px #46ff86, 0 0 18px rgba(70,255,134,.45), 0 8px 18px rgba(0,0,0,.6); }
+  .pcard.sel { transform: translateY(-6px); }
+  .pcard.tgt { cursor: crosshair; } .pcard.tgt .cc { box-shadow: 0 0 0 3px #ff5a4f, 0 0 22px rgba(255,90,79,.85) !important; }
+  .pcard.kw-stealth .cc { filter: brightness(.6) saturate(.5); }
+  .pcard.kw-shield .cc { box-shadow: 0 0 0 3px rgba(255,214,90,.95), 0 0 18px rgba(255,214,90,.55); }
+  .pcard.kw-taunt .cc { outline: 3px solid #9aa3b8; outline-offset: 2px; }
+  .pcard.frz .cc { filter: saturate(.3) hue-rotate(160deg) brightness(1.1); }
+  .pcard.sil .cc { filter: grayscale(1); }
+  .pcard.dead { filter: grayscale(1) brightness(.45); }
+  .pcard.dying { animation: pcDie .6s ease-in forwards; }
+
+  /* boutique : un seul panneau propre */
+  #pvpMatch.v3 .pm-hand { padding: 12px; border-radius: 16px; background: rgba(12,9,22,.9); box-shadow: inset 0 0 0 1px rgba(242,194,91,.28), 0 10px 30px rgba(0,0,0,.5); backdrop-filter: blur(6px); }
+  #pvpMatch.v3 .pm-merc-h { padding: 0 0 8px; background: none; box-shadow: none; border-bottom: 1px solid rgba(255,255,255,.08); border-radius: 0; }
+  #pvpMatch.v3 .pm-merc-empty { margin: 0; color: #e9e3f7; } #pvpMatch.v3 .pm-merc-empty small { display: block; margin-top: 6px; }
+  #pvpMatch.v3 .pm-map { background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(79,209,197,.35); }
+  #pvpMatch.v3 .pm-line { gap: 10px; } #pvpMatch.v3 #pmTurnTag { white-space: nowrap; flex: none; } #pvpMatch.v3 .pm-line .pm-status { display: flex; align-items: center; gap: 8px; }
   /* fiche détaillée au survol */
   .pm-prev.pm-prev-d { transform: none; width: 330px; }
   .pd { --fc: #999; border-radius: 14px; background: rgba(14,11,24,.97); box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 14px 40px rgba(0,0,0,.7); overflow: hidden; color: #fff; }
@@ -1838,7 +1871,7 @@
     #pvpMatch.v3 { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto; grid-template-areas: "fh" "fb" "line" "mb" "mh" "hand"; --pcw: calc((100vw - 36px) / 5); column-gap: 0; padding: 4px; }
     #pvpMatch.v3 .pm-board { gap: 4px; }
     .pc { font-size: calc(var(--pcw) * .1); padding: 2px; }
-    .pc-row span, .pc-kw, .pc-gem { display: none; }
+    .pc-row span, .pc-kw, .pc-gem { display: none; } .gc.pcard { font-size: calc(var(--pcw) * .1); }
     .pc-row { grid-template-columns: 1.3em 1fr 1.4em; gap: 2px; padding: 1px 2px; } .pc-row.pas { display: none; } .pc-row em { text-align: right; }
     #pvpMatch.v3 .pm-hand { flex-direction: row; flex-wrap: wrap; gap: 4px; } #pvpMatch.v3 .pm-offers { grid-auto-flow: column; }
     .pm-offer { grid-template-columns: 44px auto; padding: 3px; } .pm-offer .gc { --cw: 44px; } .pm-oi small { display: none; } .pm-oi b { font-size: 10px; }
@@ -2384,6 +2417,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/clutch-data.js?v=19f7f3b9"></script>
 <script src="js/clutch-engine.js?v=171d9048"></script>
-<script src="js/app.js?v=848666ff"></script>
+<script src="js/app.js?v=6d7a6113"></script>
 </body>
 </html>

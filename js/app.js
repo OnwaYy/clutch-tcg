@@ -1397,7 +1397,7 @@
   const RNOM = { common: 'Commune', uncommon: 'Peu commune', epic: 'Épique', legend: 'Légendaire', secret: 'Secrète', goat: 'GOAT' };
   function unitHTML(m) {
     const d = PV.DEFS[m.c], c = BY_ID[m.c] || {}, mine = m.o === MT.v.me, my = mine && MT.v.mine && !MT.busy && !MT.v.over;
-    const cls = ['pc', 'r-' + (c.rarity || 'common')]; if (m.dead) cls.push('dead'); if (m.out || m.frz) cls.push('frz'); if (m.sil) cls.push('sil');
+    const cls = ['gc', 'pcard', 'r-' + (c.rarity || 'common')]; if (m.dead) cls.push('dead'); if (m.out || m.frz) cls.push('frz'); if (m.sil) cls.push('sil');
     m.kw.forEach(function (k) { cls.push('kw-' + k); });
     if (MT.sel && MT.sel.from === m.u) cls.push('sel');
     if (my && m.ab.some(function (a) { return a.tg; })) cls.push('can');
@@ -1409,13 +1409,13 @@
     }).join('') + (m.sil ? '' : d.pas.map(function (x) { return '<div class="pc-row pas"><span>' + esc(PASN[x.w] || 'Passif') + '</span></div>'; }).join(''));
     const pct = m.mh ? Math.max(0, Math.min(100, m.h / m.mh * 100)) : 0;
     const kw = m.kw.length ? '<span class="pc-kw">' + m.kw.map(function (k) { return '<i class="k-' + k + '">' + esc(PV.KWN[k]) + '</i>'; }).join('') + '</span>' : '';
-    return '<div class="' + cls.join(' ') + '" data-id="' + m.u + '" data-cid="' + m.c + '" style="--fc:' + (FAMC[d.fam] || '#999') + '">' +
-      '<div class="pc-in">' + (c.img ? '<img class="pc-art" src="' + c.img + '" alt="" draggable="false">' : '<i class="pc-art"></i>') + '<i class="pc-shade"></i>' +
-      '<div class="pc-name"><b>' + esc(cardName(m.c)) + '</b></div><span class="pc-gem" title="' + esc(GLAB[d.g] || '') + '">' + esc(PV.GN[d.g] || d.g) + '</span>' + kw +
-      (m.obj ? '<span class="pc-obj" data-cid="' + m.obj + '">◆ ' + esc(cardName(m.obj)) + '</span>' : '') +
-      '<div class="pc-rows">' + rows + '</div>' +
-      '<div class="pc-hp' + (pct < 35 ? ' low' : pct < 65 ? ' mid' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i><b>' + m.h + '/' + m.mh + '</b>' + (m.arm ? '<span class="pc-arm" title="Armure">⛨ ' + m.arm + '</span>' : '') + '</div>' +
-      ((m.out || m.frz) && !m.dead ? '<span class="pc-frz">Timeout</span>' : '') + (m.dead ? '<span class="pc-ko">K.O.</span>' : '') + '</div></div>';
+    // la vraie carte de collection (cadre, illustration, effets de rareté, GOAT en relief), sans ses textes de collection
+    const G = { cost: '', lbl: '', stats: '', fx: '', type: typeLine(m.c) };
+    return '<div class="' + cls.join(' ') + '" data-id="' + m.u + '" data-cid="' + m.c + '">' +
+      '<div class="cc mini ' + finish(c) + '" style="' + cardStyle(c) + '">' + cardInner(c, G).replace(/ loading="lazy"/g, '') + corners(c) + '</div>' +
+      '<div class="pc-panel"><div class="pc-rows">' + rows + '</div>' +
+      '<div class="pc-hp' + (pct < 35 ? ' low' : pct < 65 ? ' mid' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i><b>' + m.h + '/' + m.mh + '</b>' + (m.arm ? '<span class="pc-arm" title="Armure">⛨ ' + m.arm + '</span>' : '') + '</div></div>' + kw +
+      ((m.out || m.frz) && !m.dead ? '<span class="pc-frz">Timeout</span>' : '') + (m.dead ? '<span class="pc-ko">K.O.</span>' : '') + '</div>';
   }
   // Fiche détaillée au survol : chaque capacité avec sa recharge et ce qu'elle fait, passifs, mots-clés, état
   function detailHTML(m) {
@@ -1571,7 +1571,7 @@
   $('#pvpMatch').addEventListener('click', function (e) {
     $('#pmPrev').hidden = true;
     if (MT.busy || !MT.v || !MT.v.mine) return;
-    const row = e.target.closest('[data-ab]'), node = e.target.closest('.pc[data-id]'), tg = targetsOfSel();
+    const row = e.target.closest('[data-ab]'), node = e.target.closest('.pcard[data-id]'), tg = targetsOfSel();
     // 1) clic sur une cible valide (la carte, ou n'importe où dessus)
     const nid = node ? +node.dataset.id : null;
     if (MT.sel && node && tg.indexOf(nid) >= 0) {
@@ -1592,7 +1592,7 @@
       return;
     }
     // 4) clic sur un de mes joueurs : sa première capacité prête
-    const mine = e.target.closest('#pmMyBoard .pc');
+    const mine = e.target.closest('#pmMyBoard .pcard');
     if (mine && !MT.sel) { const m = findUnit(+mine.dataset.id); const a = m && !m.dead && m.ab.find(function (x) { return x.tg; }); if (a) { selAb(m.u, a.k); return; } }
     MT.sel = null; renderMatch();
   });
@@ -1608,12 +1608,12 @@
   $('#pvpMatch').addEventListener('mouseover', function (e) {
     const g = e.target.closest('[data-cid]'), pv = $('#pmPrev');
     if (!g || !matchMedia('(hover: hover)').matches || Date.now() - lastTouch < 900) { pv.hidden = true; return; }
-    const unit = g.classList.contains('pc') ? findUnit(g.dataset.id) : null, key = g.dataset.cid + '/' + (g.dataset.id || '') + '/' + (unit ? JSON.stringify(unit) : '');
+    const unit = g.classList.contains('pcard') ? findUnit(g.dataset.id) : null, key = g.dataset.cid + '/' + (g.dataset.id || '') + '/' + (unit ? JSON.stringify(unit) : '');
     if (pv._c !== key) { pv.innerHTML = unit ? detailHTML(unit) : bigCard(+g.dataset.cid); pv._c = key; pv.classList.toggle('pm-prev-d', !!unit); }
     pv.hidden = false; placePrev(pv, g);
   });
   let lp = null, lastTouch = 0;
-  $('#pvpMatch').addEventListener('touchstart', function (e) { lastTouch = Date.now(); const g = e.target.closest('[data-cid]'); if (!g) return; lp = setTimeout(function () { const pv = $('#pmPrev'), unit = g.classList.contains('pc') ? findUnit(g.dataset.id) : null; pv.innerHTML = unit ? detailHTML(unit) : bigCard(+g.dataset.cid); pv.classList.toggle('pm-prev-d', !!unit); pv.hidden = false; pv.style.left = Math.max(8, (innerWidth - pv.offsetWidth) / 2) + 'px'; pv.style.top = Math.max(8, (innerHeight - pv.offsetHeight) / 2) + 'px'; }, 420); }, { passive: true });
+  $('#pvpMatch').addEventListener('touchstart', function (e) { lastTouch = Date.now(); const g = e.target.closest('[data-cid]'); if (!g) return; lp = setTimeout(function () { const pv = $('#pmPrev'), unit = g.classList.contains('pcard') ? findUnit(g.dataset.id) : null; pv.innerHTML = unit ? detailHTML(unit) : bigCard(+g.dataset.cid); pv.classList.toggle('pm-prev-d', !!unit); pv.hidden = false; pv.style.left = Math.max(8, (innerWidth - pv.offsetWidth) / 2) + 'px'; pv.style.top = Math.max(8, (innerHeight - pv.offsetHeight) / 2) + 'px'; }, 420); }, { passive: true });
   $('#pvpMatch').addEventListener('touchend', function () { clearTimeout(lp); setTimeout(function () { $('#pmPrev').hidden = true; }, 1200); });
   $('#pmQuit').addEventListener('click', async function () {
     const b = this;
