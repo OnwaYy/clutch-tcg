@@ -1735,7 +1735,7 @@
   /* ===== Combat v3 (style SPAM) : tout est sur la carte ===== */
   #pvpMatch.v3 { grid-template-columns: minmax(190px, 220px) minmax(0, 1fr) minmax(140px, 155px); grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
     grid-template-areas: "fh fh fh" "hand fb side" "hand line side" "hand mb side" "mh mh mh"; column-gap: 10px; padding: 8px 12px 8px;
-    --pcw: min(calc((100vw - 400px) / 5.3), calc((100vh - 205px) / 3.7), 230px); }
+    --pcw: min(calc((100vw - 400px) / 5.3), calc((100vh - 170px) / 2.85), 240px); }
   #pvpMatch.v3 .pm-hero.foe, #pvpMatch.v3 .pm-hero.mine { justify-self: center; margin: 0; }
   #pvpMatch.v3 .pm-hero { padding: 3px 12px 3px 4px; gap: 10px; border-radius: 12px; min-height: 0; }
   #pvpMatch.v3 .pm-hero .pf { width: 42px; height: 42px; } #pvpMatch.v3 .pm-hero .pf .avatar { width: 34px; height: 34px; font-size: 13px; }
@@ -1848,6 +1848,44 @@
   #pvpMatch.v3 .pm-merc-empty { margin: 0; color: #e9e3f7; } #pvpMatch.v3 .pm-merc-empty small { display: block; margin-top: 6px; }
   #pvpMatch.v3 .pm-map { background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(79,209,197,.35); }
   #pvpMatch.v3 .pm-line { gap: 10px; } #pvpMatch.v3 #pmTurnTag { white-space: nowrap; flex: none; } #pvpMatch.v3 .pm-line .pm-status { display: flex; align-items: center; gap: 8px; }
+
+  /* ===== carte de match façon SPAM : illustration plein cadre, capacités par-dessus, PV en bas ===== */
+  .pc { --rc: linear-gradient(160deg, #d8d3e4, #7a7590); border-radius: calc(var(--pcw) * .065); padding: calc(var(--pcw) * .028); background: var(--rc); box-shadow: 0 8px 20px rgba(0,0,0,.6); }
+  .pc.r-uncommon { --rc: linear-gradient(160deg, #a6fff5, #3cc3b6 45%, #1d7d74); }
+  .pc.r-epic { --rc: linear-gradient(160deg, #e7c8ff, #b46bff 45%, #6a2bb3); }
+  .pc.r-legend { --rc: linear-gradient(160deg, #fff4c6, #f2c25b 35%, #b9821c 65%, #ffe08a); }
+  .pc.r-secret { --rc: linear-gradient(160deg, #ffe0f6, #ff7ad9 40%, #9b4dff 80%, #ffd1f1); }
+  .pc.r-goat { --rc: linear-gradient(135deg, #ff7eb6, #ffd36b 25%, #7dffc4 50%, #6fd0ff 70%, #b996ff 85%, #ff7eb6); }
+  .pc-in { border-radius: calc(var(--pcw) * .045); }
+  .pc-shade { background: linear-gradient(180deg, rgba(0,0,0,.6) 0, transparent 15%, transparent 48%, rgba(0,0,0,.35) 62%, rgba(0,0,0,.78) 100%); }
+  .pc-name { padding: .45em .6em; } .pc-name b { font: 900 .9em/1.1 'Archivo', sans-serif; letter-spacing: .08em; }
+  .pc-gem { top: auto; bottom: auto; left: .4em; top: .4em; }
+  .pc-crest { position: absolute; z-index: 5; left: 50%; top: 3.6em; transform: translateX(-50%); font: 800 .5em/1 'Barlow', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #ffe7a8; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+  .pc.r-secret .pc-crest { color: #ffd1f1; } .pc.r-goat .pc-crest { color: #fff; }
+  .pc .pc-kw { position: absolute; z-index: 6; right: .55em; top: 2.9em; }
+  .pc-rows { left: 0; right: 0; bottom: 2.25em; gap: .3em; }
+  .pc-row { grid-template-columns: 1.7em 1fr 1.7em; gap: .2em; min-height: 2.15em; padding: 0 .45em; border-radius: 0; font: 800 .84em/1 'Archivo', sans-serif; letter-spacing: .06em; text-transform: uppercase;
+    background: linear-gradient(90deg, rgba(0,0,0,.15), rgba(10,8,18,.62) 18%, rgba(10,8,18,.62) 82%, rgba(0,0,0,.15)); box-shadow: none; backdrop-filter: none; }
+  .pc-row > i { width: 1.6em; height: 1.6em; font-size: .85em; box-shadow: 0 0 0 1.5px rgba(255,255,255,.35); }
+  .pc-row span { text-align: center; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.8); }
+  .pc-row em { display: none; }
+  .pc-row s.cd { width: 1.7em; height: 1.7em; font-size: .9em; background: radial-gradient(circle, rgba(10,8,18,.9) 60%, transparent 62%), conic-gradient(#ffd36b calc(var(--p) * 360deg), rgba(255,255,255,.25) 0); }
+  .pc-row s.cd.ok { color: #fff; background: radial-gradient(circle, rgba(10,8,18,.9) 60%, transparent 62%), repeating-conic-gradient(rgba(255,255,255,.7) 0 8deg, transparent 8deg 20deg); }
+  .pc-row.ab.ready { background: linear-gradient(90deg, rgba(20,80,40,.2), rgba(18,70,38,.82) 18%, rgba(18,70,38,.82) 82%, rgba(20,80,40,.2)); box-shadow: inset 0 1px 0 rgba(70,255,134,.6), inset 0 -1px 0 rgba(70,255,134,.6); }
+  .pc-row.ab.ready s.cd.ok { color: #c9ffd9; background: radial-gradient(circle, rgba(10,8,18,.9) 60%, transparent 62%), conic-gradient(#46ff86 360deg, #46ff86 0); }
+  .pc-row.ab.on { background: linear-gradient(90deg, rgba(90,66,10,.2), rgba(90,66,10,.88) 18%, rgba(90,66,10,.88) 82%, rgba(90,66,10,.2)); box-shadow: inset 0 1px 0 #ffd36b, inset 0 -1px 0 #ffd36b; }
+  .pc-row.wait { opacity: .75; } .pc-row.wait span { color: #cfc8e2; }
+  .pc-row.pas { min-height: 1.4em; background: none; font-size: .66em; color: #e8dcff; }
+  .pc-hp { left: .55em; right: .55em; bottom: .5em; height: 1.45em; border-radius: 1em; background: rgba(0,0,0,.7); }
+  .pc-hp > i { background: linear-gradient(180deg, #9cf55f, #5fd12f); }
+  .pc-hp b { font: 800 .82em 'Archivo', sans-serif; letter-spacing: .04em; color: #10240a; text-shadow: none; }
+  .pc-hp.low b, .pc-hp.mid b { color: #fff; text-shadow: 0 1px 2px #000; }
+  /* GOAT : le joueur détouré sort du cadre */
+  .pc.goat { overflow: visible; }
+  .pc-cut { position: absolute; z-index: 4; left: -4%; width: 108%; bottom: 34%; height: 88%; object-fit: contain; object-position: 50% 100%; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+  .pc.goat .pc-art { filter: brightness(.6) saturate(1.2) blur(.5px); }
+  .pc.goat .pc-rows, .pc.goat .pc-hp, .pc.goat .pc-name, .pc.goat .pc-crest { z-index: 5; }
+  .pc.dead .pc-cut { filter: grayscale(1) brightness(.4); }
   /* fiche détaillée au survol */
   .pm-prev.pm-prev-d { transform: none; width: 330px; }
   .pd { --fc: #999; border-radius: 14px; background: rgba(14,11,24,.97); box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 14px 40px rgba(0,0,0,.7); overflow: hidden; color: #fff; }
@@ -2417,6 +2455,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/clutch-data.js?v=19f7f3b9"></script>
 <script src="js/clutch-engine.js?v=171d9048"></script>
-<script src="js/app.js?v=6d7a6113"></script>
+<script src="js/app.js?v=e358e616"></script>
 </body>
 </html>
