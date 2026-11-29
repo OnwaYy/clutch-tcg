@@ -1444,9 +1444,8 @@
       if (d.fx.some(function (e) { return e.w === 'aura'; })) ic += chip('', 'Aura', MKTIP.aura);
       if (d.fx.some(function (e) { return e.w === 'end'; })) ic += chip('', 'Fin de tour', MKTIP.end);
     }
-    const fx = minEffects(m), shown = fx.slice(0, 2);
-    const box = fx.length ? '<span class="mfx">' + shown.map(function (x) { return '<span class="' + (x.neg ? 'neg' : x.pos ? 'pos' : '') + '"><i class="' + x.cl + '">' + esc(x.t) + '</i>' + esc(x.d) + '</span>'; }).join('') +
-      (fx.length > 2 ? '<span class="more">+' + (fx.length - 2) + ' effet' + (fx.length > 3 ? 's' : '') + ' · survole la carte</span>' : '') + '</span>' : '';
+    const fx = minEffects(m), neg = fx.some(function (x) { return x.neg; });
+    const box = fx.length ? '<span class="mfx-n' + (neg ? ' neg' : '') + '" title="Survole la carte pour voir ses effets">' + fx.length + '</span>' : '';
     return gcHTML(m.c, { a: m.a, h: m.h, mh: m.mh, cls: cls.join(' '), attrs: ' data-id="' + m.u + '"' }).replace(/<\/div>$/, box + '</div>');
   }
   const MKTIP = { taunt: 'Doit être attaqué en premier.', charge: 'Peut attaquer dès qu\'il est posé.', rush: 'Peut attaquer dès qu\'il est posé, mais seulement les serviteurs.', shield: 'Ignore les premiers dégâts reçus.', stealth: 'Ne peut pas être ciblé avant d\'attaquer.', wind: 'Attaque deux fois par tour.', life: 'Soigne son héros des dégâts qu\'il inflige.', frz: 'Ne peut pas attaquer à son prochain tour.', death: 'Effet quand il meurt (voir la carte).', aura: 'Effet actif tant qu\'il est en jeu (voir la carte).', end: 'Effet à chaque fin de tour (voir la carte).' };
