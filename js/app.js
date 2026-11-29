@@ -1392,7 +1392,9 @@
     if (live && MT.v.mine && left < 10000 && left > 0 && !MT.warned) { MT.warned = 1; toast('Plus que 10 secondes pour jouer !', true); }
     if (left > 15000) MT.warned = 0;
   }
-  // Carte de match : tout est dessus (capacités cliquables, recharge, passifs, barre de PV)
+  // Carte de match (style SPAM) : l'illustration en plein cadre, les capacités par-dessus, la barre de PV en bas.
+  // Toutes les cartes ont la même taille ; le détail complet s'affiche au survol (detailHTML).
+  const RNOM = { common: 'Commune', uncommon: 'Peu commune', epic: 'Épique', legend: 'Légendaire', secret: 'Secrète', goat: 'GOAT' };
   function unitHTML(m) {
     const d = PV.DEFS[m.c], c = BY_ID[m.c] || {}, mine = m.o === MT.v.me, my = mine && MT.v.mine && !MT.busy && !MT.v.over;
     const cls = ['pc', 'r-' + (c.rarity || 'common')]; if (m.dead) cls.push('dead'); if (m.out || m.frz) cls.push('frz'); if (m.sil) cls.push('sil');
@@ -1401,18 +1403,40 @@
     if (my && m.ab.some(function (a) { return a.tg; })) cls.push('can');
     const rows = m.ab.map(function (a) {
       const ready = my && a.tg, on = MT.sel && MT.sel.type === 'cap' && MT.sel.from === m.u && MT.sel.k === a.k;
-      return '<button type="button" class="pc-row ab i-' + a.i + (ready ? ' ready' : '') + (on ? ' on' : '') + (a.cd ? ' wait' : '') + '"' + (mine ? ' data-ab="' + m.u + ':' + a.k + '"' : ' tabindex="-1"') + (ready ? '' : ' aria-disabled="true"') +
-        ' title="' + esc(a.n + ' (recharge ' + a.cdMax + ') : ' + PV.capText(d.ab[a.k])) + '"><i>' + ABI[a.i] + '</i><span>' + esc(a.n) + '</span><em' + (a.up ? ' class="up"' : '') + '>' + esc(a.v) + '</em>' +
-        '<s class="cd' + (a.cd ? '' : ' ok') + '" style="--p:' + (a.cd ? (1 - a.cd / a.cdMax).toFixed(2) : 1) + '">' + (a.cd ? a.cd : '') + '</s></button>';
-    }).join('') + (m.sil ? '' : d.pas.map(function (x) { return '<div class="pc-row pas" title="' + esc(PV.pasText(x)) + '"><i>◆</i><span>' + esc(pasShort(x)) + '</span></div>'; }).join(''));
+      return '<button type="button" class="pc-row ab i-' + a.i + (ready ? ' ready' : '') + (on ? ' on' : '') + (a.cd ? ' wait' : '') + '"' + (mine ? ' data-ab="' + m.u + ':' + a.k + '"' : ' tabindex="-1"') + (ready ? '' : ' aria-disabled="true"') + '>' +
+        '<i>' + ABI[a.i] + '</i><span>' + esc(a.n) + '</span><em' + (a.up ? ' class="up"' : '') + '>' + esc(a.v) + '</em>' +
+        '<s class="cd' + (a.cd ? '' : ' ok') + '" style="--p:' + (a.cd ? (1 - a.cd / a.cdMax).toFixed(2) : 1) + '">' + (a.cd ? a.cd : a.cdMax) + '</s></button>';
+    }).join('') + (m.sil ? '' : d.pas.map(function (x) { return '<div class="pc-row pas"><span>' + esc(PASN[x.w] || 'Passif') + '</span></div>'; }).join(''));
     const pct = m.mh ? Math.max(0, Math.min(100, m.h / m.mh * 100)) : 0;
-    const kw = m.kw.length ? '<span class="pc-kw">' + m.kw.map(function (k) { return '<i class="k-' + k + '" title="' + esc(PV.KWN[k] + ' : ' + PV.KWTIP[k]) + '">' + esc(PV.KWN[k]) + '</i>'; }).join('') + '</span>' : '';
+    const kw = m.kw.length ? '<span class="pc-kw">' + m.kw.map(function (k) { return '<i class="k-' + k + '">' + esc(PV.KWN[k]) + '</i>'; }).join('') + '</span>' : '';
     return '<div class="' + cls.join(' ') + '" data-id="' + m.u + '" data-cid="' + m.c + '" style="--fc:' + (FAMC[d.fam] || '#999') + '">' +
-      '<div class="pc-name"><b>' + esc(cardName(m.c)) + '</b><small>' + esc(GLAB[d.g] || '') + '</small></div>' +
-      '<div class="pc-img">' + (c.img ? '<img src="' + c.img + '" alt="" draggable="false">' : '') + kw + (m.obj ? '<span class="pc-obj" data-cid="' + m.obj + '" title="' + esc(cardName(m.obj)) + '">◆ ' + esc(cardName(m.obj)) + '</span>' : '') + '</div>' +
+      '<div class="pc-in">' + (c.img ? '<img class="pc-art" src="' + c.img + '" alt="" draggable="false">' : '<i class="pc-art"></i>') + '<i class="pc-shade"></i>' +
+      '<div class="pc-name"><b>' + esc(cardName(m.c)) + '</b></div><span class="pc-gem" title="' + esc(GLAB[d.g] || '') + '">' + esc(PV.GN[d.g] || d.g) + '</span>' + kw +
+      (m.obj ? '<span class="pc-obj" data-cid="' + m.obj + '">◆ ' + esc(cardName(m.obj)) + '</span>' : '') +
       '<div class="pc-rows">' + rows + '</div>' +
       '<div class="pc-hp' + (pct < 35 ? ' low' : pct < 65 ? ' mid' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i><b>' + m.h + '/' + m.mh + '</b>' + (m.arm ? '<span class="pc-arm" title="Armure">⛨ ' + m.arm + '</span>' : '') + '</div>' +
-      ((m.out || m.frz) && !m.dead ? '<span class="pc-frz">Timeout</span>' : '') + (m.dead ? '<span class="pc-ko">K.O.</span>' : '') + '</div>';
+      ((m.out || m.frz) && !m.dead ? '<span class="pc-frz">Timeout</span>' : '') + (m.dead ? '<span class="pc-ko">K.O.</span>' : '') + '</div></div>';
+  }
+  // Fiche détaillée au survol : chaque capacité avec sa recharge et ce qu'elle fait, passifs, mots-clés, état
+  function detailHTML(m) {
+    const d = PV.DEFS[m.c], c = BY_ID[m.c] || {};
+    const abs = d.ab.map(function (ab, k) {
+      const v = m.ab[k], b = PV.abBrief(ab);
+      return '<section class="pd-ab"><div class="pd-h"><i class="i-' + b.i + '">' + ABI[b.i] + '</i><b>' + esc(ab.n) + '</b><s class="cd' + (v.cd ? '' : ' ok') + '" style="--p:' + (v.cd ? (1 - v.cd / v.cdMax).toFixed(2) : 1) + '">' + ab.cd + '</s></div>' +
+        '<p>' + esc(PV.capText(ab)) + '</p><small>' + (v.cd ? 'Prête dans ' + v.cd + ' tour' + (v.cd > 1 ? 's' : '') : 'Prête') + ' · se recharge en ' + ab.cd + ' tour' + (ab.cd > 1 ? 's' : '') + (v.up && m.a ? ' · +' + m.a + ' dégâts de bonus' : '') + '</small></section>';
+    }).join('');
+    const pas = m.sil ? '<section class="pd-ab neg"><div class="pd-h"><b>Silence</b></div><p>Ses passifs et mots-clés sont désactivés.</p></section>' : d.pas.map(function (x) { return '<section class="pd-ab pas"><div class="pd-h"><i>◆</i><b>' + esc(PASN[x.w] || 'Passif') + '</b></div><p>' + esc(PV.pasText(x)) + '</p></section>'; }).join('');
+    const kws = m.kw.map(function (k) { return '<p><b>' + esc(PV.KWN[k]) + '</b> ' + esc(PV.KWTIP[k]) + '</p>'; }).join('');
+    const st = [];
+    if (m.dead) st.push('<p class="neg"><b>Éliminé</b> peut revenir avec un Remplaçant.</p>');
+    if (m.out) st.push('<p class="neg"><b>Timeout</b> capacités bloquées ce tour-ci.</p>'); else if (m.frz) st.push('<p class="neg"><b>Timeout</b> capacités bloquées à son prochain tour.</p>');
+    if (m.arm) st.push('<p class="pos"><b>Armure ' + m.arm + '</b> absorbe les dégâts avant les PV.</p>');
+    if (m.a > 0) st.push('<p class="pos"><b>+' + m.a + ' dégâts</b> sur ses capacités de dégâts' + (m.sa ? ' (dont synergies +' + m.sa + ')' : '') + '.</p>');
+    if (m.mh > m.bh) st.push('<p class="pos"><b>+' + (m.mh - m.bh) + ' PV max</b>' + (m.sh ? ' (dont synergies +' + m.sh + ')' : '') + '.</p>');
+    if (m.obj) st.push('<p class="pos"><b>' + esc(cardName(m.obj)) + '</b> ' + esc(PV.cardText(m.obj).replace(/^Objet à équiper : /, '')) + '</p>');
+    return '<div class="pd r-' + (c.rarity || 'common') + '" style="--fc:' + (FAMC[d.fam] || '#999') + '"><header>' + (c.img ? '<img src="' + c.img + '" alt="">' : '') + '<div><b>' + esc(cardName(m.c)) + '</b><small>' + esc((GLAB[d.g] || '') + ' · ' + (RNOM[c.rarity] || '')) + '</small></div>' +
+      '<span class="pd-hp">' + m.h + '<small>/' + m.mh + ' PV</small></span></header>' + abs + pas +
+      (kws ? '<section class="pd-kw">' + kws + '</section>' : '') + (st.length ? '<section class="pd-st">' + st.join('') + '</section>' : '') + '</div>';
   }
   // Phrase d'aide : ce que le joueur peut faire maintenant
   function hintText() {
@@ -1575,15 +1599,21 @@
   $('#pmEnd').addEventListener('click', function () { if (MT.v && MT.v.mine && !MT.busy) doAct({ t: 'end' }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && MT.sel && !$('#pvpMatch').hidden) { MT.sel = null; renderMatch(); } });
   // aperçu de la carte survolée (ordinateur) ou appui long (mobile)
+  function placePrev(pv, node) {
+    const r = node.getBoundingClientRect(), w = pv.offsetWidth, h = pv.offsetHeight;
+    let x = r.right + 12; if (x + w > innerWidth - 8) x = r.left - w - 12; if (x < 8) x = Math.max(8, (innerWidth - w) / 2);
+    const y = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2));
+    pv.style.left = x + 'px'; pv.style.top = y + 'px';
+  }
   $('#pvpMatch').addEventListener('mouseover', function (e) {
     const g = e.target.closest('[data-cid]'), pv = $('#pmPrev');
     if (!g || !matchMedia('(hover: hover)').matches || Date.now() - lastTouch < 900) { pv.hidden = true; return; }
-    const key = g.dataset.cid + '/' + (g.dataset.id || '');
-    if (pv._c !== key) { pv.innerHTML = bigCard(+g.dataset.cid) + prevFx(g.dataset.id); pv._c = key; }
-    pv.hidden = false;
+    const unit = g.classList.contains('pc') ? findUnit(g.dataset.id) : null, key = g.dataset.cid + '/' + (g.dataset.id || '') + '/' + (unit ? JSON.stringify(unit) : '');
+    if (pv._c !== key) { pv.innerHTML = unit ? detailHTML(unit) : bigCard(+g.dataset.cid); pv._c = key; pv.classList.toggle('pm-prev-d', !!unit); }
+    pv.hidden = false; placePrev(pv, g);
   });
   let lp = null, lastTouch = 0;
-  $('#pvpMatch').addEventListener('touchstart', function (e) { lastTouch = Date.now(); const g = e.target.closest('[data-cid]'); if (!g) return; lp = setTimeout(function () { const pv = $('#pmPrev'); pv.innerHTML = bigCard(+g.dataset.cid) + prevFx(g.dataset.id); pv.hidden = false; }, 420); }, { passive: true });
+  $('#pvpMatch').addEventListener('touchstart', function (e) { lastTouch = Date.now(); const g = e.target.closest('[data-cid]'); if (!g) return; lp = setTimeout(function () { const pv = $('#pmPrev'), unit = g.classList.contains('pc') ? findUnit(g.dataset.id) : null; pv.innerHTML = unit ? detailHTML(unit) : bigCard(+g.dataset.cid); pv.classList.toggle('pm-prev-d', !!unit); pv.hidden = false; pv.style.left = Math.max(8, (innerWidth - pv.offsetWidth) / 2) + 'px'; pv.style.top = Math.max(8, (innerHeight - pv.offsetHeight) / 2) + 'px'; }, 420); }, { passive: true });
   $('#pvpMatch').addEventListener('touchend', function () { clearTimeout(lp); setTimeout(function () { $('#pmPrev').hidden = true; }, 1200); });
   $('#pmQuit').addEventListener('click', async function () {
     const b = this;
