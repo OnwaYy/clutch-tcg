@@ -216,10 +216,10 @@
       choisir_depart: function (a) {
         const d = me(), c = DEPART[a.p_famille]; if (d.depart) throw new Error('Tu as déjà reçu ton deck de départ.'); if (!c) throw new Error('Famille inconnue.');
         c.forEach(function (x) { d.col[x] = (d.col[x] || 0) + 1; }); d.depart = true;
-        d.decks = d.decks || []; d.deckN = d.deckN || 0; const x = { id: ++d.deckN, nom: DEPART_NOM[a.p_famille], cartes: c.slice(), pouvoir: a.p_famille, maj_le: new Date().toISOString() };
+        d.decks = d.decks || []; d.deckN = d.deckN || 0; const x = { id: ++d.deckN, nom: DEPART_NOM[a.p_famille], cartes: c.slice(0, 5), pouvoir: a.p_famille, maj_le: new Date().toISOString() };
         d.decks.unshift(x); save(d); return x.id;
       },
-      mes_decks: function () { const d = me(); return (d.decks || []).map(function (x) { return Object.assign({}, x, { valide: !window.CLUTCH.deckError(x.cartes, d.col) }); }); },
+      mes_decks: function () { const d = me(), D = window.CLUTCH.DEFS; (d.decks || []).forEach(function (x) { if (x.cartes.length === 15) { const j = x.cartes.filter(function (c) { return D[c] && D[c].k === 'J'; }); if (j.length === 5) x.cartes = j; } }); return (d.decks || []).map(function (x) { return Object.assign({}, x, { valide: !window.CLUTCH.deckError(x.cartes, d.col) }); }); },
       sauver_deck: function (a) {
         const d = me(), e = window.CLUTCH.deckError(a.p_cartes, d.col); if (e) throw new Error(e);
         d.decks = d.decks || []; d.deckN = d.deckN || 0;
@@ -230,7 +230,7 @@
       supprimer_deck: function (a) { const d = me(); d.decks = (d.decks || []).filter(function (x) { return x.id !== a.p_id; }); save(d); },
       mon_pvp: function () {
         const d = me(), r = d.pvp || { points: 0, v: 0, l: 0, n: 0, serie: 0 }, fin = new Date(); fin.setMonth(fin.getMonth() + 1, 1); fin.setHours(0, 0, 0, 0);
-        return { saison: new Date().toISOString().slice(0, 7), fin: fin.toISOString(), points: r.points, victoires: r.v, defaites: r.l, nuls: r.n, serie: r.serie, position: 1, depart: !!d.depart, en_cours: d.match && d.match.st.v === 2 && !d.match.st.over ? d.match.id : null, a_recuperer: [] };
+        return { saison: new Date().toISOString().slice(0, 7), fin: fin.toISOString(), points: r.points, victoires: r.v, defaites: r.l, nuls: r.n, serie: r.serie, position: 1, depart: !!d.depart, en_cours: d.match && d.match.st.v === 3 && !d.match.st.over ? d.match.id : null, a_recuperer: [] };
       },
       classement_pvp: function () { const d = load(), r = d && d.pvp; return (r && d.pseudo ? [{ pseudo: d.pseudo, avatar: d.avatar || null, titre: d.titre || 'recrue', points: r.points, victoires: r.v, defaites: r.l }] : []).concat([{ pseudo: 'Nyx', avatar: null, titre: 'legendes', points: 120, victoires: 6, defaites: 3 }]).sort(function (a, b) { return b.points - a.points; }); },
       recuperer_saison: function () { throw new Error('Rien à récupérer pour cette saison.'); },
@@ -240,16 +240,17 @@
         const pack = function (m) { return { id: m.id, seq: m.seq, view: P.view(m.st, 0), adv: m.adv, bot: true, training: !!m.training }; };
         if (a.action === 'queue') return { wait: true };
         if (a.action === 'unqueue') return { ok: true };
-        if (a.action === 'state') return { match: d.match && d.match.st.v === 2 && (!a.id || d.match.id === a.id) ? pack(d.match) : null };
+        if (a.action === 'state') return { match: d.match && d.match.st.v === 3 && (!a.id || d.match.id === a.id) ? pack(d.match) : null };
         if (a.action === 'start') {
-          if (d.match && !d.match.st.over && d.match.st.v === 2) return { match: pack(d.match), resumed: true };
+          if (d.match && !d.match.st.over && d.match.st.v === 3) return { match: pack(d.match), resumed: true };
           const deck = (d.decks || []).find(function (x) { return x.id === a.deck; }); if (!deck) throw new Error('Deck introuvable.');
           const e = P.deckError(deck.cartes, d.col); if (e) throw new Error(e);
           const diff = a.training ? a.diff || 'normal' : 'normal';
-          let bot, nom;
-          if (diff === 'facile') { const fs = Object.keys(DEPART), f = fs[Math.floor(Math.random() * fs.length)]; bot = DEPART[f].slice(); nom = 'Recrue ' + FAMN[f]; }
-          else { const b = P.botDeck(null, diff === 'difficile' ? 'CPELSG' : 'CPE'); bot = b.deck; nom = b.nom + (diff === 'difficile' ? ' (élite)' : ''); }
-          const m = { id: 'demo-' + Date.now(), seq: 1, training: !!a.training, adv: nom, st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', nom] }) };
+          let bot, nom, bpool = null;
+          if (diff === 'facile') { const fs = Object.keys(DEPART), f = fs[Math.floor(Math.random() * fs.length)]; bot = DEPART[f].slice(0, 5); bpool = DEPART[f].slice(5); nom = 'Recrue ' + FAMN[f]; }
+          else { const b = P.botDeck(null, diff === 'difficile' ? 'CPELSG' : 'CPE'); bot = b.deck; bpool = b.pool; nom = b.nom + (diff === 'difficile' ? ' (élite)' : ''); }
+          const mine = Object.keys(d.col).map(Number).filter(function (id) { return d.col[id] > 0 && P.DEFS[id] && P.DEFS[id].k === 'M'; });
+          const m = { id: 'demo-' + Date.now(), seq: 1, training: !!a.training, adv: nom, st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', nom], pools: [mine, bpool] }) };
           const steps = m.st.cur === 1 ? P.aiTurn(m.st, 1, 0) : [];
           d.match = m; save(d); return { match: pack(m), steps: steps };
         }
@@ -946,7 +947,7 @@
     const d = PV.DEFS[cid]; if (!d) return '';
     if (d.k !== 'J') return esc(PV.cardText(cid));
     const kw = d.kw.length ? '<i>' + d.kw.map(function (k) { return PV.KWN[k]; }).join(' · ') + '</i>' : '';
-    return (kw ? kw + '<br>' : '') + '<i>' + esc(d.cap.n) + ' ⟳' + d.cap.cd + '</i>' + esc(PV.capText(d.cap)) + (d.pas.length ? '<br>' + esc(PV.cardText(cid)) : '');
+    return (kw ? kw + '<br>' : '') + d.ab.map(function (ab) { return '<i>' + esc(ab.n) + ' ⟳' + ab.cd + '</i>' + esc(PV.capText(ab)); }).join('<br>') + (d.pas.length ? '<br><i>Passif</i>' + esc(PV.cardText(cid)) : '');
   }
   // Carte de jeu = la carte de collection, avec ses textes remplacés par les infos de match
   // o : { a, h, mh, cd, cls, attrs, style }
@@ -956,8 +957,8 @@
     let stats, cost, lbl;
     if (d.k === 'J') {
       const a = o.a != null ? o.a : d.atq, h = o.h != null ? o.h : d.pv, mh = o.mh != null ? o.mh : d.pv;
-      stats = '<span class="gm-stats"><span class="gm-atk' + (a > d.atq ? ' up' : a < d.atq ? ' dn' : '') + '"><b>' + a + '</b><small>ATQ</small></span><span class="gm-hp' + (h < mh ? ' dn' : mh > d.pv ? ' up' : '') + '"><b>' + h + '</b><small>PV</small></span></span>';
-      cost = o.cd != null ? (o.cd ? o.cd : '✓') : d.cap.cd; lbl = o.cd != null ? (o.cd ? 'RECHARGE' : 'PRÊTE') : 'RECHARGE';
+      stats = '<span class="gm-stats"><span class="gm-hp' + (h < mh ? ' dn' : mh > d.pv ? ' up' : '') + '"><b>' + h + '</b><small>PV</small></span></span>';
+      cost = d.ab.length; lbl = 'CAPACITÉ' + (d.ab.length > 1 ? 'S' : '');
     } else { stats = '<span class="gm-stats"><span class="gm-sp"><b>' + PV.MTYPE[d.m] + '</b></span></span>'; cost = d.prix; lbl = 'HYPE'; }
     const G = { cost: cost, lbl: lbl, stats: stats, fx: textHTML(cid), type: typeLine(cid) };
     return '<div class="gc ' + (d.k === 'J' ? 'gj' : 'gm gm-' + d.m) + (o.cls ? ' ' + o.cls : '') + '" data-cid="' + cid + '"' + (o.attrs || '') + (o.style ? ' style="' + o.style + '"' : '') + '>' +
@@ -966,7 +967,7 @@
   // Grande carte + explication des mots-clés et des termes
   const TERMS = { 'Timeout': 'le joueur passe sa prochaine action.', 'silence': 'il perd ses mots-clés et ses passifs.', 'armure': 'absorbe les dégâts avant les PV.', 'Hype': 'la monnaie du match : elle sert à acheter au Mercato.', 'Solo': 'les joueurs de jeux en 1 contre 1 brillent seuls.' };
   const bigCard = function (cid) {
-    const d = PV.DEFS[cid], txt = PV.cardText(cid) + (d.k === 'J' ? ' ' + PV.capText(d.cap) : '');
+    const d = PV.DEFS[cid], txt = PV.cardText(cid) + (d.k === 'J' ? ' ' + d.ab.map(PV.capText).join(' ') : '');
     let tips = (d.k === 'J' ? d.kw.map(function (k) { return '<p><b>' + PV.KWN[k] + '</b>' + esc(PV.KWTIP[k]) + '</p>'; }).join('') : '<p><b>' + PV.MTYPE[d.m] + '</b>' + esc({ act: 'effet immédiat, la carte est ensuite défaussée.', map: 'remplace le terrain : son effet vaut pour les deux équipes.', club: 'ton club : un passif d\'équipe permanent (un seul à la fois).', obj: 'à attacher à un de tes joueurs (un objet par joueur).' }[d.m]) + '</p>');
     Object.keys(TERMS).forEach(function (k) { if (txt.indexOf(k) >= 0) tips += '<p><b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>' + TERMS[k] + '</p>'; });
     return '<div class="gbig-w">' + gcHTML(cid, { cls: 'gbig' }) + (tips ? '<div class="gtips">' + tips + '</div>' : '') + '</div>';
@@ -1006,7 +1007,7 @@
   const DEPART_TXT = { FPS: '4 joueurs Counter-Strike + 1 Valorant. Des tirs précis et des maps qui les renforcent.', MOBA: '5 joueurs League of Legends : grosse synergie d\'équipe et du soin.',
     SPORT: '5 joueurs Rocket League : rapides, solides en défense, des démolitions.', COMBAT: 'Street Fighter, Smash, Tekken : duels, armure et combos.', RTS: 'StarCraft et Warcraft III : des attaques en essaim et du bunker.' };
   function departHTML() {
-    return '<div class="ar-depart"><h4>🎁 Ton deck de départ</h4><p>Choisis une famille : tu reçois ses 15 cartes (5 joueurs + 10 cartes Mercato) et un deck prêt à jouer. Une seule fois.</p><div class="ar-depart-opts">' +
+    return '<div class="ar-depart"><h4>🎁 Ton deck de départ</h4><p>Choisis une famille : tu reçois 15 cartes (5 joueurs + 10 cartes pour ta boutique) et un line-up prêt à jouer. Une seule fois.</p><div class="ar-depart-opts">' +
       ['FPS', 'MOBA', 'SPORT', 'COMBAT', 'RTS'].map(function (f) {
         return '<button type="button" data-depart="' + f + '"><span class="ar-fan">' + DEPART[f].slice(0, 3).map(function (x) { return miniCard(x); }).join('') +
           '</span><b>' + esc(FAMN[f]) + '</b><small>' + DEPART_TXT[f] + '</small></button>';
@@ -1038,10 +1039,10 @@
         const syn = PV.synergies(d.cartes), main = syn.length ? syn.slice(0, 2).map(function (x) { return x.l; }).join(' · ') : FAMN[PV.deckFamily(d.cartes)];
         const err = d.valide ? null : PV.deckError(d.cartes, S && S.collection);
         return '<div class="ar-deck' + (d.id === ARN.sel ? ' sel' : '') + '"><div class="ar-fan">' + top.map(function (x) { return miniCard(x); }).join('') + '</div>' +
-          '<div class="ar-deck-in"><b>' + esc(d.nom) + '</b><small>' + esc(main) + '</small>' + (d.valide ? '' : '<small class="bad">' + esc(d.cartes.length !== 15 ? 'Ancien format : à refaire (5 joueurs + 10 cartes)' : err || 'Il te manque des cartes de ce deck') + '</small>') + '</div>' +
+          '<div class="ar-deck-in"><b>' + esc(d.nom) + '</b><small>' + esc(main) + '</small>' + (d.valide ? '' : '<small class="bad">' + esc(d.cartes.length !== 5 ? 'Ancien format : à refaire (5 joueurs)' : err || 'Il te manque des cartes de ce deck') + '</small>') + '</div>' +
           (d.valide && d.id !== ARN.sel ? '<button class="btn btn-ghost btn-sm" type="button" data-deck-sel="' + d.id + '">Choisir</button>' : '') +
           '<button class="btn btn-dark btn-sm" type="button" data-deck-edit="' + d.id + '">Modifier</button></div>';
-      }).join('') : '<p class="am-empty">Aucun deck pour l\'instant. Crée ton premier deck : 5 joueurs + 10 cartes pour le Mercato.</p>');
+      }).join('') : '<p class="am-empty">Aucun deck pour l\'instant. Crée ton premier line-up de 5 joueurs.</p>');
     // classement
     const b = ARN.board;
     $('#arBoard').innerHTML = !b ? '<p class="am-empty">Chargement…</p>' : b.length ? b.map(function (r, i) {
@@ -1081,67 +1082,57 @@
     const d = id === 'new' ? null : (ARN.decks || []).find(function (x) { return x.id === +id; });
     Object.assign(DK, { id: d ? d.id : null, nom: d ? d.nom : 'Deck ' + ((ARN.decks || []).length + 1), cards: [], q: '', fam: '', cost: '', pw: null, theme: null });
     if (d) d.cartes.forEach(function (x) { if (PV.DEFS[x] && owns(x) && dkCount(x) < dkMax(x) && dkRoom(x)) DK.cards.push(x); });
-    $('#dkName').value = DK.nom; $('#dkQ').value = ''; $('#dkFam').value = ''; $('#dkCost').value = '';
+    $('#dkName').value = DK.nom; $('#dkQ').value = ''; $('#dkFam').value = '';
     $('#dkDel').hidden = !DK.id; $('#dkErr').textContent = '';
     $('#dkPrev').hidden = true;
     openModal('#dkModal'); renderDeck();
   }
-  const dkMax = function (cid) { return Math.min(isJ(cid) ? 1 : 'LSG'.indexOf(PV.DEFS[cid].r) >= 0 ? 1 : 2, (S.collection || {})[cid] || 0); };
+  const dkMax = function (cid) { return isJ(cid) && ((S.collection || {})[cid] || 0) > 0 ? 1 : 0; };
   const dkCount = function (cid) { return DK.cards.filter(function (x) { return x === cid; }).length; };
-  const dkJ = function () { return DK.cards.filter(isJ).length; }, dkM = function () { return DK.cards.length - dkJ(); };
-  const dkRoom = function (cid) { return isJ(cid) ? dkJ() < PV.LINEUP && !DK.cards.some(function (x) { return x !== cid && PV.DEFS[x].nom === PV.DEFS[cid].nom; }) : dkM() < PV.RESERVE; };
+  const dkJ = function () { return DK.cards.filter(isJ).length; };
+  const dkRoom = function (cid) { return isJ(cid) && dkJ() < PV.LINEUP && !DK.cards.some(function (x) { return x !== cid && PV.DEFS[x].nom === PV.DEFS[cid].nom; }); };
+  const shopPool = function () { return CATALOG.filter(function (c) { return owns(c.id) && PV.DEFS[c.id] && PV.DEFS[c.id].k === 'M'; }); };
   function renderDeck() {
-    const n = DK.cards.length, nj = dkJ(), nm = n - nj;
-    $('#dkCount').textContent = nj + '/5 joueurs · ' + nm + '/10 Mercato'; $('#dkCount').classList.toggle('ok', n === 15);
-    const ty = {}; DK.cards.forEach(function (x) { const d = PV.DEFS[x]; if (d.k !== 'J') ty[d.m] = (ty[d.m] || 0) + 1; });
+    const n = DK.cards.length;
+    $('#dkCount').textContent = n + '/5 joueurs'; $('#dkCount').classList.toggle('ok', n === 5);
     $('#dkCurve').innerHTML = '';
-    $('#dkSyn').innerHTML = Object.keys(ty).map(function (m) { return '<span>' + PV.MTYPE[m] + 's <b>' + ty[m] + '</b></span>'; }).join('');
+    const pool = shopPool(), ty = {}; pool.forEach(function (c) { const m = PV.DEFS[c.id].m; ty[m] = (ty[m] || 0) + 1; });
+    $('#dkSyn').innerHTML = '<span title="Les cartes non-joueur de ta collection : la boutique en tire 3 au hasard tous les ' + PV.SHOP_EVERY + ' tours">Boutique <b>' + pool.length + '</b></span>' + Object.keys(ty).map(function (m) { return '<span>' + PV.MTYPE[m] + 's <b>' + ty[m] + '</b></span>'; }).join('');
     const syn = PV.synergies(DK.cards);
-    $('#dkPw').innerHTML = syn.length ? syn.map(function (x) { return '<div class="dk-pwb on"><b>' + esc(x.l) + '</b><small>' + (x.a ? '+' + x.a + ' ATQ ' : '') + (x.h ? '+' + x.h + ' PV' : '') + ' pour ces joueurs</small></div>'; }).join('') : '<p class="dk-note">Aucune pour l\'instant.</p>';
+    $('#dkPw').innerHTML = syn.length ? syn.map(function (x) { return '<div class="dk-pwb on"><b>' + esc(x.l) + '</b><small>' + (x.a ? '+' + x.a + ' dégâts ' : '') + (x.h ? '+' + x.h + ' PV' : '') + ' pour ces joueurs</small></div>'; }).join('') : '<p class="dk-note">Aucune pour l\'instant.</p>';
     $('#dkPwNote').textContent = '2+ joueurs du même jeu, 3+ de la même famille ou 2+ du même club se renforcent.';
     const q = DK.q.trim().toLowerCase();
-    const pool = CATALOG.filter(function (c) { const d = PV.DEFS[c.id]; return d && owns(c.id) && (!DK.fam || d.fam === DK.fam) && (!DK.cost || (DK.cost === 'J' ? d.k === 'J' : d.m === DK.cost)) && (!q || (c.name + ' ' + c.game).toLowerCase().indexOf(q) >= 0); })
-      .sort(function (a, b) { const A = PV.DEFS[a.id], B = PV.DEFS[b.id]; return (B.k === 'J') - (A.k === 'J') || RORDER[b.rarity] - RORDER[a.rarity] || (A.prix || 0) - (B.prix || 0) || a.id - b.id; });
-    $('#dkGrid').innerHTML = pool.length ? pool.map(function (c) {
-      const k = dkCount(c.id), mx2 = dkMax(c.id);
-      return '<div class="dk-pc' + (k ? ' in' : '') + (k >= mx2 || !dkRoom(c.id) ? ' full' : '') + '" role="button" tabindex="0" data-dk-add="' + c.id + '" data-cid="' + c.id + '">' + gcHTML(c.id) +
-        (k ? '<button class="dk-minus" type="button" data-dk-rm="' + c.id + '" aria-label="Retirer une copie">−</button>' : '') +
-        '<span class="n' + (k ? ' in' : '') + '">' + (k ? (isJ(c.id) ? 'Dans le line-up' : k + '/' + mx2 + ' dans le deck') : 'Ajouter') + '</span></div>';
-    }).join('') : '<p class="am-empty">Aucune carte ne correspond.</p>';
-    const grp = {}; DK.cards.forEach(function (x) { grp[x] = (grp[x] || 0) + 1; });
-    const ids = Object.keys(grp).map(Number).sort(function (a, b) { const A = PV.DEFS[a], B = PV.DEFS[b]; return (B.k === 'J') - (A.k === 'J') || (A.prix || 0) - (B.prix || 0) || a - b; });
-    const line = function (x) {
-      const c = BY_ID[x], d = PV.DEFS[x], more = grp[x] < dkMax(x) && dkRoom(x);
-      return '<div class="dk-li r-' + c.rarity + '" data-cid="' + x + '"><i>' + (d.k === 'J' ? '⟳' + d.cap.cd : d.prix) + '</i><span>' + esc(cardName(x)) + '</span><small>' + (d.k === 'J' ? d.atq + '/' + d.pv : PV.MTYPE[d.m]) + '</small><em>×' + grp[x] + '</em>' +
-        '<button type="button" class="dk-rm" data-dk-rm="' + x + '" aria-label="Retirer une copie" title="Retirer">−</button><button type="button" class="dk-add" data-dk-add="' + x + '" aria-label="Ajouter une copie" title="Ajouter"' + (more ? '' : ' disabled') + '>+</button></div>';
-    };
-    const jl = ids.filter(isJ), ml = ids.filter(function (x) { return !isJ(x); });
-    $('#dkList').innerHTML = ids.length ? '<h5 class="dk-sub">Line-up ' + nj + '/5</h5>' + jl.map(line).join('') + '<h5 class="dk-sub">Réserve du Mercato ' + nm + '/10</h5>' + ml.map(line).join('') : '<p class="am-empty">Ton deck est vide. Clique sur une carte à gauche pour l\'ajouter.</p>';
-    $('#dkCount2').textContent = n + '/15'; $('#dkClear').hidden = !n;
-    $('#dkSave').disabled = n !== 15;
+    const list = CATALOG.filter(function (c) { const d = PV.DEFS[c.id]; return d && d.k === 'J' && owns(c.id) && (!DK.fam || d.fam === DK.fam) && (!q || (c.name + ' ' + c.game).toLowerCase().indexOf(q) >= 0); })
+      .sort(function (a, b) { return RORDER[b.rarity] - RORDER[a.rarity] || a.id - b.id; });
+    $('#dkGrid').innerHTML = list.length ? list.map(function (c) {
+      const k = dkCount(c.id);
+      return '<div class="dk-pc' + (k ? ' in' : '') + (k || !dkRoom(c.id) ? ' full' : '') + '" role="button" tabindex="0" data-dk-add="' + c.id + '" data-cid="' + c.id + '">' + gcHTML(c.id) +
+        (k ? '<button class="dk-minus" type="button" data-dk-rm="' + c.id + '" aria-label="Retirer">−</button>' : '') +
+        '<span class="n' + (k ? ' in' : '') + '">' + (k ? 'Dans le line-up' : 'Ajouter') + '</span></div>';
+    }).join('') : '<p class="am-empty">Aucun joueur ne correspond.</p>';
+    $('#dkList').innerHTML = (n ? DK.cards.map(function (x) {
+      const c = BY_ID[x], d = PV.DEFS[x];
+      return '<div class="dk-li r-' + c.rarity + '" data-cid="' + x + '"><i>' + d.ab.length + '</i><span>' + esc(cardName(x)) + '</span><small>' + d.pv + ' PV</small><em>' + esc(GLAB[d.g] || '') + '</em>' +
+        '<button type="button" class="dk-rm" data-dk-rm="' + x + '" aria-label="Retirer" title="Retirer">−</button></div>';
+    }).join('') : '<p class="am-empty">Ton line-up est vide. Clique sur un joueur à gauche pour l\'ajouter.</p>') +
+      '<p class="dk-note" style="margin-top:10px">Tes <b>' + pool.length + '</b> cartes non-joueur (actions, terrains, clubs, objets) forment ta <b>boutique</b> : 3 au hasard tous les ' + PV.SHOP_EVERY + ' tours, de plus en plus rares au fil du match.</p>';
+    $('#dkCount2').textContent = n + '/5'; $('#dkClear').hidden = !n;
+    $('#dkSave').disabled = n !== 5;
   }
-  // Deck automatique : un thème (jeu, famille ou club), puis les meilleures cartes de ce thème avec un peu de hasard
+  // Deck automatique : un thème (jeu, famille ou club), puis les meilleurs joueurs de ce thème avec un peu de hasard
   const GAMEN = GLAB;
   function deckThemes() {
-    const own = CATALOG.filter(function (c) { return owns(c.id) && PV.DEFS[c.id]; }).map(function (c) { return PV.DEFS[c.id]; }), T = [];
-    const by = function (f) { const n = {}; own.forEach(function (d) { if (d.k === 'J') f(d).forEach(function (k) { n[k] = (n[k] || 0) + 1; }); }); return n; };
+    const own = CATALOG.filter(function (c) { return owns(c.id) && isJ(c.id); }).map(function (c) { return PV.DEFS[c.id]; }), T = [];
+    const by = function (f) { const n = {}; own.forEach(function (d) { f(d).forEach(function (k) { n[k] = (n[k] || 0) + 1; }); }); return n; };
     const g = by(function (d) { return [d.g]; }), fm = by(function (d) { return [d.fam]; }), cl = by(function (d) { return d.tags.filter(function (t) { return t.indexOf('club:') === 0; }); });
     Object.keys(g).forEach(function (k) { if (g[k] >= 3) T.push({ k: 'g', v: k, fam: own.find(function (d) { return d.g === k; }).fam, nom: GAMEN[k] || k, w: 3 }); });
     Object.keys(fm).forEach(function (k) { if (fm[k] >= 5) T.push({ k: 'f', v: k, nom: FAMN[k], w: 2 }); });
-    Object.keys(cl).forEach(function (k) {
-      if (cl[k] < 2) return;
-      const f = by(function (d) { return d.tags.indexOf(k) >= 0 ? [d.fam] : []; }), fam = Object.keys(f).sort(function (a, b) { return f[b] - f[a]; })[0] || 'MULTI';
-      T.push({ k: 'c', v: k, fam: fam, nom: (window.CLUTCH_CLUBS || {})[k.slice(5)] || k.slice(5), w: 1.5 });
-    });
+    Object.keys(cl).forEach(function (k) { if (cl[k] >= 2) T.push({ k: 'c', v: k, nom: (window.CLUTCH_CLUBS || {})[k.slice(5)] || k.slice(5), w: 1.5 }); });
     return T;
   }
   function fitTheme(d, th) {
     if (!th) return 0;
-    const fx = JSON.stringify(d.k === 'J' ? [d.cap, d.pas] : d.fx);
-    const fam = th.k === 'f' ? th.v : th.fam;
-    let s = th.k === 'g' && d.g === th.v ? 10 : th.k === 'c' && d.tags.indexOf(th.v) >= 0 ? 12 : d.fam === fam ? (th.k === 'f' ? 9 : 4) : d.fam === 'MULTI' ? 3 : -7;
-    if (fx.indexOf('"' + th.v + '"') >= 0 || fx.indexOf('&' + th.v + '"') >= 0) s += 5;          // effets qui renforcent le thème
-    return s;
+    return th.k === 'g' ? (d.g === th.v ? 10 : -6) : th.k === 'c' ? (d.tags.indexOf(th.v) >= 0 ? 12 : -6) : d.fam === th.v ? 9 : -6;
   }
   function autoFill(fresh) {
     let th = null;
@@ -1153,18 +1144,14 @@
       if (/^Deck \d+$/.test(DK.nom) || DK.theme) { DK.nom = th.nom.slice(0, 24); $('#dkName').value = DK.nom; }
       DK.theme = th;
     } else if (DK.cards.length) {
-      const g = {}; DK.cards.forEach(function (x) { const d = PV.DEFS[x]; if (d.k === 'J') g[d.g] = (g[d.g] || 0) + 1; });
+      const g = {}; DK.cards.forEach(function (x) { const d = PV.DEFS[x]; g[d.g] = (g[d.g] || 0) + 1; });
       const top = Object.keys(g).sort(function (a, b) { return g[b] - g[a]; })[0];
-      th = top ? { k: 'g', v: top, fam: PV.DEFS[DK.cards.find(function (x) { return PV.DEFS[x].g === top; })].fam } : null;
+      th = top ? { k: 'g', v: top } : null;
     } else th = DK.theme || null;
     const RB = { C: 0, P: .5, E: 1, L: 1.6, S: 1.8, G: 2.2 }, noise = {};
-    const score = function (c) {
-      const d = PV.DEFS[c.id];
-      if (noise[c.id] == null) noise[c.id] = Math.random() * 3;
-      return fitTheme(d, th) + RB[d.r] * 2 + (d.k === 'J' ? (d.atq * 4 + d.pv) / 250 : 4 - Math.abs(d.prix - 3) * .6) + noise[c.id];
-    };
-    const pool = CATALOG.filter(function (c) { return owns(c.id) && PV.DEFS[c.id]; }).sort(function (a, b) { return score(b) - score(a); });
-    pool.forEach(function (c) { while (dkCount(c.id) < dkMax(c.id) && dkRoom(c.id)) DK.cards.push(c.id); });
+    const score = function (c) { const d = PV.DEFS[c.id]; if (noise[c.id] == null) noise[c.id] = Math.random() * 3; return fitTheme(d, th) + RB[d.r] * 2 + d.pv / 250 + noise[c.id]; };
+    CATALOG.filter(function (c) { return owns(c.id) && isJ(c.id); }).sort(function (a, b) { return score(b) - score(a); })
+      .forEach(function (c) { if (!dkCount(c.id) && dkRoom(c.id)) DK.cards.push(c.id); });
     renderDeck();
     if (fresh) toast('Deck aléatoire : thème ' + th.nom + '.');
   }
@@ -1172,7 +1159,7 @@
     const t = e.target.closest('[data-dk-rm], [data-dk-add], [data-dk-pw], [data-dk-close], #dkClear, .modal-bg'); if (!t || t.disabled) return;
     if (t.dataset.dkClose !== undefined) { closeModal($('#dkModal')); return; }
     const keep = function () { const g = $('#dkGrid'), st = g.scrollTop; renderDeck(); g.scrollTop = st; };
-    if (t.dataset.dkAdd) { const id = +t.dataset.dkAdd; if (!dkRoom(id)) { toast(isJ(id) ? (dkJ() >= PV.LINEUP ? 'Ton line-up a déjà 5 joueurs.' : 'Ce joueur est déjà dans ton line-up.') : 'Ta réserve a déjà 10 cartes.', true); return; } if (dkCount(id) < dkMax(id)) DK.cards.push(id); keep(); return; }
+    if (t.dataset.dkAdd) { const id = +t.dataset.dkAdd; if (!dkRoom(id)) { toast(dkJ() >= PV.LINEUP ? 'Ton line-up a déjà 5 joueurs.' : 'Ce joueur est déjà dans ton line-up.', true); return; } if (dkCount(id) < dkMax(id)) DK.cards.push(id); keep(); return; }
     if (t.dataset.dkRm) { const i = DK.cards.lastIndexOf(+t.dataset.dkRm); if (i >= 0) DK.cards.splice(i, 1); keep(); return; }
     if (t.id === 'dkClear') { DK.cards = []; renderDeck(); return; }
   });
@@ -1186,7 +1173,6 @@
   $('#dkModal').addEventListener('mouseleave', function () { $('#dkPrev').hidden = true; });
   $('#dkQ').addEventListener('input', function () { DK.q = this.value; renderDeck(); });
   $('#dkFam').addEventListener('change', function () { DK.fam = this.value; renderDeck(); });
-  $('#dkCost').addEventListener('change', function () { DK.cost = this.value; renderDeck(); });
   $('#dkName').addEventListener('input', function () { DK.nom = this.value; });
   $('.dk-foot').insertAdjacentHTML('afterbegin', '');
   $('#dkErr').insertAdjacentHTML('beforebegin', '<button class="btn btn-dark btn-sm" type="button" id="dkRand">🎲 Deck aléatoire</button><button class="btn btn-dark btn-sm" type="button" id="dkAuto">Compléter</button>');
@@ -1195,7 +1181,7 @@
   $('#dkSave').addEventListener('click', async function () {
     const err = PV.deckError(DK.cards, S.collection); if (err) { $('#dkErr').textContent = err; return; }
     const btn = this; busy(btn, true, 'Enregistrement…');
-    try { const id = await rpc('sauver_deck', { p_id: DK.id, p_nom: DK.nom.trim() || 'Mon deck', p_cartes: DK.cards.filter(isJ).concat(DK.cards.filter(function (x) { return !isJ(x); })), p_pouvoir: PV.deckFamily(DK.cards) }); ARN.sel = id; try { localStorage.setItem('clutch-pvp-deck', id); } catch (x) {} closeModal($('#dkModal')); toast('Deck enregistré.'); loadArene(); }
+    try { const id = await rpc('sauver_deck', { p_id: DK.id, p_nom: DK.nom.trim() || 'Mon deck', p_cartes: DK.cards.slice(), p_pouvoir: PV.deckFamily(DK.cards) }); ARN.sel = id; try { localStorage.setItem('clutch-pvp-deck', id); } catch (x) {} closeModal($('#dkModal')); toast('Deck enregistré.'); loadArene(); }
     catch (x) { $('#dkErr').textContent = x.message; }
     busy(btn, false);
   });
@@ -1313,7 +1299,7 @@
     $('#pmEndScreen').hidden = true; $('#pmPrev').hidden = true;
     renderMatch();
     await banner(resumed ? 'Reprise du match' : foeName() + ' t\'affronte' + (MT.live ? (MT.classe ? ' (classé)' : ' (amical)') : ''), 1300);
-    if (!resumed && MT.v.turn === 1) await banner(MT.v.mine ? 'Tu commences : échauffement, 2 joueurs agissent' : foeName() + ' commence (tu as +2 Hype)', 1500);
+    if (!resumed && MT.v.turn === 1) await banner(MT.v.mine ? 'Tu commences' : foeName() + ' commence : tes recharges sont avancées d\'un tour', 1500);
     if (steps.length) await playSteps(steps);
     MT.busy = false; renderMatch();
     if (MT.v.mine) turnBanner(true);
@@ -1355,27 +1341,34 @@
     const av = i === 0 ? avatarHTML(S && S.avatar && owns(S.avatar) ? S.avatar : null, name) : avatarHTML(null, name);
     const alive = pl.line.filter(function (m) { return !m.dead; }).length;
     const club = pl.club ? '<span class="tm-club" data-cid="' + pl.club + '" tabindex="0">🛡 ' + esc(cardName(pl.club)) + '</span>' : '';
-    const syn = pl.syn.map(function (x) { return '<span class="tm-syn" title="' + esc((x.a ? '+' + x.a + ' ATQ ' : '') + (x.h ? '+' + x.h + ' PV' : '')) + '">' + esc(x.l) + '</span>'; }).join('');
-    return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hn"><b>' + esc(name) + '</b><small>' + alive + '/5 joueurs en jeu · réserve ' + pl.res + '</small></span>' +
-      '<span class="tm-hype" title="Hype : sert à acheter au Mercato"><b>' + pl.hype + '</b><small>HYPE' + (pl.inc ? ' +' + pl.inc + '/tour' : '') + '</small></span>' +
+    const syn = pl.syn.map(function (x) { return '<span class="tm-syn" title="' + esc((x.a ? '+' + x.a + ' dégâts ' : '') + (x.h ? '+' + x.h + ' PV' : '')) + '">' + esc(x.l) + '</span>'; }).join('');
+    return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hn"><b>' + esc(name) + '</b><small>' + alive + '/5 joueurs en jeu · boutique ' + (pl.shopIn ? 'dans ' + pl.shopIn + ' tour' : 'ouverte') + '</small></span>' +
+      '<span class="tm-hype" title="Hype : sert à acheter à la boutique"><b>' + pl.hype + '</b><small>HYPE' + (pl.inc ? ' +' + pl.inc + '/tour' : '') + '</small></span>' +
       '<span class="tm-tags">' + club + syn + '</span>';
+  }
+  const ABI = { dmg: '⚔', heal: '✚', arm: '⛨', buff: '▲', ctrl: '❄', hype: '★' };
+  const FAMC = { FPS: '#ff6a3d', MOBA: '#4f9dff', RTS: '#62d26f', COMBAT: '#c27bff', SPORT: '#3fd6c8', MULTI: '#d9c27a' };
+  const PASN = { aura: 'Aura', solo: 'Solo', cond: 'Duo', hurt: 'Rage', start: 'Chaque tour', death: 'Éliminé' };
+  function pasShort(x) {
+    const st2 = function (a, h) { return [a ? '+' + a + ' dég.' : '', h ? '+' + h + ' PV' : ''].filter(Boolean).join(' '); };
+    if (x.w === 'aura') return PASN.aura + ' · ' + st2(x.a, x.h);
+    if (x.w === 'solo' || x.w === 'cond' || x.w === 'hurt') return PASN[x.w] + ' · ' + st2(x.a, x.h);
+    const b = PV.abBrief({ fx: x.fx }); return PASN[x.w] + ' · ' + (ABI[b.i] || '') + ' ' + b.v;
   }
   // Tout ce qui agit sur un joueur, avec ce que ça fait (dans l'aperçu au survol)
   function minEffects(m) {
     const out = [], d = PV.DEFS[m.c];
     if (m.dead) return [{ cl: 'k-dead', t: 'Éliminé', d: 'peut revenir avec un Remplaçant', neg: 1 }];
-    if (m.out) out.push({ cl: 'k-frz', t: 'Timeout', d: 'ne peut pas agir ce tour-ci', neg: 1 });
-    else if (m.frz) out.push({ cl: 'k-frz', t: 'Timeout', d: 'passera sa prochaine action', neg: 1 });
+    if (m.out) out.push({ cl: 'k-frz', t: 'Timeout', d: 'capacités bloquées ce tour-ci', neg: 1 });
+    else if (m.frz) out.push({ cl: 'k-frz', t: 'Timeout', d: 'capacités bloquées à son prochain tour', neg: 1 });
     if (m.sil) out.push({ cl: 'k-sil', t: 'Silence', d: 'a perdu ses mots-clés et ses passifs', neg: 1 });
     m.kw.forEach(function (k) { out.push({ cl: 'k-' + k, t: PV.KWN[k], d: PV.KWTIP[k].replace(/\.$/, ''), pos: 1 }); });
     if (m.arm) out.push({ cl: 'k-arm', t: 'Armure', d: m.arm + ' : absorbe les dégâts avant les PV', pos: 1 });
     if (m.obj) out.push({ cl: 'k-obj', t: 'Objet', d: cardName(m.obj) + ' : ' + PV.cardText(m.obj).replace(/^Objet à équiper : /, '').replace(/\.$/, ''), pos: 1 });
-    const da = m.a - m.ba, dh = m.mh - m.bh;
-    if (da > 0 || dh > 0) out.push({ cl: 'k-buff', t: 'Bonus', d: (da > 0 ? '+' + da + ' ATQ' : '') + (da > 0 && dh > 0 ? ', ' : '') + (dh > 0 ? '+' + dh + ' PV max' : '') + (m.sa || m.sh ? ' (dont synergies +' + m.sa + '/+' + m.sh + ')' : ''), pos: 1 });
-    if (da < 0 || dh < 0) out.push({ cl: 'k-debuff', t: 'Malus', d: (da < 0 ? da + ' ATQ' : '') + (da < 0 && dh < 0 ? ', ' : '') + (dh < 0 ? dh + ' PV max' : ''), neg: 1 });
-    if (m.h < m.mh) out.push({ cl: 'k-hurt', t: 'Blessé', d: m.h + '/' + m.mh + ' PV', neg: 1 });
-    out.push({ cl: 'k-cap', t: d.cap.n, d: (m.cd ? 'prête dans ' + m.cd + ' tour' + (m.cd > 1 ? 's' : '') : 'prête') + ' : ' + PV.capText(d.cap).replace(/\.$/, '') });
-    if (!m.sil) d.pas.forEach(function (x) { out.push({ cl: 'k-aura', t: { aura: 'Aura', solo: 'Solo', cond: 'Condition', hurt: 'Rage', start: 'Début de tour', death: 'Éliminé' }[x.w] || 'Passif', d: PV.pasText(x).replace(/^Solo : /, '').replace(/\.$/, '') }); });
+    if (m.a > 0) out.push({ cl: 'k-buff', t: 'Bonus', d: '+' + m.a + ' dégâts sur ses capacités', pos: 1 });
+    if (m.mh > m.bh) out.push({ cl: 'k-buff', t: 'Bonus', d: '+' + (m.mh - m.bh) + ' PV max', pos: 1 });
+    d.ab.forEach(function (ab, k) { const cd = m.ab[k].cd; out.push({ cl: 'k-cap', t: ab.n, d: (cd ? 'prête dans ' + cd + ' tour' + (cd > 1 ? 's' : '') : 'prête') + ' · recharge ' + ab.cd + ' : ' + PV.capText(ab).replace(/\.$/, '') }); });
+    if (!m.sil) d.pas.forEach(function (x) { out.push({ cl: 'k-aura', t: PASN[x.w] || 'Passif', d: PV.pasText(x).replace(/^Solo : /, '').replace(/\.$/, '') }); });
     return out;
   }
   function findUnit(id) { if (!MT.v) return null; for (const pl of MT.v.pl) { const m = pl.line.find(function (x) { return String(x.u) === String(id); }); if (m) return m; } return null; }
@@ -1387,8 +1380,8 @@
   async function turnBanner(mine) {
     const el = $('#pmTurn'); if (!el) return;
     el.className = 'pm-turnmsg ' + (mine ? 'mine' : 'foe');
-    el.innerHTML = '<b>' + (mine ? 'Ton tour' : 'Tour de ' + esc(foeName())) + '</b><small>' + (mine ? (MT.live ? 'Tu as ' + Math.round(Math.max(0, MT.deadline - Date.now()) / 1000) + ' secondes' : 'Chaque joueur peut agir une fois') : (MT.live ? 'Il a 75 secondes pour jouer' : 'Il réfléchit…')) + '</small>';
-    el.hidden = false; await wait(mine ? 1500 : 1100); el.hidden = true;
+    el.innerHTML = '<b>' + (mine ? 'Ton tour' : 'Tour de ' + esc(foeName())) + '</b><small>' + (mine ? (MT.live ? 'Tu as ' + Math.round(Math.max(0, MT.deadline - Date.now()) / 1000) + ' secondes' : 'Lance toutes tes capacités prêtes') : (MT.live ? 'Il a 75 secondes pour jouer' : 'Il réfléchit…')) + '</small>';
+    el.hidden = false; await wait(mine ? 1400 : 1000); el.hidden = true;
   }
   function timerRing() {
     const r = $('#pvpMatch .pm-ring'); if (!r) return;
@@ -1399,24 +1392,27 @@
     if (live && MT.v.mine && left < 10000 && left > 0 && !MT.warned) { MT.warned = 1; toast('Plus que 10 secondes pour jouer !', true); }
     if (left > 15000) MT.warned = 0;
   }
-  // Un joueur sur le terrain ; les miens ont leurs deux actions sous la carte
+  // Carte de match : tout est dessus (capacités cliquables, recharge, passifs, barre de PV)
   function unitHTML(m) {
-    const d = PV.DEFS[m.c], cls = ['mn'], mine = m.o === MT.v.me, my = mine && MT.v.mine && !MT.busy;
-    m.kw.forEach(function (k) { cls.push(k); }); if (m.sil) cls.push('sil'); if (m.dead) cls.push('dead'); if (m.out || m.frz) cls.push('frz');
-    const canAtk = my && m.atk.length > 0, canCap = my && m.cap !== null;
-    if (canAtk || canCap) cls.push('can');
-    if (mine && m.acts >= m.max && MT.v.mine) cls.push('done');
+    const d = PV.DEFS[m.c], c = BY_ID[m.c] || {}, mine = m.o === MT.v.me, my = mine && MT.v.mine && !MT.busy && !MT.v.over;
+    const cls = ['pc', 'r-' + (c.rarity || 'common')]; if (m.dead) cls.push('dead'); if (m.out || m.frz) cls.push('frz'); if (m.sil) cls.push('sil');
+    m.kw.forEach(function (k) { cls.push('kw-' + k); });
     if (MT.sel && MT.sel.from === m.u) cls.push('sel');
-    const badges = (m.arm ? '<span class="mn-arm" title="Armure">' + m.arm + '</span>' : '') + (m.obj ? '<span class="mn-obj" data-cid="' + m.obj + '" title="' + esc(cardName(m.obj)) + '">◆</span>' : '') +
-      (m.kw.length ? '<span class="mn-kw">' + m.kw.map(function (k) { return '<i class="k-' + k + '" title="' + esc(PV.KWN[k] + ' : ' + PV.KWTIP[k]) + '">' + esc(PV.KWN[k]) + '</i>'; }).join('') + '</span>' : '') +
-      ((m.out || m.frz) && !m.dead ? '<span class="mn-frz">Timeout</span>' : '') + (m.dead ? '<span class="mn-ko">K.O.</span>' : '');
-    let bar = '';
-    if (mine && !m.dead) {
-      const capLbl = '<span class="cn">' + esc(d.cap.n) + '</span>' + (m.cd ? ' <small>⟳' + m.cd + '</small>' : '');
-      bar = '<span class="mn-bar"><button type="button" class="mn-b atk' + (MT.sel && MT.sel.from === m.u && MT.sel.type === 'atk' ? ' on' : '') + '" data-atk="' + m.u + '"' + (canAtk ? '' : ' disabled') + ' title="Attaquer : ' + m.a + ' dégâts">⚔ ' + m.a + '</button>' +
-        '<button type="button" class="mn-b cap' + (MT.sel && MT.sel.from === m.u && MT.sel.type === 'cap' ? ' on' : '') + (m.cd ? ' cd' : '') + '" data-cap="' + m.u + '"' + (canCap ? '' : ' disabled') + ' title="' + esc(d.cap.n + ' : ' + PV.capText(d.cap)) + '">✦ ' + capLbl + '</button></span>';
-    } else if (!m.dead) bar = '<span class="mn-bar foe"><span class="mn-b cap' + (m.cd ? ' cd' : '') + '" title="' + esc(d.cap.n + ' : ' + PV.capText(d.cap)) + '">✦ <span class="cn">' + esc(d.cap.n) + '</span>' + (m.cd ? ' <small>⟳' + m.cd + '</small>' : '') + '</span></span>';
-    return gcHTML(m.c, { a: m.a, h: m.h, mh: m.mh, cd: m.cd, cls: cls.join(' '), attrs: ' data-id="' + m.u + '"' }).replace(/<\/div>$/, badges + bar + '</div>');
+    if (my && m.ab.some(function (a) { return a.tg; })) cls.push('can');
+    const rows = m.ab.map(function (a) {
+      const ready = my && a.tg, on = MT.sel && MT.sel.type === 'cap' && MT.sel.from === m.u && MT.sel.k === a.k;
+      return '<button type="button" class="pc-row ab i-' + a.i + (ready ? ' ready' : '') + (on ? ' on' : '') + (a.cd ? ' wait' : '') + '"' + (mine ? ' data-ab="' + m.u + ':' + a.k + '"' : ' tabindex="-1"') + (ready ? '' : ' aria-disabled="true"') +
+        ' title="' + esc(a.n + ' (recharge ' + a.cdMax + ') : ' + PV.capText(d.ab[a.k])) + '"><i>' + ABI[a.i] + '</i><span>' + esc(a.n) + '</span><em' + (a.up ? ' class="up"' : '') + '>' + esc(a.v) + '</em>' +
+        '<s class="cd' + (a.cd ? '' : ' ok') + '" style="--p:' + (a.cd ? (1 - a.cd / a.cdMax).toFixed(2) : 1) + '">' + (a.cd ? a.cd : '') + '</s></button>';
+    }).join('') + (m.sil ? '' : d.pas.map(function (x) { return '<div class="pc-row pas" title="' + esc(PV.pasText(x)) + '"><i>◆</i><span>' + esc(pasShort(x)) + '</span></div>'; }).join(''));
+    const pct = m.mh ? Math.max(0, Math.min(100, m.h / m.mh * 100)) : 0;
+    const kw = m.kw.length ? '<span class="pc-kw">' + m.kw.map(function (k) { return '<i class="k-' + k + '" title="' + esc(PV.KWN[k] + ' : ' + PV.KWTIP[k]) + '">' + esc(PV.KWN[k]) + '</i>'; }).join('') + '</span>' : '';
+    return '<div class="' + cls.join(' ') + '" data-id="' + m.u + '" data-cid="' + m.c + '" style="--fc:' + (FAMC[d.fam] || '#999') + '">' +
+      '<div class="pc-name"><b>' + esc(cardName(m.c)) + '</b><small>' + esc(GLAB[d.g] || '') + '</small></div>' +
+      '<div class="pc-img">' + (c.img ? '<img src="' + c.img + '" alt="" draggable="false">' : '') + kw + (m.obj ? '<span class="pc-obj" data-cid="' + m.obj + '" title="' + esc(cardName(m.obj)) + '">◆ ' + esc(cardName(m.obj)) + '</span>' : '') + '</div>' +
+      '<div class="pc-rows">' + rows + '</div>' +
+      '<div class="pc-hp' + (pct < 35 ? ' low' : pct < 65 ? ' mid' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i><b>' + m.h + '/' + m.mh + '</b>' + (m.arm ? '<span class="pc-arm" title="Armure">⛨ ' + m.arm + '</span>' : '') + '</div>' +
+      ((m.out || m.frz) && !m.dead ? '<span class="pc-frz">Timeout</span>' : '') + (m.dead ? '<span class="pc-ko">K.O.</span>' : '') + '</div>';
   }
   // Phrase d'aide : ce que le joueur peut faire maintenant
   function hintText() {
@@ -1424,20 +1420,17 @@
     if (!v || v.over) return '';
     if (!v.mine) return foeName() + ' joue…';
     if (MT.busy) return '';
-    if (s && s.type === 'atk') return 'Clique sur l\'ennemi à attaquer (entouré). Échap pour annuler.';
-    if (s && s.type === 'cap') return 'Clique sur la cible de « ' + PV.DEFS[findUnit(s.from).c].cap.n + ' ». Échap pour annuler.';
+    if (s && s.type === 'cap') { const m = findUnit(s.from); return 'Clique sur la cible de « ' + (m ? m.ab[s.k].n : '') + ' ». Échap pour annuler.'; }
     if (s && s.type === 'buy') return 'Clique sur la cible de la carte. Échap pour annuler.';
-    const me = v.pl[v.me], acts = me.line.some(function (m) { return m.atk.length || m.cap !== null; }), buy = v.offer.some(function (o) { return o.ok; });
-    if (v.turn === 1) return 'Échauffement : au premier tour, seulement 2 de tes joueurs peuvent agir.';
-    if (acts && buy) return 'Chaque joueur agit une fois : ⚔ attaque ou ✦ capacité. Tu peux aussi acheter au Mercato.';
-    if (acts) return 'Chaque joueur agit une fois : ⚔ attaque ou ✦ capacité.';
-    if (buy) return 'Tes joueurs ont agi. Il te reste de la Hype pour le Mercato, ou finis ton tour.';
+    const me = v.pl[v.me], acts = me.line.some(function (m) { return m.ab.some(function (a) { return a.tg; }); }), buy = v.offer.some(function (o) { return o.ok; });
+    if (acts && buy) return 'Clique sur une capacité prête (qui brille) pour la lancer. La boutique est ouverte.';
+    if (acts) return 'Clique sur une capacité prête (qui brille), puis sur sa cible. Tu peux toutes les lancer.';
+    if (buy) return 'Plus de capacité prête. Il te reste de la Hype pour la boutique, ou finis ton tour.';
     return 'Plus rien à jouer : clique sur « Fin du tour ».';
   }
   function targetsOfSel() {
     const s = MT.sel; if (!s) return [];
-    if (s.type === 'atk') { const m = findUnit(s.from); return m ? m.atk : []; }
-    if (s.type === 'cap') { const m = findUnit(s.from); return m && m.cap ? m.cap : []; }
+    if (s.type === 'cap') { const m = findUnit(s.from); return m && m.ab[s.k] && m.ab[s.k].tg ? m.ab[s.k].tg : []; }
     const o = MT.v.offer[s.i]; return o && o.tg ? o.tg : [];
   }
   // Aligne la ligne centrale du plateau illustré sur la ligne de jeu
@@ -1454,7 +1447,7 @@
     const me = e.p === MT.v.me, who = me ? 'me' : 'foe';
     if (e.t === 'turn') histPush({ sep: true, html: (me ? 'Ton tour' : 'Tour de ' + esc(foeName())) + ' · manche ' + e.round });
     else if (e.t === 'buy') histPush({ who: who, ic: { act: '✨', map: '🗺', club: '🛡', obj: '◆' }[e.m], html: (me ? 'Tu achètes ' : esc(foeName()) + ' achète ') + hCard(e.c), sub: [] });
-    else if (e.t === 'cap') histPush({ who: hOwner(e.u) === MT.v.me ? 'me' : 'foe', ic: '✦', html: hName(e.u) + ' lance <b>' + esc(e.n) + '</b>', sub: [] });
+    else if (e.t === 'cap') histPush({ who: hOwner(e.u) === MT.v.me ? 'me' : 'foe', ic: e.atk ? '⚔️' : '✦', html: hName(e.u) + ' lance <b>' + esc(e.n) + '</b>' + (e.tgt ? ' sur ' + hName(e.tgt) : ''), sub: [] });
     else if (e.t === 'atk') histPush({ who: hOwner(e.from) === MT.v.me ? 'me' : 'foe', ic: '⚔️', html: hName(e.from) + ' attaque ' + hName(e.to), sub: [] });
     else if (e.t === 'dmg') histSub('d', hName(e.u) + ' −' + (e.n + (e.arm || 0)) + (e.src === 'ot' ? ' (prolongation)' : ''));
     else if (e.t === 'heal') histSub('h', hName(e.u) + ' +' + e.n + ' PV');
@@ -1489,29 +1482,31 @@
   }
   $('#pmHistBtn').addEventListener('click', function () { histToggle(); });
   $('#pmHistX').addEventListener('click', function () { histToggle(false); });
+  function shopHTML(v) {
+    const me = v.pl[v.me], n = v.offer.length;
+    const map = v.map ? '<span class="pm-map" data-cid="' + v.map.c + '" tabindex="0"><small>Terrain</small><b>' + esc(cardName(v.map.c)) + '</b><em>' + esc(PV.cardText(v.map.c).replace(/^Terrain : /, '')) + '</em></span>' : '<span class="pm-map none"><small>Terrain</small><b>Aucun</b></span>';
+    const head = '<div class="pm-merc-h"><b>Boutique</b><small>' + me.hype + ' Hype</small>' +
+      (n || (v.mine && !me.shopIn) ? '<button type="button" class="pm-reroll" data-reroll' + (v.canReroll && !MT.busy ? '' : ' disabled') + ' title="3 nouvelles cartes au hasard">↻ Relancer · ' + PV.REROLL + '</button>' : '') + '</div>';
+    const body = n ? '<div class="pm-offers">' + v.offer.map(function (o, i) {
+      return '<div class="pm-offer' + (o.ok && !MT.busy ? ' ok' : ' no') + (MT.sel && MT.sel.type === 'buy' && MT.sel.i === i ? ' sel' : '') + '" data-buy="' + i + '" data-cid="' + o.c + '">' + gcHTML(o.c) + '<div class="pm-oi"><b>' + esc(cardName(o.c)) + '</b><small>' + esc(PV.MTYPE[PV.DEFS[o.c].m] + ' · ' + PV.cardText(o.c).replace(/^(Terrain|Club|Objet à équiper) : /, '')) + '</small><span class="pm-price">' + o.prix + ' Hype</span></div></div>';
+    }).join('') + '</div>' : '<p class="pm-merc-empty">' + (v.mine ? (me.shopIn ? 'Ouverte dans ' + me.shopIn + ' tour.' : 'Plus rien en boutique.') : 'Fermée pendant le tour adverse.') + '<br><small>3 cartes au hasard parmi tes cartes non-joueur, tous les ' + PV.SHOP_EVERY + ' tours. Plus le match avance, plus elles sont rares.</small></p>';
+    return head + body + map;
+  }
   function renderMatch() {
     const v = MT.v; if (!v) return;
     const me = v.pl[v.me], foe = v.pl[1 - v.me];
+    $('#pvpMatch').classList.add('v3');
     if (MT.uc) v.pl.forEach(function (pl) { pl.line.forEach(function (m) { MT.uc[m.u] = m.c; }); });
     $('#pmFoeHero').innerHTML = teamHTML(1); $('#pmMyHero').innerHTML = teamHTML(0);
-    $('#pmFoeHand').innerHTML = '';
+    $('#pmFoeHand').innerHTML = ''; $('#pmMana').innerHTML = ''; $('#pmFoeMana').innerHTML = '';
     $('#pmFoeBoard').innerHTML = foe.line.map(unitHTML).join('');
     $('#pmMyBoard').innerHTML = me.line.map(unitHTML).join('');
-    // terrain (map) au centre
-    $('#pmMana').innerHTML = v.map ? '<span class="pm-map" data-cid="' + v.map.c + '" tabindex="0"><small>Terrain</small><b>' + esc(cardName(v.map.c)) + '</b><em>' + esc(PV.cardText(v.map.c).replace(/^Terrain : /, '')) + '</em></span>' : '<span class="pm-map none"><small>Terrain</small><b>Aucun</b></span>';
-    $('#pmFoeMana').innerHTML = '';
-    // Mercato : 3 cartes de ma réserve
-    const n = v.offer.length;
-    $('#pmHand').innerHTML = '<div class="pm-merc-h"><b>Mercato</b><small>' + me.hype + ' Hype' + '</small><button type="button" class="pm-reroll" data-reroll' + (v.canReroll && !MT.busy ? '' : ' disabled') + ' title="Remet ces cartes dans ta réserve et en tire 3 autres">↻ Relancer · ' + PV.REROLL + '</button></div>' +
-      (n ? v.offer.map(function (o, i) {
-        return gcHTML(o.c, { cls: (o.ok && !MT.busy ? 'ok' : 'no') + (MT.sel && MT.sel.type === 'buy' && MT.sel.i === i ? ' sel' : ''), attrs: ' data-buy="' + i + '"', style: '--k:' + i + ';--n:' + n });
-      }).join('') : '<p class="pm-merc-empty">' + (v.mine ? 'Ta réserve est vide.' : 'Le Mercato s\'ouvre à ton tour.') + '</p>');
-    const anyMove = v.mine && (me.line.some(function (m) { return m.atk.length || m.cap !== null; }) || v.offer.some(function (o) { return o.ok; }));
+    $('#pmHand').innerHTML = shopHTML(v);
+    const anyMove = v.mine && (me.line.some(function (m) { return m.ab.some(function (a) { return a.tg; }); }) || v.offer.some(function (o) { return o.ok; }));
     const btn = $('#pmEnd'); btn.disabled = !v.mine || MT.busy || v.over; btn.textContent = v.mine ? 'Fin du tour' : 'Tour adverse'; btn.classList.toggle('ready', v.mine && !anyMove && !MT.busy);
     const tag = $('#pmTurnTag'); tag.textContent = (v.over ? 'Match terminé' : v.mine ? 'Ton tour' : 'Tour de ' + foeName()) + (v.round >= v.ot && !v.over ? ' · PROLONGATION' : '') + timerText(); tag.classList.toggle('mine', v.mine && !v.over);
-    $('#pmHint').textContent = hintText(); $('.pm-ring').innerHTML = v.turn ? '<small>Manche</small>' + v.round : ''; timerRing(); $('#pvpMatch').classList.toggle('turn-mine', !!(v.mine && !v.over)); $('#pvpMatch').classList.toggle('turn-foe', !!(!v.mine && !v.over));
+    $('#pmHint').textContent = hintText(); $('.pm-ring').innerHTML = v.turn ? '<small>Tour</small>' + v.round : ''; timerRing(); $('#pvpMatch').classList.toggle('turn-mine', !!(v.mine && !v.over)); $('#pvpMatch').classList.toggle('turn-foe', !!(!v.mine && !v.over));
     $('#pvpMatch').classList.toggle('ot', v.round >= v.ot && !v.over);
-    // cibles possibles
     const tg = targetsOfSel();
     $$('#pvpMatch .tgt').forEach(function (x) { x.classList.remove('tgt'); });
     tg.forEach(function (id) { const e = el(id); if (e) e.classList.add('tgt'); });
@@ -1541,35 +1536,28 @@
       MT.busy = false; renderMatch();
     }
   }
-  function selUnit(type, u) {
-    const m = findUnit(u); if (!m) return;
-    if (type === 'atk') {
-      if (!m.atk.length) { toast(m.out ? 'Ce joueur est en Timeout ce tour-ci.' : m.acts >= m.max ? 'Ce joueur a déjà agi ce tour-ci.' : MT.v.turn === 1 ? 'Échauffement : 2 joueurs seulement au premier tour.' : 'Aucune cible possible.', true); return; }
-      if (MT.sel && MT.sel.type === 'atk' && MT.sel.from === u) { MT.sel = null; renderMatch(); return; }
-      MT.sel = { type: 'atk', from: u }; renderMatch(); aimFrom(el(u)); return;
-    }
-    if (m.cap === null) { toast(m.cd ? 'Capacité prête dans ' + m.cd + ' tour' + (m.cd > 1 ? 's' : '') + '.' : m.out ? 'Ce joueur est en Timeout ce tour-ci.' : m.acts >= m.max ? 'Ce joueur a déjà agi ce tour-ci.' : 'Pas maintenant.', true); return; }
-    if (!m.cap.length) { doAct({ t: 'cap', from: u }); return; }
-    if (MT.sel && MT.sel.type === 'cap' && MT.sel.from === u) { MT.sel = null; renderMatch(); return; }
-    MT.sel = { type: 'cap', from: u }; renderMatch(); aimFrom(el(u));
+  function selAb(u, k) {
+    const m = findUnit(u); if (!m || !m.ab[k]) return;
+    const a = m.ab[k];
+    if (!a.tg) { toast(m.out ? 'Ce joueur est en Timeout ce tour-ci.' : a.cd ? 'Prête dans ' + a.cd + ' tour' + (a.cd > 1 ? 's' : '') + '.' : 'Pas de cible possible.', true); return; }
+    if (!a.tg.length) { doAct({ t: 'cap', from: u, k: k }); return; }
+    if (MT.sel && MT.sel.type === 'cap' && MT.sel.from === u && MT.sel.k === k) { MT.sel = null; renderMatch(); return; }
+    MT.sel = { type: 'cap', from: u, k: k }; renderMatch(); const r = $('#pvpMatch [data-ab="' + u + ':' + k + '"]'); aimFrom(r || el(u));
   }
   $('#pvpMatch').addEventListener('click', function (e) {
     $('#pmPrev').hidden = true;
     if (MT.busy || !MT.v || !MT.v.mine) return;
-    const node = e.target.closest('[data-id]'), tg = targetsOfSel();
-    // 1) clic sur une cible valide
+    const row = e.target.closest('[data-ab]'), node = e.target.closest('.pc[data-id]'), tg = targetsOfSel();
+    // 1) clic sur une cible valide (la carte, ou n'importe où dessus)
     const nid = node ? +node.dataset.id : null;
-    if (MT.sel && node && tg.indexOf(nid) >= 0 && !e.target.closest('.mn-bar')) {
-      if (MT.sel.type === 'atk') doAct({ t: 'atk', from: MT.sel.from, to: nid });
-      else if (MT.sel.type === 'cap') doAct({ t: 'cap', from: MT.sel.from, tgt: nid });
+    if (MT.sel && node && tg.indexOf(nid) >= 0) {
+      if (MT.sel.type === 'cap') doAct({ t: 'cap', from: MT.sel.from, k: MT.sel.k, tgt: nid });
       else doAct({ t: 'buy', i: MT.sel.i, tgt: nid });
       return;
     }
-    // 2) boutons d'action sous mes joueurs
-    const ba = e.target.closest('[data-atk]'), bc = e.target.closest('[data-cap]');
-    if (ba) { selUnit('atk', +ba.dataset.atk); return; }
-    if (bc) { selUnit('cap', +bc.dataset.cap); return; }
-    // 3) Mercato
+    // 2) une ligne de capacité de mes joueurs
+    if (row) { const x = row.dataset.ab.split(':'); selAb(+x[0], +x[1]); return; }
+    // 3) boutique
     if (e.target.closest('[data-reroll]')) { doAct({ t: 'reroll' }); return; }
     const b = e.target.closest('#pmHand [data-buy]');
     if (b) {
@@ -1579,9 +1567,9 @@
       if (o.tg && o.tg.length) { MT.sel = { type: 'buy', i: i }; renderMatch(); aimFrom(b); } else doAct({ t: 'buy', i: i });
       return;
     }
-    // 4) clic sur un de mes joueurs : attaque (ou capacité s'il ne peut qu'elle)
-    const mine = e.target.closest('#pmMyBoard .mn');
-    if (mine) { const m = findUnit(+mine.dataset.id); if (m && !m.dead) { if (m.atk.length) selUnit('atk', m.u); else selUnit('cap', m.u); return; } }
+    // 4) clic sur un de mes joueurs : sa première capacité prête
+    const mine = e.target.closest('#pmMyBoard .pc');
+    if (mine && !MT.sel) { const m = findUnit(+mine.dataset.id); const a = m && !m.dead && m.ab.find(function (x) { return x.tg; }); if (a) { selAb(m.u, a.k); return; } }
     MT.sel = null; renderMatch();
   });
   $('#pmEnd').addEventListener('click', function () { if (MT.v && MT.v.mine && !MT.busy) doAct({ t: 'end' }); });
@@ -1690,9 +1678,13 @@
       histEv(e);
       if (e.t === 'buy') { src = null; atk = null; if (e.p !== MT.v.me) await showCard(e.c, foeName()); }
       else if (e.t === 'cap') {
-        src = e.u; atk = null;
-        const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 220, 520); fxBurst(c[0], c[1], ['#ffd36b', '#ffffff'], 14, 80, 6, true); }
-        floatOn(e.u, e.n, 'info'); await wait(hOwner(e.u) === MT.v.me ? 300 : 650);
+        const row = $('#pvpMatch [data-ab="' + e.u + ':' + e.k + '"]'); if (row) { row.classList.add('cast'); setTimeout(function () { row.classList.remove('cast'); }, 700); }
+        if (e.atk && e.tgt) { atk = [e.u, e.tgt]; src = null; await lunge(e.u, e.tgt); }
+        else {
+          src = e.u; atk = null;
+          const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 220, 520); fxBurst(c[0], c[1], ['#ffd36b', '#ffffff'], 14, 80, 6, true); }
+          floatOn(e.u, e.n, 'info'); await wait(hOwner(e.u) === MT.v.me ? 250 : 550);
+        }
       }
       else if (e.t === 'atk') { atk = [e.from, e.to]; src = null; await lunge(e.from, e.to); }
       else if (e.t === 'dmg') {
@@ -1736,7 +1728,7 @@
       if (st.view) {
         MT.v = st.view; renderMatch();
         if (st.ev.some(function (e) { return e.t === 'turn' && e.p !== MT.v.me; })) await turnBanner(false);
-        await wait(st.view && !st.view.mine && st.a && st.a.t !== 'end' ? 700 : 100);
+        await wait(st.view && !st.view.mine && st.a && st.a.t !== 'end' ? 450 : 80);
       }
     }
   }

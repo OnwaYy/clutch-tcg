@@ -8,7 +8,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const SITE = 'https://onwayy.github.io/clutch-tcg/js/';
-const ENGINE_SHA = '3b35cc56cadaa0533b621f5d334a1e7e8cde131381b75b65ddc0a8c2cc6721e2';
+const ENGINE_SHA = '040170ec46a7b9b0f0f419367021714b0b77330144e2622eb46f69a37e3e3747';
 const sha256 = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, '0')).join('');
 const engineCode = await (await fetch(SITE + 'clutch-engine.js?v=' + ENGINE_SHA.slice(0, 8))).text();
 if ((await sha256(engineCode)) !== ENGINE_SHA) throw new Error('Moteur PvP inattendu : redéployer la fonction.');
@@ -115,7 +115,7 @@ async function applyTimeout(d: Any) {
 }
 async function createDuel(id: string, A: Any, B: Any, classe: boolean) {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  const st = PVP.newMatch(A.cartes, B.cartes, { seed, names: [A.pseudo, B.pseudo] });
+  const st = PVP.newMatch(A.cartes, B.cartes, { seed, names: [A.pseudo, B.pseudo], pools: [await poolOf(A.u), await poolOf(B.u)] });
   const { error: e1 } = await admin.from('pvp_duels').insert({ id, j0: A.u, j1: B.u, classe, etat: st, seq: 1, log: [], limite: new Date(Date.now() + TURN_MS + 5000).toISOString() });
   if (e1) throw e1;
   const s = await saison();
@@ -127,6 +127,12 @@ async function createDuel(id: string, A: Any, B: Any, classe: boolean) {
   const r0 = rows!.find((r: Any) => r.cote === 0), r1 = rows!.find((r: Any) => r.cote === 1);
   await admin.from('pvp_duels').update({ m0: r0.id, m1: r1.id }).eq('id', id);
   return [r0, r1];
+}
+// La boutique d'un joueur : ses cartes non-joueur (collection)
+async function poolOf(u: string | null) {
+  if (!u) return null;
+  const { data } = await admin.from('collection').select('carte').eq('joueur', u).gt('nombre', 0);
+  return (data || []).map((r: Any) => r.carte).filter((c: number) => PVP.DEFS[c] && PVP.DEFS[c].k === 'M');
 }
 async function myDeck(u: string, deckId: Any) {
   const { data: deck } = await admin.from('decks').select('cartes, pouvoir').eq('id', deckId).eq('joueur', u).single();
@@ -240,25 +246,25 @@ Deno.serve(async (req) => {
       const { data: me } = await admin.from('profils').select('pseudo').eq('id', u).single();
       // adversaire : le deck d'un vrai joueur (joué par l'ordinateur), sinon une académie.
       // Entraînement « facile » : un deck de départ (Communes) ; « difficile » : une académie avec les meilleures cartes.
-      let adv = '', advId: string | null = null, advDeck: number[] | null = null;
+      let adv = '', advId: string | null = null, advDeck: number[] | null = null, advPool: number[] | null = null;
       const diff = body.training ? String(body.diff || 'normal') : 'normal';
       if (diff === 'facile') {
         const dd = (await admin.from('reglages').select('valeur').eq('cle', 'decks_depart').single()).data?.valeur || {};
         const fams = Object.keys(dd), f = fams[Math.floor(Math.random() * fams.length)];
-        if (f) { adv = 'Recrue ' + (FAMN[f] || f); advDeck = dd[f]; }
+        if (f) { adv = 'Recrue ' + (FAMN[f] || f); advDeck = dd[f].slice(0, 5); advPool = dd[f].slice(5); }
       } else if (diff === 'difficile') {
-        const b = botDeck('CPELSG'); adv = b.nom + ' (élite)'; advDeck = b.deck;
+        const b = botDeck('CPELSG'); adv = b.nom + ' (élite)'; advDeck = b.deck; advPool = b.pool;
       } else {
         const { data: pool } = await admin.from('decks').select('cartes, joueur, profils(pseudo)').neq('joueur', u).order('maj_le', { ascending: false }).limit(40);
         const cand = (pool || []).filter((d: Any) => d.profils?.pseudo && !PVP.deckError(d.cartes)).sort(() => Math.random() - .5);
         for (const d of cand.slice(0, 4)) {
           const { data: e2 } = await admin.rpc('_deck_erreur', { u: d.joueur, cartes: d.cartes });
-          if (!e2) { adv = d.profils.pseudo; advId = d.joueur; advDeck = d.cartes; break; }
+          if (!e2) { adv = d.profils.pseudo; advId = d.joueur; advDeck = d.cartes; advPool = await poolOf(d.joueur); break; }
         }
       }
-      if (!advDeck) { const b = botDeck(Math.random() < .5 ? 'CPE' : 'CPEL'); adv = b.nom; advDeck = b.deck; }
+      if (!advDeck) { const b = botDeck(Math.random() < .5 ? 'CPE' : 'CPEL'); adv = b.nom; advDeck = b.deck; advPool = b.pool; }
       const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-      const st = PVP.newMatch(deck.cartes, advDeck, { seed, names: [me?.pseudo || 'Toi', adv] });
+      const st = PVP.newMatch(deck.cartes, advDeck, { seed, names: [me?.pseudo || 'Toi', adv], pools: [await poolOf(u), advPool] });
       const steps: Any[] = st.cur === 1 ? PVP.aiTurn(st, 1, 0) : [];         // l'ordinateur commence
       const { data: row, error } = await admin.from('pvp_matchs').insert({ joueur: u, deck: deck.cartes, adversaire: adv, adv_id: advId, adv_deck: advDeck, etat: st, tour: 1, saison: await saison(), entrainement: !!body.training }).select('*').single();
       if (error?.code === '23505') { const o = await current(); if (o) return json({ match: await packAny(o), resumed: true }); }
@@ -271,8 +277,7 @@ Deno.serve(async (req) => {
       if (!m || m.fini) return fail('Ce match est terminé.');
       const x = body.a || {};
       const tgt = x.tgt == null ? undefined : x.tgt | 0;
-      const a = x.t === 'atk' ? { t: 'atk', from: x.from | 0, to: x.to | 0 }
-        : x.t === 'cap' ? { t: 'cap', from: x.from | 0, tgt }
+      const a = x.t === 'cap' ? { t: 'cap', from: x.from | 0, k: x.k | 0, tgt }
         : x.t === 'buy' ? { t: 'buy', i: x.i | 0, tgt }
         : x.t === 'reroll' ? { t: 'reroll' } : { t: 'end' };
 

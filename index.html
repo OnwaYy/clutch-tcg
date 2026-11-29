@@ -1731,6 +1731,95 @@
     .pm .pm-mana { left: 4px; } .pm-map { max-width: 120px; padding: 5px 7px; } .pm-map em { display: none; }
     .pm-merc-h { padding: 5px 7px; margin-right: 4px; } .pm-hand .gc { --cw: 76px; transform: translateY(24px); margin: 0 1px; }
   }
+
+  /* ===== Combat v3 (style SPAM) : tout est sur la carte ===== */
+  #pvpMatch.v3 { grid-template-columns: minmax(210px, 250px) minmax(0, 1fr) minmax(150px, 200px); grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    grid-template-areas: "fh fh fh" "hand fb side" "hand line side" "hand mb side" "mh mh mh"; column-gap: 10px; padding: 8px 12px 8px;
+    --pcw: min(calc((100vw - 500px) / 5.5), calc((100vh - 250px) / 3.15), 200px); }
+  #pvpMatch.v3 .pm-hero.foe, #pvpMatch.v3 .pm-hero.mine { justify-self: center; margin: 0; }
+  #pvpMatch.v3 .pm-board { gap: 12px; padding: 0; align-items: center; }
+  #pvpMatch.v3 .pm-line { justify-content: center; }
+  #pvpMatch.v3 .pm-line .pm-status { max-width: 640px; }
+  #pvpMatch.v3 .pm-endbtn { position: absolute; right: 34px; top: calc(var(--mid, 50%) + 10px); }
+  #pvpMatch.v3 .pm-ring { left: auto; right: 47px; top: calc(var(--mid, 50%) - 92px); transform: none; }
+  #pvpMatch.v3 .pm-hand { grid-area: hand; align-self: center; display: flex; flex-direction: column; align-items: stretch; gap: 8px; height: auto; max-height: 100%; width: 100%; padding: 0; overflow: hidden; }
+  #pvpMatch.v3 .pm-merc-h { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+  #pvpMatch.v3 .pm-offers { display: grid; gap: 8px; }
+  .pm-offer { position: relative; cursor: pointer; border-radius: 10px; transition: transform .15s; }
+  .pm-offer .gc { --cw: 100%; pointer-events: none; }
+  .pm-offer .gc .cc { aspect-ratio: auto; }
+  .pm-offer { display: grid; grid-template-columns: 58px 1fr; gap: 8px; align-items: center; padding: 5px; background: rgba(12,9,22,.85); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .pm-offer .gc { --cw: 58px; grid-row: span 2; }
+  .pm-oi { display: grid; gap: 3px; min-width: 0; } .pm-oi b { font: 800 13px/1.15 var(--f-display); } .pm-oi small { font: 500 11px/1.3 'Archivo', sans-serif; color: #cfc8e2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pm-offer.ok { box-shadow: inset 0 0 0 2px #ffd36b, 0 0 14px rgba(255,211,107,.35); }
+  .pm-offer.ok:hover { transform: translateX(4px); }
+  .pm-offer.no { opacity: .55; }
+  .pm-offer.sel { box-shadow: inset 0 0 0 2px #fff, 0 0 16px rgba(255,255,255,.4); }
+  .pm-price { font: 800 13px var(--f-mono); color: #ffd36b; }
+  .pm-merc-empty { font-size: 13px; line-height: 1.4; } .pm-merc-empty small { color: var(--muted); font-size: 11.5px; }
+  #pvpMatch.v3 .pm-map { max-width: none; }
+  /* la carte de match */
+  .pc { --fc: #999; position: relative; width: var(--pcw); display: flex; flex-direction: column; border-radius: calc(var(--pcw) * .07); padding: calc(var(--pcw) * .035);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 55%, #1a1626), color-mix(in srgb, var(--fc) 22%, #0d0b14)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--fc) 70%, #fff 10%), 0 6px 16px rgba(0,0,0,.55);
+    font-size: calc(var(--pcw) * .068); color: #fff; user-select: none; transition: transform .15s, box-shadow .15s, filter .2s; }
+  .pc.r-epic { box-shadow: 0 0 0 2px #b46bff, 0 6px 16px rgba(0,0,0,.55); } .pc.r-legend, .pc.r-secret { box-shadow: 0 0 0 2px #f2c25b, 0 0 14px rgba(242,194,91,.35), 0 6px 16px rgba(0,0,0,.55); }
+  .pc.r-goat { box-shadow: 0 0 0 2px #fff, 0 0 18px rgba(255,255,255,.4), 0 6px 16px rgba(0,0,0,.55); }
+  .pc-name { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; padding: .2em .35em .3em; }
+  .pc-name b { font: 900 1.05em/1.1 var(--f-display); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-name small { font: 600 .62em var(--f-mono); opacity: .75; white-space: nowrap; }
+  .pc-img { position: relative; aspect-ratio: 1.25; border-radius: calc(var(--pcw) * .045); overflow: hidden; background: #0b0a10; }
+  .pc-img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+  .pc-kw { position: absolute; left: 3px; top: 3px; right: 3px; display: flex; flex-wrap: wrap; gap: 2px; }
+  .pc-kw i { font: 800 .58em/1 'Barlow', sans-serif; font-style: normal; letter-spacing: .05em; text-transform: uppercase; padding: .35em .45em; border-radius: 4px; background: #3a3550; }
+  .pc-kw i.k-taunt { background: #5b6276; } .pc-kw i.k-shield { background: #9a7414; } .pc-kw i.k-stealth { background: #3b4a5e; } .pc-kw i.k-wind { background: #1d6fa3; } .pc-kw i.k-life { background: #a3243a; }
+  .pc-obj { position: absolute; left: 3px; bottom: 3px; max-width: calc(100% - 6px); font: 700 .58em/1.2 'Archivo', sans-serif; padding: .3em .5em; border-radius: 4px; background: rgba(59,42,102,.92); color: #e2c4ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-rows { display: grid; gap: 3px; margin-top: 4px; }
+  .pc-row { display: grid; grid-template-columns: 1.5em 1fr auto auto; align-items: center; gap: .35em; min-height: 1.9em; padding: .15em .35em; border-radius: 6px; border: 0; font: 700 .78em/1.1 'Archivo', sans-serif; color: #fff; text-align: left;
+    background: rgba(8,6,14,.62); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  .pc-row > i { font-style: normal; display: grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: #3a3550; font-size: .9em; }
+  .pc-row.i-dmg > i { background: #c23a2c; } .pc-row.i-heal > i { background: #2f9e5b; } .pc-row.i-arm > i { background: #6f7c90; } .pc-row.i-buff > i { background: #b8841c; } .pc-row.i-ctrl > i { background: #2a8fc4; } .pc-row.i-hype > i { background: #8a4fd0; }
+  .pc-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-row em { font: 800 .95em var(--f-mono); font-style: normal; color: #ffe3a3; white-space: nowrap; } .pc-row em.up { color: #7dffa8; }
+  .pc-row s.cd { text-decoration: none; display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; font: 800 .85em var(--f-mono);
+    background: conic-gradient(#ffd36b calc(var(--p) * 360deg), rgba(255,255,255,.12) 0); -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%); mask: radial-gradient(circle, transparent 52%, #000 54%); }
+  .pc-row s.cd:not(.ok) { -webkit-mask: none; mask: none; background: radial-gradient(circle, #1b1828 56%, transparent 58%), conic-gradient(#ffd36b calc(var(--p) * 360deg), rgba(255,255,255,.15) 0); color: #ffd36b; }
+  .pc-row s.cd.ok { width: .7em; height: .7em; background: #46ff86; -webkit-mask: none; mask: none; box-shadow: 0 0 6px #46ff86; }
+  .pc-row.wait { opacity: .6; }
+  .pc-row.ab.ready { cursor: pointer; box-shadow: inset 0 0 0 1.5px #46ff86, 0 0 10px rgba(70,255,134,.35); background: rgba(16,40,26,.8); }
+  .pc-row.ab.ready:hover { transform: translateX(2px); background: rgba(24,62,38,.9); }
+  .pc-row.ab.on { box-shadow: inset 0 0 0 2px #ffd36b, 0 0 12px rgba(255,211,107,.6); background: rgba(60,46,10,.9); }
+  .pc-row.ab.cast { animation: rowCast .7s ease-out; } @keyframes rowCast { 0% { background: #ffd36b; color: #1a1200; } 100% { } }
+  .pc-row.pas { color: #d9d2ee; font-weight: 600; font-style: italic; background: rgba(8,6,14,.4); grid-template-columns: 1.5em 1fr; }
+  .pc-row.pas > i { background: #4a3f6e; font-style: normal; }
+  .pc-hp { position: relative; height: 1.75em; margin-top: 5px; border-radius: 6px; background: #0b0a10; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); overflow: hidden; }
+  .pc-hp > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #4be07a, #1f9e4c); transition: width .35s ease; }
+  .pc-hp.mid > i { background: linear-gradient(180deg, #ffd25b, #c99317); } .pc-hp.low > i { background: linear-gradient(180deg, #ff6a5a, #b52a20); }
+  .pc-hp b { position: relative; display: grid; place-items: center; height: 100%; font: 800 .9em var(--f-mono); text-shadow: 0 1px 2px #000; }
+  .pc-arm { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font: 800 .75em var(--f-mono); padding: .1em .4em; border-radius: 4px; background: #cfd6e2; color: #12141a; }
+  .pc.can { box-shadow: 0 0 0 2px #46ff86, 0 0 16px rgba(70,255,134,.35), 0 6px 16px rgba(0,0,0,.55); }
+  .pc.sel { transform: translateY(-6px); }
+  .pc.tgt { cursor: crosshair; box-shadow: 0 0 0 3px #ff5a4f, 0 0 20px rgba(255,90,79,.8) !important; }
+  .pc.kw-stealth .pc-img img { filter: brightness(.55) saturate(.4); }
+  .pc.kw-shield .pc-img { box-shadow: inset 0 0 0 3px rgba(255,214,90,.9), inset 0 0 18px rgba(255,214,90,.6); }
+  .pc.kw-taunt { outline: 3px solid #9aa3b8; outline-offset: 2px; }
+  .pc.frz .pc-img img { filter: saturate(.3) hue-rotate(160deg) brightness(1.1); }
+  .pc.sil .pc-img img { filter: grayscale(1); }
+  .pc.dead { filter: grayscale(1) brightness(.45); }
+  .pc-frz { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%) rotate(-8deg); padding: .3em .6em; border-radius: 6px; background: #2a8fc4; font: 900 .85em/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  .pc-ko { position: absolute; inset: 0; display: grid; place-items: center; font: 900 2.2em/1 var(--f-display); color: #ff5a4f; text-shadow: 0 2px 12px #000; }
+  .pc.dying { animation: pcDie .6s ease-in forwards; } @keyframes pcDie { to { transform: scale(.9); filter: grayscale(1) brightness(.4); } }
+  @media (max-width: 760px) {
+    #pvpMatch.v3 { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto; grid-template-areas: "fh" "fb" "line" "mb" "mh" "hand"; --pcw: calc((100vw - 36px) / 5); column-gap: 0; padding: 4px; }
+    #pvpMatch.v3 .pm-board { gap: 4px; }
+    .pc { font-size: calc(var(--pcw) * .1); padding: 2px; }
+    .pc-name small, .pc-row span, .pc-kw, .pc-obj { display: none; }
+    .pc-row { grid-template-columns: 1.4em 1fr auto; gap: 2px; padding: 1px 2px; } .pc-row.pas { display: none; }
+    .pc-img { aspect-ratio: 1.1; }
+    #pvpMatch.v3 .pm-hand { flex-direction: row; flex-wrap: wrap; gap: 4px; } #pvpMatch.v3 .pm-offers { grid-auto-flow: column; }
+    .pm-offer { grid-template-columns: 44px auto; padding: 3px; } .pm-offer .gc { --cw: 44px; } .pm-oi small { display: none; } .pm-oi b { font-size: 10px; }
+    #pvpMatch.v3 .pm-map { display: none; }
+    #pvpMatch.v3 .pm-endbtn { right: 8px; width: 70px; height: 70px; font-size: 11px; } #pvpMatch.v3 .pm-ring { right: 14px; top: calc(var(--mid, 50%) - 64px); width: 58px; height: 58px; font-size: 18px; }
+  }
 </style>
 </head>
 <body>
@@ -1946,7 +2035,7 @@
       <div class="ar-play">
         <span class="tag">Mode classé · <span id="arSeason">Saison</span></span>
         <h1>Arène</h1>
-        <p class="muted">Affronte les autres joueurs en 1v1, line-up contre line-up. Tes 5 joueurs sont sur le terrain dès le début : attaque, lance leurs capacités, achète au Mercato. Élimine les 5 joueurs adverses pour gagner.</p>
+        <p class="muted">Affronte les autres joueurs en 1v1, line-up contre line-up. Tes 5 joueurs sont sur le terrain dès le début : lance leurs capacités, achète à la boutique. Élimine les 5 joueurs adverses pour gagner.</p>
         <div class="ar-cta">
           <select class="input" id="arDeck" aria-label="Deck"></select>
           <button class="btn btn-gold btn-lg" type="button" id="arPlay">Jouer un match classé</button>
@@ -1969,14 +2058,14 @@
     <details class="panel ar-rules">
       <summary><h2>Comment jouer</h2></summary>
       <div class="ar-rules-in">
-        <div><b>Ton deck</b><p>15 cartes : <b>5 joueurs</b> (ton line-up) + <b>10 cartes</b> pour le Mercato (actions, terrains, clubs, objets). Un même joueur une seule fois ; 2 exemplaires maximum des autres cartes, un seul de chaque légendaire, secrète ou GOAT.</p></div>
-        <div><b>Ton tour</b><p>Chacun de tes joueurs fait <b>une action</b> : <i>⚔ attaquer</i> (il inflige son ATQ à un ennemi) ou <i>✦ lancer sa capacité</i> si elle est rechargée (le chiffre ⟳ indique dans combien de tours). Clique sur le bouton sous le joueur, puis sur la cible.</p></div>
-        <div><b>La Hype et le Mercato</b><p>À chaque tour tu gagnes de la Hype (2, puis 3, puis 4), et +3 quand un de tes joueurs est éliminé. Au Mercato, 3 cartes de ta réserve te sont proposées : achète-les avec ta Hype, ou relance pour 1 Hype. <i>Action</i> : effet immédiat. <i>Terrain</i> : effet pour les deux équipes. <i>Club</i> : bonus d'équipe permanent. <i>Objet</i> : à équiper sur un joueur.</p></div>
-        <div><b>Les synergies</b><p>2 joueurs ou plus du même jeu, 3 ou plus de la même famille, 2 ou plus du même club : ils gagnent de l'ATQ et des PV pour tout le match. Les joueurs <i>Solo</i> (StarCraft…) préfèrent être seuls de leur jeu.</p></div>
-        <div><b>Le début</b><p>Le premier joueur est tiré au sort. À son tout premier tour, seulement 2 de ses joueurs peuvent agir (échauffement). L'autre commence avec +2 Hype.</p></div>
+        <div><b>Ton deck</b><p><b>5 joueurs</b> de ta collection (ton line-up). Un même joueur une seule fois.</p></div>
+        <div><b>Ton tour</b><p>Chaque joueur a 1 à 3 lignes sur sa carte : des <i>capacités</i> (attaque, soin, armure…) et des <i>passifs</i>. Clique sur une capacité prête (qui brille), puis sur sa cible : tu peux lancer <b>toutes</b> tes capacités prêtes, dans l'ordre que tu veux. Le cercle indique dans combien de tours une capacité revient.</p></div>
+        <div><b>La Hype et la boutique</b><p>Tu gagnes de la Hype à chaque tour (1, puis 2, puis 3), et +3 quand un de tes joueurs est éliminé. Tous les 2 tours, la boutique te propose <b>3 cartes au hasard</b> parmi tes cartes non-joueur (actions, terrains, clubs, objets). Plus le match avance, plus elles peuvent être rares. Tu peux relancer pour 1 Hype.</p></div>
+        <div><b>Les synergies</b><p>2 joueurs ou plus du même jeu, 3 ou plus de la même famille, 2 ou plus du même club : ils gagnent des dégâts et des PV pour tout le match. Les joueurs <i>Solo</i> (StarCraft…) préfèrent être seuls de leur jeu.</p></div>
+        <div><b>Le début</b><p>Le premier joueur est tiré au sort. L'autre commence avec ses recharges avancées d'un tour et +2 Hype.</p></div>
         <div><b>Gagner</b><p>Élimine les 5 joueurs adverses. À partir de la manche 10, c'est la <i>Prolongation</i> : chaque joueur perd une part de ses PV au début de son tour, de plus en plus.</p></div>
         <div><b>Trouver un adversaire</b><p>« Jouer » te met en file d'attente contre un vrai joueur de niveau proche. Chaque tour dure 75 secondes ; 3 tours manqués d'affilée = défaite. Personne au bout de 20 secondes ? Tu peux jouer contre l'IA. Tu peux aussi défier un ami depuis la page Amis (duel amical, sans points).</p></div>
-        <div><b>Les mots-clés</b><p><i>Provocation</i> : les attaques adverses doivent le viser. <i>Bouclier</i> : annule les prochains dégâts. <i>Camouflage</i> : ne peut pas être ciblé avant d'agir. <i>Double frappe</i> : ses attaques touchent deux fois. <i>Vol de vie</i> : se soigne de la moitié des dégâts infligés. <i>Initiative</i> : capacité prête dès le premier tour. <i>Timeout</i> : passe sa prochaine action. <i>Armure</i> : absorbe les dégâts avant les PV.</p></div>
+        <div><b>Les mots-clés</b><p><i>Provocation</i> : les dégâts adverses sur une cible doivent le viser. <i>Bouclier</i> : annule les prochains dégâts. <i>Camouflage</i> : ne peut pas être ciblé avant d'agir. <i>Double frappe</i> : ses coups touchent deux fois. <i>Vol de vie</i> : se soigne de la moitié des dégâts infligés. <i>Initiative</i> : capacités prêtes dès le premier tour. <i>Timeout</i> : capacités bloquées pendant son prochain tour. <i>Armure</i> : absorbe les dégâts avant les PV.</p></div>
       </div>
     </details>
   </div>
@@ -2024,7 +2113,7 @@
     <button class="x" type="button" data-dk-close aria-label="Fermer">×</button>
     <div class="dk-head">
       <input class="input dk-name" id="dkName" maxlength="24" placeholder="Nom du deck" spellcheck="false">
-      <span class="dk-count" id="dkCount">0/15</span>
+      <span class="dk-count" id="dkCount">0/5 joueurs</span>
       <div class="dk-curve" id="dkCurve" aria-hidden="true"></div>
       <div class="dk-syn" id="dkSyn"></div>
     </div>
@@ -2033,7 +2122,7 @@
         <div class="dk-tools">
           <input class="input" id="dkQ" type="search" placeholder="Chercher…" spellcheck="false">
           <select class="input" id="dkFam" aria-label="Famille"><option value="">Toutes les familles</option><option value="FPS">FPS</option><option value="MOBA">MOBA</option><option value="RTS">Stratégie</option><option value="COMBAT">Jeux de combat</option><option value="SPORT">Rocket League</option><option value="MULTI">Multi-jeux</option></select>
-          <select class="input" id="dkCost" aria-label="Type"><option value="">Tous les types</option><option value="J">Joueurs</option><option value="act">Actions</option><option value="map">Terrains</option><option value="club">Clubs</option><option value="obj">Objets</option></select>
+          
         </div>
         <div class="dk-grid" id="dkGrid"></div>
       </section>
@@ -2044,8 +2133,8 @@
           <p class="dk-note" id="dkPwNote"></p>
         </section>
         <section class="dk-deck">
-          <h4>Ton deck <b id="dkCount2">0/15</b><button class="dk-clear" type="button" id="dkClear">Tout retirer</button></h4>
-          <p class="dk-note"><b>5 joueurs</b> (ton line-up, tous sur le terrain) + <b>10 cartes</b> pour ta réserve du Mercato. <b>−</b> retire une copie, <b>+</b> en ajoute une.</p>
+          <h4>Ton line-up <b id="dkCount2">0/5</b><button class="dk-clear" type="button" id="dkClear">Tout retirer</button></h4>
+          <p class="dk-note">Choisis <b>5 joueurs</b> : ils sont tous sur le terrain dès le début. <b>−</b> en retire un.</p>
           <div class="dk-list" id="dkList"></div>
         </section>
       </aside>
@@ -2268,8 +2357,8 @@
 <script src="data/origines.js?v=213192ae"></script>
 <script src="js/vendor/supabase.js?v=43b205e2"></script>
 <script src="config.js?v=0e2600ff"></script>
-<script src="js/clutch-data.js?v=9bf4f45a"></script>
-<script src="js/clutch-engine.js?v=fba9c48b"></script>
-<script src="js/app.js?v=7547112e"></script>
+<script src="js/clutch-data.js?v=19f7f3b9"></script>
+<script src="js/clutch-engine.js?v=171d9048"></script>
+<script src="js/app.js?v=fcdaf92b"></script>
 </body>
 </html>

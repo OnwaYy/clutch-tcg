@@ -287,6 +287,33 @@ for d in out:
     scale(d['cap']['fx'] if d['k'] == 'J' else d['fx'])
     if d['k'] == 'J': scale(d['pas'])
 
+# ---------- capacités des joueurs : 1 à 3 lignes (capacités + passifs), toutes lançables à chaque tour si prêtes ----------
+ATKN = {'CS': 'Tir', 'Val': 'Tir', 'CoD': 'Rafale', 'OW': 'Tir', 'FN': 'Tir', 'Quake': 'Rail', 'Halo': 'Tir', 'R6': 'Tir',
+        'LoL': 'Auto-attaque', 'Dota': 'Auto-attaque', 'SC2': 'Assaut', 'BW': 'Assaut', 'WC3': 'Assaut',
+        'Smash': 'Smash', 'SF': 'Coup', 'FGC': 'Coup', 'Tekken': 'Coup', 'RL': 'Frappe'}
+# supports : pas d'attaque, une capacité d'aide à chaque tour à la place
+SUP = {35: ('Protection', [arm(90, 'lowAlly')]), 45: ('Soin', [heal(80, 'lowAlly')]), 109: ('Coaching', [buff(10, 0, 'ally')]),
+       127: ('Soin', [heal(90, 'lowAlly')]), 128: ('Soin', [heal(80, 'lowAlly')]), 180: ('Soin', [heal(110, 'lowAlly')]),
+       208: ('Arrêt', [arm(90, 'lowAlly')])}
+def toab(fx, atq):
+    out = []
+    for e in fx:
+        if e['o'] == 'strike': out.append(dict(o='dmg', n=r10(e['x'] * atq), t=e['t']))
+        elif e['o'] == 'duel': out.append(dict(o='duel', n=r10(2 * atq), t='enemy'))
+        else: out.append(e)
+    return out
+for d in out:
+    if d['k'] != 'J': continue
+    atq, cap = d['atq'], d.pop('cap')
+    ab = []
+    if d['id'] in SUP:
+        n, fx = SUP[d['id']]; ab.append(dict(n=n, cd=1, fx=fx)); d['pv'] += 100
+    else:
+        ab.append(dict(n=ATKN[d['g']], cd=1, fx=[dmg(atq)], atk=1))
+    ab.append(dict(n=cap['n'], cd=cap['cd'], fx=toab(cap['fx'], atq)))
+    d['ab'] = ab
+    assert len(ab) + len(d['pas']) <= 3, (d['id'], d['nom'])
+
 clubs = {k: CLUB_NAME[k] for k in CLUBS}
 names = {d['id']: rows[d['id'] - 1][0] for d in out}
 js = ('// Généré par tools/clutch_cartes.py — ne pas modifier à la main.\n'
@@ -297,3 +324,43 @@ js = ('// Généré par tools/clutch_cartes.py — ne pas modifier à la main.\n
 (ROOT / 'js/clutch-data.json').write_text(json.dumps({'cards': out, 'clubs': clubs}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 import collections
 print('ok', len(out), 'cartes', collections.Counter(d.get('m', 'J') for d in out))
+
+# ---------- réglages d'équilibre (simulations) ----------
+def abfix(i, k, **kv):
+    d = byid[i]; d['ab'][k].update(kv)
+abfix(101, 1, fx=[frz(), cdr(1, 'randAlly')])                              # gla1ve
+abfix(92, 1, fx=[dmg(200)])                                                # Doublelift
+abfix(224, 1, cd=2)                                                        # Bisu
+abfix(109, 0, fx=[buff(15, 0, 'ally')])                                    # Boaster
+abfix(209, 1, cd=2)                                                        # GarrettG
+abfix(127, 1, fx=[heal(150, 'allAlly')])                                   # N0tail
+abfix(217, 1, cd=2)                                                        # Hungrybox
+abfix(219, 1, fx=[frz(), dmg(200)])                                        # Arslan Ash
+byid[133]['pv'] += 100                                                     # Justin Wong
+abfix(45, 0, fx=[heal(100, 'lowAlly')])                                    # KuroKy
+abfix(104, 1, cd=2)                                                        # Ceb
+abfix(116, 1, fx=[dmg(160), hype(2)])                                      # Ninja
+abfix(94, 1, fx=[buffper(40, 0, 'J&LoL')])                                 # Ruler
+abfix(175, 1, fx=[dmg(200), hype(2)])                                      # Gotaga
+js = ('// Généré par tools/clutch_cartes.py — ne pas modifier à la main.\n'
+      '(function (root) {\n  root.CLUTCH_CARDS = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
+      '  root.CLUTCH_CLUBS = ' + json.dumps(clubs, ensure_ascii=False) + ';\n'
+      '})(typeof window !== \'undefined\' ? window : globalThis);\n')
+(ROOT / 'js/clutch-data.js').write_text(js, encoding='utf-8')
+(ROOT / 'js/clutch-data.json').write_text(json.dumps({'cards': out, 'clubs': clubs}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+# second passage (simulations avec la boutique aléatoire)
+abfix(35, 0, fx=[arm(130, 'lowAlly')])                                     # Mikyx
+abfix(45, 0, fx=[heal(140, 'lowAlly')])                                    # KuroKy
+abfix(127, 0, fx=[heal(130, 'lowAlly')])                                   # N0tail
+abfix(128, 0, fx=[heal(110, 'lowAlly')])                                   # Puppey
+abfix(109, 0, fx=[buff(20, 0, 'ally')]); abfix(109, 1, fx=[buff(40, 0, 'allAlly')])   # Boaster
+abfix(224, 1, fx=[kw('shield'), dmg(220)]); byid[224]['pv'] += 100         # Bisu
+abfix(106, 1, fx=[dmg(320)])                                               # cNed
+abfix(94, 1, fx=[dmg(150), buff(20, 0, 'self')])                           # Ruler
+abfix(177, 1, fx=[dmg(320)])                                               # ZywOo
+js = ('// Généré par tools/clutch_cartes.py — ne pas modifier à la main.\n'
+      '(function (root) {\n  root.CLUTCH_CARDS = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
+      '  root.CLUTCH_CLUBS = ' + json.dumps(clubs, ensure_ascii=False) + ';\n'
+      '})(typeof window !== \'undefined\' ? window : globalThis);\n')
+(ROOT / 'js/clutch-data.js').write_text(js, encoding='utf-8')
+(ROOT / 'js/clutch-data.json').write_text(json.dumps({'cards': out, 'clubs': clubs}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')

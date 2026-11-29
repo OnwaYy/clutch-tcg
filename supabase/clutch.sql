@@ -27,3 +27,44 @@ update public.profils set depart = false where depart;
 update public.pvp_matchs set fini = true, resultat = 0, points = 0, maj_le = now() where not fini;
 update public.pvp_duels set fini = true where not fini;
 delete from public.pvp_file;
+
+-- ===== v3 (novembre 2026) : le deck = 5 joueurs ; la boutique tire dans les cartes non-joueur de la collection =====
+create or replace function public._deck_erreur(u uuid, cartes int[]) returns text
+language sql stable security definer set search_path = '' as $$
+  select case
+    when cardinality(cartes) <> 5 then 'Un deck contient exactement 5 joueurs.'
+    when exists (select 1 from unnest(cartes) x where not exists (select 1 from public.cartes c where c.id = x and c.joueur)) then 'Un deck ne contient que des joueurs.'
+    when exists (select 1 from unnest(cartes) x join public.cartes c on c.id = x group by split_part(c.nom, ' — ', 1) having count(*) > 1)
+      then 'Un même joueur ne peut pas être deux fois dans le line-up.'
+    when not public._possede(u, cartes) then 'Tu ne possèdes pas certains de ces joueurs.'
+  end
+$$;
+-- decks de 15 cartes : on garde leurs 5 joueurs
+update public.decks d set cartes = j.c from (
+  select d2.id, array_agg(x order by o) c from public.decks d2, unnest(d2.cartes) with ordinality t(x, o)
+  join public.cartes c on c.id = t.x where c.joueur group by d2.id) j
+where d.id = j.id and cardinality(d.cartes) = 15 and cardinality(j.c) = 5;
+-- deck de départ : 15 cartes dans la collection, les 5 joueurs dans le deck
+create or replace function public.choisir_depart(p_famille text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := public._moi(); c int[]; nid bigint;
+  noms jsonb := '{"FPS": "Départ FPS", "MOBA": "Départ MOBA", "RTS": "Départ RTS", "COMBAT": "Départ Combat", "SPORT": "Départ Rocket League"}';
+begin
+  perform 1 from public.profils where id = u for update;
+  if (select depart from public.profils where id = u) then raise exception 'Tu as déjà reçu ton deck de départ.'; end if;
+  select array_agg(x::int) into c from jsonb_array_elements_text(public.reglage('decks_depart') -> p_famille) x;
+  if c is null then raise exception 'Famille inconnue.'; end if;
+  insert into public.collection (joueur, carte, nombre)
+    select u, x, count(*) from unnest(c) x group by x
+  on conflict (joueur, carte) do update set nombre = public.collection.nombre + excluded.nombre;
+  update public.profils set depart = true where id = u;
+  if (select count(*) from public.decks where joueur = u) < 10 then
+    insert into public.decks (joueur, nom, cartes, pouvoir) values (u, noms ->> p_famille, c[1:5], p_famille) returning id into nid;
+  end if;
+  return nid;
+end $$;
+revoke all on function public.choisir_depart(text) from public, anon;
+grant execute on function public.choisir_depart(text) to authenticated;
+update public.pvp_matchs set fini = true, resultat = 0, points = 0, maj_le = now() where not fini;
+update public.pvp_duels set fini = true where not fini;
+delete from public.pvp_file;

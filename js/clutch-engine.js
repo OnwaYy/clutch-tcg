@@ -2,22 +2,24 @@
 // et par le serveur (fonction « pvp »). Aucune dépendance : les cartes viennent de clutch-data.js / .json.
 //
 // Règles :
-// - chaque deck = 5 joueurs (le line-up, tous sur le terrain dès le départ) + 10 autres cartes (la réserve) ;
-// - à ton tour, chaque joueur fait UNE action : attaquer (son ATQ) ou lancer sa capacité (si elle est rechargée) ;
-// - tu gagnes de la Hype à chaque tour et achètes au Mercato (3 cartes tirées de ta réserve) :
-//   effets immédiats, terrain (map), club (passif d'équipe), objets (attachés à un joueur) ;
+// - chaque deck = 5 joueurs (le line-up, tous sur le terrain dès le départ) ;
+// - chaque joueur a 1 à 3 lignes : des capacités (avec recharge) et des passifs ; à ton tour, tu lances
+//   toutes les capacités prêtes que tu veux, dans l'ordre que tu veux ;
+// - tu gagnes de la Hype à chaque tour ; tous les 2 tours la Boutique te propose 3 cartes au hasard parmi
+//   tes cartes non-joueur (collection), de plus en plus rares au fil du match : effets immédiats, terrain (map),
+//   club (passif d'équipe), objets (attachés à un joueur) ;
 // - synergies : plusieurs joueurs du même jeu / de la même famille / du même club se renforcent ;
 // - tu gagnes quand les 5 joueurs adverses sont éliminés ; à partir de la manche OT, Prolongation.
 (function (root) {
   'use strict';
   const DEFS = {}; (root.CLUTCH_CARDS || []).forEach(function (d) { DEFS[d.id] = d; });
   const CLUBS = root.CLUTCH_CLUBS || {};
-  const LINEUP = 5, RESERVE = 10, FIRST_ACTS = (root.CLUTCH_FIRST_ACTS != null ? root.CLUTCH_FIRST_ACTS : 2), OFFERS = 3, KO_HYPE = 3, SECOND_HYPE = 2, OT = 10, MAX_TURNS = 60, REROLL = 1;
+  const LINEUP = 5, RESERVE = 0, SHOP_EVERY = 2, FIRST_ACTS = (root.CLUTCH_FIRST_ACTS != null ? root.CLUTCH_FIRST_ACTS : 99), OFFERS = 3, KO_HYPE = 3, SECOND_HYPE = 2, OT = 10, MAX_TURNS = 60, REROLL = 1;
   const KWN = { taunt: 'Provocation', shield: 'Bouclier', stealth: 'Camouflage', wind: 'Double frappe', life: 'Vol de vie', init: 'Initiative' };
   const KWTIP = {
-    taunt: 'Les attaques adverses doivent le viser en premier.', shield: 'Annule entièrement les prochains dégâts reçus.',
-    stealth: 'Ne peut pas être ciblé tant qu\'il n\'a pas agi.', wind: 'Ses attaques touchent deux fois (60 % de son ATQ chacune) : idéal contre les Boucliers.',
-    life: 'Se soigne de la moitié des dégâts qu\'il inflige.', init: 'Sa capacité est prête dès le premier tour.',
+    taunt: 'Les dégâts adverses sur une cible doivent le viser en premier.', shield: 'Annule entièrement les prochains dégâts reçus.',
+    stealth: 'Ne peut pas être ciblé tant qu\'il n\'a pas agi.', wind: 'Ses coups sur une cible la touchent deux fois (60 % chacun) : idéal contre les Boucliers.',
+    life: 'Se soigne de la moitié des dégâts qu\'il inflige.', init: 'Toutes ses capacités sont prêtes dès le premier tour.',
   };
   const GN = { CS: 'CS', LoL: 'LoL', Dota: 'Dota', Val: 'Valorant', CoD: 'CoD', RL: 'Rocket League', SC2: 'StarCraft II', BW: 'Brood War',
     WC3: 'Warcraft III', OW: 'Overwatch', FN: 'Fortnite', Quake: 'Quake', Halo: 'Halo', R6: 'Rainbow Six', Smash: 'Smash',
@@ -53,7 +55,7 @@
     if (parts[0].indexOf('id:') === 0) return q.join(' ');
     return (sing ? 'joueur ' : 'joueurs ') + q.join(' ');
   }
-  function stat(a, h) { const s = []; if (a) s.push((a > 0 ? '+' : '') + a + ' ATQ'); if (h) s.push((h > 0 ? '+' : '') + h + ' PV'); return s.join(' et '); }
+  function stat(a, h) { const s = []; if (a) s.push((a > 0 ? '+' : '') + a + ' dégâts'); if (h) s.push((h > 0 ? '+' : '') + h + ' PV'); return s.join(' et '); }
   function tgtText(t, f, sing) {
     const grp = f ? fLabel(f) : 'joueurs';
     return {
@@ -66,18 +68,17 @@
     const T = tgtText(e.t, e.f);
     switch (e.o) {
       case 'dmg': return 'Inflige ' + e.n + ' dégâts à ' + T + (e.times > 1 ? ', ' + e.times + ' fois' : '');
-      case 'strike': return 'Frappe ' + T + ' à ' + Math.round(e.x * 100) + ' % de son ATQ';
       case 'heal': return e.t === 'self' ? 'Se soigne de ' + e.n + ' PV' : 'Soigne ' + T + ' de ' + e.n + ' PV';
       case 'buff': return e.t === 'self' ? 'Gagne ' + stat(e.a, e.h) : 'Donne ' + stat(e.a, e.h) + ' à ' + T;
       case 'kw': return e.t === 'self' ? 'Gagne ' + KWN[e.k] : 'Donne ' + KWN[e.k] + ' à ' + T;
-      case 'freeze': return 'Met ' + T + ' en Timeout (il passe sa prochaine action)';
+      case 'freeze': return 'Met ' + T + ' en Timeout (ses capacités sont bloquées à son prochain tour)';
       case 'silence': return 'Réduit ' + T + ' au silence (il perd ses mots-clés et ses passifs)';
       case 'arm': return e.t === 'self' ? 'Gagne ' + e.n + ' d\'armure' : 'Donne ' + e.n + ' d\'armure à ' + T;
       case 'hype': return '+' + e.n + ' Hype';
       case 'inc': return '+' + e.n + ' Hype à chaque tour';
-      case 'cdr': return (e.n >= 5 ? 'Recharge entièrement la capacité de ' : 'Avance de ' + e.n + ' tour' + (e.n > 1 ? 's' : '') + ' la capacité de ') + T;
+      case 'cdr': return (e.n >= 5 ? 'Recharge entièrement les capacités de ' : 'Avance de ' + e.n + ' tour' + (e.n > 1 ? 's' : '') + ' les capacités de ') + T;
       case 'exe': return 'Élimine un ennemi qui a ' + e.n + ' PV ou moins, sinon lui inflige ' + e.d + ' dégâts';
-      case 'duel': return 'Duel : frappe un ennemi à 200 % de son ATQ, qui riposte à 50 % de la sienne';
+      case 'duel': return 'Duel : inflige ' + e.n + ' dégâts à un ennemi, qui riposte avec ' + Math.round(e.n / 3);
       case 'revive': return 'Ramène ' + (e.n > 1 ? e.n + ' joueurs éliminés' : 'un joueur éliminé') + ' avec ' + e.pct + ' % de ses PV';
       case 'buffPer': return 'Gagne ' + stat(e.a, e.h) + ' par ' + fLabel(e.f, true) + ' de ton line-up';
       case 'stat': return e.f ? stat(e.a, e.h) + ' de plus si c\'est un ' + fLabel(e.f, true) : stat(e.a, e.h);
@@ -106,6 +107,21 @@
     return (d.m === 'map' ? 'Terrain : ' : 'Club : ') + d.fx.map(function (x) { return pasText(x, d.m); }).join(' ');
   }
   const MTYPE = { act: 'Action', map: 'Terrain', club: 'Club', obj: 'Objet' };
+  // Résumé court d'une capacité pour sa ligne sur la carte : { i: icône, v: valeur }
+  function abBrief(ab) {
+    const e = ab.fx[0], x = ab.fx.find(function (f) { return f.o === 'dmg' || f.o === 'duel' || f.o === 'exe'; }) || e;
+    if (x.o === 'dmg' || x.o === 'duel') return { i: 'dmg', v: x.n + (x.times > 1 ? '×' + x.times : '') + (x.t === 'allEnemy' || x.t === 'all' ? ' zone' : '') };
+    if (x.o === 'exe') return { i: 'dmg', v: x.d };
+    if (x.o === 'heal') return { i: 'heal', v: '+' + x.n };
+    if (x.o === 'arm') return { i: 'arm', v: x.n };
+    if (x.o === 'buff' || x.o === 'buffPer') return { i: 'buff', v: '+' + (x.a || x.h) };
+    if (x.o === 'freeze') return { i: 'ctrl', v: 'Timeout' };
+    if (x.o === 'silence') return { i: 'ctrl', v: 'Silence' };
+    if (x.o === 'kw') return { i: 'buff', v: KWN[x.k] };
+    if (x.o === 'hype') return { i: 'hype', v: '+' + x.n };
+    if (x.o === 'cdr') return { i: 'buff', v: '⟳−' + x.n };
+    return { i: 'buff', v: '' };
+  }
 
   // ---------- synergies ----------
   function synergies(ids) {
@@ -141,25 +157,27 @@
   function unitOf(st, p, c, i) {
     const d = DEFS[c], kw = {};
     (d.kw || []).forEach(function (k) { kw[k] = true; });
-    return { u: ++st.uid, c: c, o: p, i: i, dmg: 0, da: 0, dh: 0, arm: 0, kw: kw, sil: false, frz: 0, out: false, cd: kw.init ? 0 : d.cap.cd, acts: 0, dead: false, obj: null, sa: 0, sh: 0 };
+    return { u: ++st.uid, c: c, o: p, i: i, dmg: 0, da: 0, dh: 0, arm: 0, kw: kw, sil: false, frz: 0, out: false, cds: d.ab.map(function (a) { return kw.init ? 0 : a.cd; }), dead: false, obj: null, sa: 0, sh: 0 };
   }
   function split(deck) {
     const J = [], M = [];
     (deck || []).forEach(function (c) { const d = DEFS[c]; if (!d) return; (d.k === 'J' ? J : M).push(c); });
     return { J: J, M: M };
   }
+  function defaultPool(rarOk) { return Object.keys(DEFS).map(Number).filter(function (id) { return DEFS[id].k === 'M' && (rarOk || 'CP').indexOf(DEFS[id].r) >= 0; }); }
   function newMatch(deckA, deckB, opts) {
     opts = opts || {};
-    const st = { v: 2, rng: (opts.seed >>> 0) || 1, uid: 0, turn: 0, cur: 0, over: false, res: null, map: null, pl: [] };
+    const st = { v: 3, rng: (opts.seed >>> 0) || 1, uid: 0, turn: 0, cur: 0, over: false, res: null, map: null, pl: [] };
     [deckA, deckB].forEach(function (deck, p) {
-      const s = split(deck);
-      const pl = { name: (opts.names || [])[p] || (p ? 'Adversaire' : 'Toi'), line: [], res: shuffle(st, s.M.slice()), offer: [], hype: 0, inc: 0, club: null, turns: 0, rr: 0, syn: synergies(s.J) };
+      const s = split(deck), pool = ((opts.pools || [])[p] || []).filter(function (id) { return DEFS[id] && DEFS[id].k === 'M'; });
+      const pl = { name: (opts.names || [])[p] || (p ? 'Adversaire' : 'Toi'), line: [], pool: pool.length >= 3 ? pool : defaultPool(), offer: [], hype: 0, inc: 0, club: null, turns: 0, rr: 0, casts: 0, syn: synergies(s.J) };
       s.J.slice(0, LINEUP).forEach(function (c, i) { pl.line.push(unitOf(st, p, c, i)); });
       pl.syn.forEach(function (x) { pl.line.forEach(function (m) { if (x.ids.indexOf(m.c) >= 0) { m.sa += x.a; m.sh += x.h; } }); });
       st.pl.push(pl);
     });
     st.first = st.cur = rnd(st) < .5 ? 0 : 1;
     st.pl[1 - st.first].hype = SECOND_HYPE;
+    st.pl[1 - st.first].line.forEach(function (m) { m.cds = m.cds.map(function (c) { return Math.max(0, c - 1); }); });   // le second joueur a ses recharges avancées d'un tour
     const ev = [{ t: 'start', first: st.first }];
     startTurn(st, st.first, ev);
     st.ev0 = ev;
@@ -186,14 +204,14 @@
   }
   function maxHpOf(st, m) { return Math.max(1, D(m).pv + bonus(st, m)[1]); }
   function hurtOn(st, m) { return !m.sil && (D(m).pas || []).some(function (x) { return x.w === 'hurt'; }) && (maxHpOf(st, m) - m.dmg) * 2 < maxHpOf(st, m); }
+  // bonus de dégâts du joueur (synergies, auras, objets, buffs…) ajouté à ses capacités de dégâts
   function atkOf(st, m) {
-    let a = D(m).atq + bonus(st, m)[0];
+    let a = bonus(st, m)[0];
     if (hurtOn(st, m)) (D(m).pas || []).forEach(function (x) { if (x.w === 'hurt') a += x.a; });
-    return Math.max(0, a);
+    return a;
   }
   function hpOf(st, m) { return maxHpOf(st, m) - m.dmg; }
   function findU(st, u) { for (let p = 0; p < 2; p++) { const m = st.pl[p].line.find(function (x) { return x.u === u; }); if (m) return m; } return null; }
-  function maxActs(m) { return 1; }
 
   // ---------- dégâts, soins ----------
   function damage(st, m, n, ev, src) {
@@ -235,7 +253,13 @@
   function canTarget(st, p, m) { return m && !m.dead && (m.o === p || !m.kw.stealth); }
   function choiceOf(fx) { const e = fx.find(function (x) { return CHOICE[x.t]; }); return e ? CHOICE[e.t] : null; }
   function choiceTargets(st, p, kind, fx) {
-    if (kind === 'e') return alive(st, 1 - p).filter(function (m) { return canTarget(st, p, m); }).map(function (m) { return m.u; });
+    if (kind === 'e') {
+      let l = alive(st, 1 - p).filter(function (m) { return canTarget(st, p, m); });
+      const hurts = fx.some(function (e) { return e.t === 'enemy' && (e.o === 'dmg' || e.o === 'duel' || e.o === 'exe'); });
+      const taunts = l.filter(function (m) { return m.kw.taunt; });
+      if (hurts && taunts.length) l = taunts;
+      return l.map(function (m) { return m.u; });
+    }
     if (kind === 'a') return alive(st, p).map(function (m) { return m.u; });
     return null;
   }
@@ -266,29 +290,37 @@
       }
       case 'revive': {
         const dead = pl.line.filter(function (m) { return m.dead; }).slice(0, e.n);
-        dead.forEach(function (m) { m.dead = false; m.kw = {}; (D(m).kw || []).forEach(function (k) { m.kw[k] = true; }); m.sil = false; m.frz = 0; m.out = false; m.arm = 0; m.cd = D(m).cap.cd; m.acts = 9; m.dmg = 0; m.dmg = Math.round(maxHpOf(st, m) * (1 - e.pct / 100)); ev.push({ t: 'revive', u: m.u }); });
+        dead.forEach(function (m) { m.dead = false; m.kw = {}; (D(m).kw || []).forEach(function (k) { m.kw[k] = true; }); m.sil = false; m.frz = 0; m.out = true; m.arm = 0; m.cds = D(m).ab.map(function (a) { return a.cd; }); m.dmg = 0; m.dmg = Math.round(maxHpOf(st, m) * (1 - e.pct / 100)); ev.push({ t: 'revive', u: m.u }); });
         return;
       }
     }
     const times = e.times || 1;
     for (let k = 0; k < times; k++) {
       const list = autoTargets(st, p, e, self, tgt);
+      const multi = list.length > 1 || e.t === 'allEnemy' || e.t === 'all';
       list.forEach(function (m) {
         switch (e.o) {
-          case 'dmg': damage(st, m, e.n, ev, self ? self.u : null); break;
-          case 'strike': { const dealt = damage(st, m, Math.round(atkOf(st, self) * e.x), ev, self.u); if (self.kw.life) heal(st, self, Math.round(dealt / 2), ev); break; }
-          case 'duel': { const dealt = damage(st, m, Math.round(atkOf(st, self) * 2), ev, self.u); if (self.kw.life) heal(st, self, Math.round(dealt / 2), ev); if (!m.dead && hpOf(st, m) > 0) damage(st, self, Math.round(atkOf(st, m) * .5), ev, m.u); break; }
+          case 'dmg': case 'duel': {
+            if (!self) { damage(st, m, e.n, ev, null); break; }
+            const n = Math.max(0, e.n + (m.o !== self.o ? Math.round(atkOf(st, self) / (multi ? 2 : 1)) : 0));
+            let dealt = 0;
+            if (self.kw.wind && !multi && m.o !== self.o) { const h = Math.round(n * .6); dealt = damage(st, m, h, ev, self.u); if (!m.dead && hpOf(st, m) > 0) dealt += damage(st, m, h, ev, self.u); }
+            else dealt = damage(st, m, n, ev, self.u);
+            if (self.kw.life && m.o !== self.o) heal(st, self, Math.round(dealt / 2), ev);
+            if (e.o === 'duel' && !m.dead && hpOf(st, m) > 0) damage(st, self, Math.round(e.n / 3), ev, m.u);
+            break;
+          }
           case 'heal': heal(st, m, e.n, ev); break;
           case 'buff': m.da += e.a; m.dh += e.h; ev.push({ t: 'buff', u: m.u, a: e.a, h: e.h }); break;
-          case 'kw': if (e.k === 'init') { m.cd = 0; } else m.kw[e.k] = true; ev.push({ t: 'kw', u: m.u, k: e.k }); break;
+          case 'kw': if (e.k === 'init') { m.cds = m.cds.map(function () { return 0; }); } else m.kw[e.k] = true; ev.push({ t: 'kw', u: m.u, k: e.k }); break;
           case 'freeze': m.frz = 1; ev.push({ t: 'freeze', u: m.u }); break;
           case 'silence': m.sil = true; m.kw = {}; ev.push({ t: 'silence', u: m.u }); break;
           case 'arm': m.arm += e.n; ev.push({ t: 'arm', u: m.u, n: e.n }); break;
-          case 'cdr': m.cd = Math.max(0, m.cd - e.n); ev.push({ t: 'cdr', u: m.u, n: e.n }); break;
+          case 'cdr': m.cds = m.cds.map(function (c) { return Math.max(0, c - e.n); }); ev.push({ t: 'cdr', u: m.u, n: e.n }); break;
           case 'exe': if (hpOf(st, m) <= e.n) { m.dmg = maxHpOf(st, m); m.arm = 0; ev.push({ t: 'exe', u: m.u }); } else damage(st, m, e.d, ev, self ? self.u : null); break;
         }
       });
-      if (e.o === 'dmg' || e.o === 'strike' || e.o === 'duel' || e.o === 'exe') resolve(st, ev);
+      if (e.o === 'dmg' || e.o === 'duel' || e.o === 'exe') resolve(st, ev);
     }
   }
   function runFx(st, p, fx, tgt, self, ev) { fx.forEach(function (e) { if (!st.over) runOp(st, p, e, tgt, self, ev); }); resolve(st, ev); }
@@ -296,15 +328,15 @@
   // ---------- tours ----------
   function startTurn(st, p, ev) {
     const pl = st.pl[p];
-    st.turn++; st.cur = p; pl.turns++; pl.rr = 0;
+    st.turn++; st.cur = p; pl.turns++; pl.rr = 0; pl.casts = 0;
     const round = Math.ceil(st.turn / 2);
     ev.push({ t: 'turn', p: p, turn: st.turn, round: round });
-    const gain = Math.min(1 + pl.turns, 4) + pl.inc;
+    const gain = Math.min(pl.turns, 3) + pl.inc;
     pl.hype += gain; ev.push({ t: 'hype', p: p, n: gain, why: 'tour' });
     pl.line.forEach(function (m) {
       if (m.dead) return;
-      m.acts = 0; m.out = m.frz > 0; m.frz = 0;
-      if (m.cd > 0) m.cd--;
+      m.out = m.frz > 0; m.frz = 0;
+      m.cds = m.cds.map(function (c) { return c > 0 ? c - 1 : 0; });
     });
     if (round >= OT) {
       const pct = 0.08 * (round - OT + 1);
@@ -318,16 +350,26 @@
     if (st.map) DEFS[st.map.c].fx.forEach(function (x) { if (x.w === 'start') starts.push([x.fx, null]); });
     starts.forEach(function (s) { if (!st.over) runFx(st, p, s[0], null, s[1], ev); });
     if (st.over) return;
-    deal(st, p, ev);
+    pl.offer = [];
+    if (pl.turns % SHOP_EVERY === 0) deal(st, p, ev);
   }
+  // Boutique : 3 cartes au hasard dans le pool du joueur ; la « chance » (son nombre de tours) rend les raretés plus fréquentes
+  const RW = { C: [10, 0], P: [6, .3], E: [2.5, .5], L: [.6, .35], S: [.4, .3], G: [.2, .25] };
   function deal(st, p, ev) {
-    const pl = st.pl[p];
-    pl.offer = pl.res.splice(0, OFFERS);
-    ev.push({ t: 'offer', p: p, cards: pl.offer.slice() });
+    const pl = st.pl[p], ch = pl.turns, out = [];
+    for (let k = 0; k < OFFERS && pl.pool.length; k++) {
+      const cand = pl.pool.filter(function (id) { return out.indexOf(id) < 0; }); if (!cand.length) break;
+      const w = cand.map(function (id) { const r = RW[DEFS[id].r] || RW.C; return r[0] + r[1] * ch; });
+      let x = rnd(st) * w.reduce(function (a, b) { return a + b; }, 0), i = 0;
+      while (i < cand.length - 1 && x >= w[i]) { x -= w[i]; i++; }
+      out.push(cand[i]);
+    }
+    pl.offer = out;
+    ev.push({ t: 'offer', p: p, cards: out.slice() });
   }
   function endTurn(st, p, ev) {
     const pl = st.pl[p];
-    pl.res = pl.res.concat(pl.offer); pl.offer = [];
+    pl.offer = [];
     pl.line.forEach(function (m) { m.out = false; });
     ev.push({ t: 'endturn', p: p });
     if (st.turn >= MAX_TURNS * 2) { st.over = true; st.res = { w: null }; ev.push({ t: 'end', w: null }); return; }
@@ -335,22 +377,15 @@
   }
 
   // ---------- actions ----------
-  // {t:'atk', from, to} · {t:'cap', from, tgt} · {t:'buy', i, tgt} · {t:'reroll'} · {t:'end'}
-  function tauntBlock(st, p, m) {
-    const foes = alive(st, 1 - p).filter(function (x) { return x.kw.taunt && !x.kw.stealth; });
-    return foes.length && !m.kw.taunt;
+  // {t:'cap', from, k, tgt} · {t:'buy', i, tgt} · {t:'reroll'} · {t:'end'}
+  function canCast(st, p, m, k) {
+    return m && m.o === p && !m.dead && !m.out && D(m).ab[k] && m.cds[k] === 0 && !(st.turn === 1 && st.pl[p].casts >= FIRST_ACTS);
   }
-  function turnActs(st, p) { return st.pl[p].line.reduce(function (s, m) { return s + m.acts; }, 0); }
-  function canAct(st, p, m) { return m && m.o === p && !m.dead && !m.out && m.acts < maxActs(m) && !(st.turn === 1 && turnActs(st, p) >= FIRST_ACTS); }
-  function atkTargets(st, p, m) {
-    if (!canAct(st, p, m) || atkOf(st, m) <= 0) return [];
-    return alive(st, 1 - p).filter(function (x) { return canTarget(st, p, x) && !tauntBlock(st, p, x); }).map(function (x) { return x.u; });
-  }
-  function capTargets(st, p, m) {
-    if (!canAct(st, p, m) || m.cd > 0) return null;
-    const fx = D(m).cap.fx, k = choiceOf(fx);
-    if (!k) return [];
-    return choiceTargets(st, p, k, fx);
+  function capTargets(st, p, m, k) {
+    if (!canCast(st, p, m, k)) return null;
+    const fx = D(m).ab[k].fx, c = choiceOf(fx);
+    if (!c) return [];
+    return choiceTargets(st, p, c, fx);
   }
   function buyTargets(st, p, c) {
     const d = DEFS[c];
@@ -366,19 +401,16 @@
     if (st.cur !== p) return 'Ce n\'est pas ton tour.';
     const pl = st.pl[p];
     if (a.t === 'end') return null;
-    if (a.t === 'reroll') return pl.hype < REROLL ? 'Pas assez de Hype.' : !pl.res.length ? 'Ta réserve est vide.' : pl.rr >= 2 ? 'Deux relances maximum par tour.' : null;
-    if (a.t === 'atk') {
-      const m = findU(st, a.from);
-      if (!canAct(st, p, m)) return m && m.out ? 'Ce joueur est en Timeout ce tour-ci.' : 'Ce joueur a déjà agi.';
-      return atkTargets(st, p, m).indexOf(a.to) >= 0 ? null : 'Cible impossible (Provocation ou Camouflage ?).';
-    }
+    if (a.t === 'reroll') return pl.turns % SHOP_EVERY !== 0 ? 'La boutique est fermée ce tour-ci.' : pl.hype < REROLL ? 'Pas assez de Hype.' : pl.rr >= 2 ? 'Deux relances maximum par tour.' : null;
     if (a.t === 'cap') {
-      const m = findU(st, a.from);
-      if (!canAct(st, p, m)) return m && m.out ? 'Ce joueur est en Timeout ce tour-ci.' : 'Ce joueur a déjà agi.';
-      if (m.cd > 0) return 'Capacité en recharge (' + m.cd + ' tour' + (m.cd > 1 ? 's' : '') + ').';
-      const tg = capTargets(st, p, m);
+      const m = findU(st, a.from), k = a.k | 0;
+      if (!m || m.o !== p || m.dead || !D(m).ab[k]) return 'Capacité introuvable.';
+      if (m.out) return 'Ce joueur est en Timeout ce tour-ci.';
+      if (m.cds[k] > 0) return 'Capacité en recharge (' + m.cds[k] + ' tour' + (m.cds[k] > 1 ? 's' : '') + ').';
+      if (st.turn === 1 && pl.casts >= FIRST_ACTS) return 'Échauffement : ' + FIRST_ACTS + ' capacités maximum au premier tour.';
+      const tg = capTargets(st, p, m, k);
       if (tg.length && tg.indexOf(a.tgt) < 0) return 'Choisis une cible.';
-      if (!tg.length && choiceOf(D(m).cap.fx)) return 'Aucune cible possible.';
+      if (!tg.length && choiceOf(D(m).ab[k].fx)) return 'Aucune cible possible.';
       return null;
     }
     if (a.t === 'buy') {
@@ -397,24 +429,14 @@
     const ev = [], pl = st.pl[p];
     if (a.t === 'end') { endTurn(st, p, ev); return ev; }
     if (a.t === 'reroll') {
-      pl.hype -= REROLL; pl.rr++; pl.res = pl.res.concat(pl.offer); pl.offer = [];
+      pl.hype -= REROLL; pl.rr++; pl.offer = [];
       ev.push({ t: 'reroll', p: p }); deal(st, p, ev); return ev;
     }
-    if (a.t === 'atk') {
-      const m = findU(st, a.from), to = findU(st, a.to);
-      m.acts++; m.kw.stealth = false;
-      ev.push({ t: 'atk', from: m.u, to: to.u });
-      let dealt = 0;
-      if (m.kw.wind) { const n = Math.round(atkOf(st, m) * .6); dealt = damage(st, to, n, ev, m.u); if (!to.dead && hpOf(st, to) > 0) dealt += damage(st, to, n, ev, m.u); }
-      else dealt = damage(st, to, atkOf(st, m), ev, m.u);
-      if (m.kw.life) heal(st, m, Math.round(dealt / 2), ev);
-      resolve(st, ev); return ev;
-    }
     if (a.t === 'cap') {
-      const m = findU(st, a.from), cap = D(m).cap;
-      m.acts++; m.kw.stealth = false; m.cd = cap.cd;
-      ev.push({ t: 'cap', u: m.u, c: m.c, n: cap.n, tgt: a.tgt });
-      runFx(st, p, cap.fx, a.tgt, m, ev); return ev;
+      const m = findU(st, a.from), k = a.k | 0, ab = D(m).ab[k];
+      m.kw.stealth = false; m.cds[k] = ab.cd; pl.casts++;
+      ev.push({ t: 'cap', u: m.u, c: m.c, k: k, n: ab.n, atk: !!ab.atk, tgt: a.tgt });
+      runFx(st, p, ab.fx, a.tgt, m, ev); return ev;
     }
     if (a.t === 'buy') {
       const c = pl.offer[a.i], d = DEFS[c];
@@ -437,8 +459,8 @@
   function clone(st) { return JSON.parse(JSON.stringify(st)); }
   function unitVal(st, m) {
     if (m.dead) return 0;
-    const capReady = m.cd === 0 ? 60 : 30 / (1 + m.cd);
-    return 250 + hpOf(st, m) + m.arm * .8 + atkOf(st, m) * 3.2 + capReady + (m.kw.shield ? atkOf(st, m) * 1.2 + 80 : 0) + (m.kw.taunt ? 40 : 0) + (m.kw.wind ? atkOf(st, m) * .6 : 0) + (m.kw.stealth ? 40 : 0) - (m.frz ? 80 : 0);
+    const ready = m.cds.reduce(function (s, c) { return s + (c === 0 ? 40 : 20 / (1 + c)); }, 0), pw = D(m).atq + atkOf(st, m);
+    return 250 + hpOf(st, m) + m.arm * .8 + pw * 3.2 + ready + (m.kw.shield ? pw * 1.2 + 80 : 0) + (m.kw.taunt ? 40 : 0) + (m.kw.wind ? pw * .6 : 0) + (m.kw.stealth ? 40 : 0) - (m.frz ? 80 : 0);
   }
   function evalFor(st, p) {
     if (st.over) return st.res.w === p ? 1e7 : st.res.w === 1 - p ? -1e7 : 0;
@@ -457,9 +479,10 @@
       (tg.length ? tg : [undefined]).forEach(function (t) { out.push({ t: 'buy', i: i, tgt: t }); });
     });
     pl.line.forEach(function (m) {
-      const ct = capTargets(st, p, m);
-      if (ct) (ct.length ? ct : [undefined]).forEach(function (t) { out.push({ t: 'cap', from: m.u, tgt: t }); });
-      atkTargets(st, p, m).forEach(function (t) { out.push({ t: 'atk', from: m.u, to: t }); });
+      D(m).ab.forEach(function (ab, k) {
+        const ct = capTargets(st, p, m, k);
+        if (ct) (ct.length ? ct : [undefined]).forEach(function (t) { out.push({ t: 'cap', from: m.u, k: k, tgt: t }); });
+      });
     });
     return out.filter(function (a) { return !check(st, p, a); });
   }
@@ -469,15 +492,17 @@
     candidates(st, p).forEach(function (a) {
       const s = clone(st); try { act(s, p, a); } catch (e) { return; }
       let v = evalFor(s, p) - base;
-      if (a.t === 'atk' || a.t === 'cap') v += 25;               // agir vaut mieux que ne rien faire
+      if (a.t === 'cap') v += 25;                                  // agir vaut mieux que ne rien faire
       if (a.t === 'buy' && DEFS[st.pl[p].offer[a.i]].m === 'act' && st.pl[p].hype - DEFS[st.pl[p].offer[a.i]].prix < 0) v -= 999;
       if (v > bv) { bv = v; best = a; }
     });
-    return best && bv > 0 ? best : { t: 'end' };
+    if (best && bv > 0) return best;
+    if (!check(st, p, { t: 'reroll' }) && st.pl[p].hype >= 5) return { t: 'reroll' };   // boutique décevante : on relance
+    return { t: 'end' };
   }
   function aiTurn(st, p, viewFor) {
     const steps = [];
-    for (let k = 0; k < 40 && !st.over && st.cur === p; k++) {
+    for (let k = 0; k < 60 && !st.over && st.cur === p; k++) {
       const a = aiStep(st, p); if (!a) break;
       const ev = act(st, p, a);
       steps.push({ a: a, ev: ev, view: view(st, viewFor === undefined ? 1 - p : viewFor) });
@@ -489,11 +514,14 @@
   // ---------- vue envoyée à un joueur ----------
   function unitView(st, m, p) {
     const mine = m.o === p && st.cur === p && !st.over;
-    const d = D(m), pas = m.sil ? [] : (d.pas || []);
-    return { u: m.u, c: m.c, o: m.o, i: m.i, a: atkOf(st, m), h: Math.max(0, hpOf(st, m)), mh: maxHpOf(st, m), ba: d.atq, bh: d.pv, arm: m.arm,
-      kw: Object.keys(m.kw).filter(function (k) { return m.kw[k] && k !== 'init'; }), sil: m.sil, frz: m.frz, out: m.out, dead: m.dead, cd: m.cd, cdMax: d.cap.cd,
-      acts: m.acts, max: maxActs(m), obj: m.obj, hurt: hurtOn(st, m), sa: m.sa, sh: m.sh,
-      atk: mine ? atkTargets(st, p, m) : [], cap: mine ? capTargets(st, p, m) : null, capK: choiceOf(d.cap.fx) };
+    const d = D(m), bonusDmg = atkOf(st, m);
+    return { u: m.u, c: m.c, o: m.o, i: m.i, a: bonusDmg, h: Math.max(0, hpOf(st, m)), mh: maxHpOf(st, m), bh: d.pv, arm: m.arm,
+      kw: Object.keys(m.kw).filter(function (k) { return m.kw[k] && k !== 'init'; }), sil: m.sil, frz: m.frz, out: m.out, dead: m.dead, obj: m.obj, hurt: hurtOn(st, m), sa: m.sa, sh: m.sh,
+      ab: d.ab.map(function (ab, k) {
+        const b = abBrief(ab), dm = b.i === 'dmg' && bonusDmg ? ab.fx.find(function (f) { return f.o === 'dmg' || f.o === 'duel'; }) : null;
+        return { k: k, n: ab.n, cd: m.cds[k], cdMax: ab.cd, i: b.i, v: dm ? String(dm.n + Math.round(bonusDmg / (dm.t === 'allEnemy' || dm.t === 'all' ? 2 : 1))) + (dm.times > 1 ? '×' + dm.times : '') + (dm.t === 'allEnemy' || dm.t === 'all' ? ' zone' : '') : b.v,
+          up: !!dm, kind: choiceOf(ab.fx), tg: mine ? capTargets(st, p, m, k) : null };
+      }) };
   }
   function view(st, p) {
     const me = st.pl[p];
@@ -501,7 +529,7 @@
       me: p, cur: st.cur, mine: st.cur === p && !st.over, turn: st.turn, round: Math.ceil(st.turn / 2), ot: OT, over: st.over, res: st.res, first: st.first,
       map: st.map ? { c: st.map.c, o: st.map.o } : null,
       pl: st.pl.map(function (pl, i) {
-        return { name: pl.name, hype: pl.hype, inc: pl.inc, club: pl.club, res: pl.res.length + (i === p ? 0 : pl.offer.length), syn: pl.syn, rr: pl.rr,
+        return { name: pl.name, hype: pl.hype, inc: pl.inc, club: pl.club, shopIn: (SHOP_EVERY - (pl.turns + (st.cur === i ? 0 : 1)) % SHOP_EVERY) % SHOP_EVERY, syn: pl.syn, rr: pl.rr, casts: pl.casts,
           line: pl.line.map(function (m) { return unitView(st, m, p); }) };
       }),
       offer: me.offer.map(function (c, i) {
@@ -514,7 +542,7 @@
 
   // ---------- decks ----------
   function deckError(deck, owned) {
-    if (!Array.isArray(deck) || deck.length !== LINEUP + RESERVE) return 'Un deck contient 5 joueurs et 10 autres cartes.';
+    if (!Array.isArray(deck) || deck.length !== LINEUP) return 'Un deck contient exactement 5 joueurs.';
     const n = {}, who = {}; let j = 0;
     for (const c of deck) {
       const d = DEFS[c]; if (!d) return 'Carte inconnue.';
@@ -524,7 +552,7 @@
       if (n[c] > max) return max === 1 ? 'Une seule copie de chaque légendaire, secrète ou GOAT.' : '2 copies maximum par carte.';
       if (owned && (owned[c] || 0) < n[c]) return 'Tu ne possèdes pas assez d\'exemplaires de certaines cartes.';
     }
-    if (j !== LINEUP) return 'Il faut exactement 5 joueurs dans le line-up (tu en as ' + j + ').';
+    if (j !== LINEUP) return 'Un deck ne contient que des joueurs (5).';
     return null;
   }
   function deckFamily(deck) {
@@ -546,16 +574,14 @@
     rand = rand || Math.random;
     const b = BOTS[i == null ? Math.floor(rand() * BOTS.length) : i], all = Object.keys(DEFS).map(function (k) { return DEFS[k]; });
     const pv = function (d) { return d.atq * 4 + d.pv + (d.r === 'G' ? 300 : 'LS'.indexOf(d.r) >= 0 ? 150 : 0) + rand() * 120; };
-    const J = all.filter(function (d) { return d.k === 'J' && b[1](d) && rarOk.indexOf(d.r) >= 0; }).sort(function (x, y) { return pv(y) - pv(x); }).slice(0, 5).map(function (d) { return d.id; });
-    const fam = b[2], M = all.filter(function (d) { return d.k === 'M' && (d.fam === fam || d.fam === 'MULTI') && rarOk.indexOf(d.r) >= 0; })
-      .map(function (d) { return [d, ({ C: 1, P: 1.3, E: 1.6, L: 2, S: 2.2, G: 2.4 })[d.r] + (d.fam === fam ? .8 : 0) - Math.abs(d.prix - 3) * .25 + rand() * 1.5]; })
-      .sort(function (x, y) { return y[1] - x[1]; });
-    const res = [];
-    M.forEach(function (x) { const d = x[0]; for (let k = 0; k < ('LSG'.indexOf(d.r) >= 0 ? 1 : 2) && res.length < RESERVE; k++) res.push(d.id); });
-    return { nom: b[0], deck: J.concat(res) };
+    const J = [], who = {};
+    all.filter(function (d) { return d.k === 'J' && b[1](d) && rarOk.indexOf(d.r) >= 0; }).sort(function (x, y) { return pv(y) - pv(x); })
+      .forEach(function (d) { if (J.length < LINEUP && !who[d.nom]) { who[d.nom] = 1; J.push(d.id); } });
+    const fam = b[2], pool = all.filter(function (d) { return d.k === 'M' && (d.fam === fam || d.fam === 'MULTI') && rarOk.indexOf(d.r) >= 0; }).map(function (d) { return d.id; });
+    return { nom: b[0], deck: J, pool: pool };
   }
 
-  root.CLUTCH = { botDeck: botDeck, BOTS: BOTS, DEFS: DEFS, KWN: KWN, KWTIP: KWTIP, MTYPE: MTYPE, GN: GN, FN: FN, LINEUP: LINEUP, RESERVE: RESERVE, OT: OT, REROLL: REROLL,
+  root.CLUTCH = { botDeck: botDeck, BOTS: BOTS, DEFS: DEFS, KWN: KWN, KWTIP: KWTIP, MTYPE: MTYPE, GN: GN, FN: FN, LINEUP: LINEUP, RESERVE: RESERVE, OT: OT, REROLL: REROLL, SHOP_EVERY: SHOP_EVERY, FIRST_ACTS: FIRST_ACTS, abBrief: abBrief, defaultPool: defaultPool,
     newMatch: newMatch, check: check, act: act, aiStep: aiStep, aiTurn: aiTurn, view: view, cardText: cardText, capText: capText, pasText: pasText, opText: opText,
     deckError: deckError, deckFamily: deckFamily, synergies: synergies, match: match, evalFor: evalFor };
 })(typeof window !== 'undefined' ? window : globalThis);
