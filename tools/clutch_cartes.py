@@ -389,11 +389,64 @@ UPG = [
     (1018, 'Trophée de MVP', 'L', 6, 'trophee', None, P_('stat', a=40, h=200)),
     (1019, 'Frappe orbitale', 'L', 7, 'orbitale', ('Frappe orbitale', 4, [dmg(200, 'allEnemy')]), None),
 ]
+UPG += [
+    (1020, 'Routine d\'échauffement', 'P', 3, 'routine', None, P_('start', fx=[dict(o='charge', el='own', n=2)])),
+    (1021, 'Instinct de tueur', 'E', 5, 'instinct', None, P_('kill', fx=[cdr(5, 'self')])),
+]
 for i, nom, r, prix, ic, ab, pas in UPG:
     d = dict(id=i, k='U', nom=nom, r=r, prix=prix, ic=ic, g='Multi', fam='MULTI', t='Up', tags=[])
     if ab: d['ab'] = dict(n=ab[0], cd=ab[1], fx=ab[2])
     else: d['pas'] = pas
     out.append(d)
+
+# ---------- v4 : éléments (Aim, Rush, Tactique, Mental, Clutch) et dégâts de départ bas ----------
+# Chaque capacité a un élément ; la lancer donne +1 charge de cet élément à l'équipe ; chaque charge ajoute
+# +2 aux dégâts / soins / armure des capacités de cet élément (+1 en zone). Les valeurs de base sont donc basses.
+def elem_of(fx):
+    ops = [e['o'] for e in fx]
+    if 'exe' in ops or 'duel' in ops or any(e.get('t') == 'lowEnemy' for e in fx): return 'clutch'
+    if any(e['o'] == 'dmg' and (e.get('t') in ('allEnemy', 'all', 'randEnemy') or e.get('times')) for e in fx): return 'rush'
+    if any(o in ('freeze', 'cdr', 'buff', 'buffPer', 'silence') for o in ops): return 'tac'
+    if any(o in ('heal', 'arm') for o in ops) or any(e['o'] == 'kw' and e['k'] == 'shield' for e in fx): return 'mental'
+    if 'dmg' not in ops: return 'tac'
+    return 'aim'
+S = 0.3
+def sc(v): return max(5, r5(v * S))
+def scale4(x):
+    if isinstance(x, list):
+        for y in x: scale4(y)
+        return
+    o = x.get('o'); w = x.get('w')
+    if o in ('dmg', 'duel', 'heal', 'arm') and 'n' in x: x['n'] = sc(x['n'])
+    if o == 'exe': x['d'] = sc(x['d'])
+    if (o in ('buff', 'buffPer', 'stat') or w in ('aura', 'solo', 'cond', 'hurt', 'stat')) and x.get('a'): x['a'] = sc(x['a'])
+    if 'fx' in x: scale4(x['fx'])
+EL_FIX = {**{i: 'clutch' for i in (42, 122, 96, 102, 211, 99, 176, 33)},
+          **{i: 'rush' for i in (39, 43, 108, 95, 213, 215, 205, 206, 111, 107)},
+          **{i: 'tac' for i in (97, 130, 89, 175, 116)}}
+for d in out:
+    if d['k'] == 'J':
+        d['el'] = EL_FIX.get(d['id']) or elem_of(d['ab'][1]['fx'])
+        for a in d['ab']:
+            a['el'] = d['el']                            # un élément par carte : toutes ses capacités
+            scale4(a['fx'])
+        scale4(d['pas']); d['atq'] = sc(d['atq'])
+        rows_ = len(d['ab']) + len(d['pas'])
+        if rows_ < 3 and d['el'] == 'clutch': d['pas'].append(dict(w='kill', fx=[cdr(5, 'self')]))
+        elif rows_ < 3 and d['el'] == 'aim' and d['r'] in 'ELSG': d['pas'].append(dict(w='grow', a=3))
+        elif rows_ < 3 and d['el'] == 'mental' and d['r'] in 'LSG': d['pas'].append(dict(w='start', fx=[dict(o='charge', el='mental', n=1)]))
+    elif d['k'] == 'M': scale4(d['fx'])
+    elif d['k'] == 'U':
+        if d.get('ab'): scale4(d['ab']['fx'])           # prend l'élément du joueur qui l'équipe
+        else: scale4(d['pas'])
+# équilibre v4 : les buffs d'équipe se cumulent tout le match → moitié ; N0tail se recharge plus vite
+for d in out:
+    if d['k'] == 'J':
+        for ab_ in d['ab']:
+            for e in ab_['fx']:
+                if e['o'] == 'buff' and e['t'] == 'allAlly' and e.get('a'): e['a'] = max(5, r5(e['a'] / 2))
+byid[180]['ab'][1]['cd'] = 3
+print('éléments', collections.Counter(d['el'] for d in out if d['k'] == 'J'))
 js = ('// Généré par tools/clutch_cartes.py — ne pas modifier à la main.\n'
       '(function (root) {\n  root.CLUTCH_CARDS = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
       '  root.CLUTCH_CLUBS = ' + json.dumps(clubs, ensure_ascii=False) + ';\n'

@@ -230,7 +230,7 @@
       supprimer_deck: function (a) { const d = me(); d.decks = (d.decks || []).filter(function (x) { return x.id !== a.p_id; }); save(d); },
       mon_pvp: function () {
         const d = me(), r = d.pvp || { points: 0, v: 0, l: 0, n: 0, serie: 0 }, fin = new Date(); fin.setMonth(fin.getMonth() + 1, 1); fin.setHours(0, 0, 0, 0);
-        return { saison: new Date().toISOString().slice(0, 7), fin: fin.toISOString(), points: r.points, victoires: r.v, defaites: r.l, nuls: r.n, serie: r.serie, position: 1, depart: !!d.depart, en_cours: d.match && d.match.st.v === 3 && !d.match.st.over ? d.match.id : null, a_recuperer: [] };
+        return { saison: new Date().toISOString().slice(0, 7), fin: fin.toISOString(), points: r.points, victoires: r.v, defaites: r.l, nuls: r.n, serie: r.serie, position: 1, depart: !!d.depart, en_cours: d.match && d.match.st.v === 4 && !d.match.st.over ? d.match.id : null, a_recuperer: [] };
       },
       classement_pvp: function () { const d = load(), r = d && d.pvp; return (r && d.pseudo ? [{ pseudo: d.pseudo, avatar: d.avatar || null, titre: d.titre || 'recrue', points: r.points, victoires: r.v, defaites: r.l }] : []).concat([{ pseudo: 'Nyx', avatar: null, titre: 'legendes', points: 120, victoires: 6, defaites: 3 }]).sort(function (a, b) { return b.points - a.points; }); },
       recuperer_saison: function () { throw new Error('Rien à récupérer pour cette saison.'); },
@@ -240,9 +240,9 @@
         const pack = function (m) { return { id: m.id, seq: m.seq, view: P.view(m.st, 0), adv: m.adv, bot: true, training: !!m.training }; };
         if (a.action === 'queue') return { wait: true };
         if (a.action === 'unqueue') return { ok: true };
-        if (a.action === 'state') return { match: d.match && d.match.st.v === 3 && (!a.id || d.match.id === a.id) ? pack(d.match) : null };
+        if (a.action === 'state') return { match: d.match && d.match.st.v === 4 && (!a.id || d.match.id === a.id) ? pack(d.match) : null };
         if (a.action === 'start') {
-          if (d.match && !d.match.st.over && d.match.st.v === 3) return { match: pack(d.match), resumed: true };
+          if (d.match && !d.match.st.over && d.match.st.v === 4) return { match: pack(d.match), resumed: true };
           const deck = (d.decks || []).find(function (x) { return x.id === a.deck; }); if (!deck) throw new Error('Deck introuvable.');
           const e = P.deckError(deck.cartes, d.col); if (e) throw new Error(e);
           const diff = a.training ? a.diff || 'normal' : 'normal';
@@ -937,10 +937,12 @@
   const FAMN = { FPS: 'FPS', MOBA: 'MOBA', RTS: 'Stratégie', COMBAT: 'Combat', SPORT: 'Rocket League', MULTI: 'Multi-jeux' };
   const cardName = function (cid) { return window.CLUTCH_NAMES[cid] || (PV.DEFS[cid] && PV.DEFS[cid].nom) || ''; };
   // Améliorations de boutique : icône en attendant les visuels (assets/upg/<icône>.webp)
-  const UPI = { casque: '🎧', souris: '🖱️', boisson: '🥤', trousse: '🩹', grenade: '💣', maillot: '👕', chaise: '🪑', clavier: '⌨️', drone: '🛸', megaphone: '📣', ecran: '🖥️', garde: '🛡️', regime: '🥗', mental: '🧠', fusil: '🎯', coach: '📋', contrat: '📜', trophee: '🏆', orbitale: '☄️' };
+  const UPI = { casque: '🎧', souris: '🖱️', boisson: '🥤', trousse: '🩹', grenade: '💣', maillot: '👕', chaise: '🪑', clavier: '⌨️', drone: '🛸', megaphone: '📣', ecran: '🖥️', garde: '🛡️', regime: '🥗', mental: '🧠', fusil: '🎯', coach: '📋', contrat: '📜', trophee: '🏆', orbitale: '☄️', routine: '⏱️', instinct: '🩸' };
+  // visuel absent : on garde l'emoji (pas de gestionnaire en ligne à cause de la CSP)
+  document.addEventListener('error', function (e) { const t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('up-ic')) t.remove(); }, true);
   function upTile(cid) {
     const d = PV.DEFS[cid], r = { C: 'common', P: 'uncommon', E: 'epic', L: 'legend' }[d.r] || 'common';
-    return '<div class="up-tile r-' + r + '"><span class="up-ic">' + (UPI[d.ic] || '◆') + '<img src="assets/upg/' + d.ic + '.webp" alt="" onerror="this.remove()"></span><b>' + esc(d.nom) + '</b><small>' + (d.ab ? 'Capacité · recharge ' + d.ab.cd : 'Passif') + '</small><p>' + esc(PV.cardText(cid)) + '</p></div>';
+    return '<div class="up-tile r-' + r + '"><span class="up-ic">' + (UPI[d.ic] || '◆') + '<img src="assets/upg/' + d.ic + '.webp" alt=""></span><b>' + esc(d.nom) + '</b><small>' + (d.ab ? 'Capacité · recharge ' + d.ab.cd : 'Passif') + '</small><p>' + esc(PV.cardText(cid)) + '</p></div>';
   }
   const GLAB = { CS: 'Counter-Strike', LoL: 'League of Legends', Dota: 'Dota 2', Val: 'Valorant', CoD: 'Call of Duty', RL: 'Rocket League', SC2: 'StarCraft II', BW: 'Brood War', WC3: 'Warcraft III', OW: 'Overwatch', FN: 'Fortnite', Quake: 'Quake', Halo: 'Halo', R6: 'Rainbow Six', Smash: 'Smash Bros.', SF: 'Street Fighter', FGC: 'Jeux de combat', Tekken: 'Tekken', Multi: 'Multi-jeux' };
   const isJ = function (cid) { return PV.DEFS[cid] && PV.DEFS[cid].k === 'J'; };
@@ -1107,6 +1109,8 @@
     $('#dkSyn').innerHTML = '<span title="Les cartes non-joueur de ta collection : la boutique en tire 3 au hasard tous les ' + PV.SHOP_EVERY + ' tours">Boutique <b>' + pool.length + '</b></span>' + Object.keys(ty).map(function (m) { return '<span>' + PV.MTYPE[m] + 's <b>' + ty[m] + '</b></span>'; }).join('');
     const syn = PV.synergies(DK.cards);
     $('#dkPw').innerHTML = syn.length ? syn.map(function (x) { return '<div class="dk-pwb on"><b>' + esc(x.l) + '</b><small>' + (x.a ? '+' + x.a + ' dégâts ' : '') + (x.h ? '+' + x.h + ' PV' : '') + ' pour ces joueurs</small></div>'; }).join('') : '<p class="dk-note">Aucune pour l\'instant.</p>';
+    const ec = {}; DK.cards.forEach(function (c) { const e = PV.DEFS[c] && PV.DEFS[c].el; if (e) ec[e] = (ec[e] || 0) + 1; });
+    if (Object.keys(ec).length) $('#dkPw').insertAdjacentHTML('beforeend', '<div class="dk-pwb on dk-els"><b>Éléments</b><small>' + PV.EL.filter(function (e) { return ec[e]; }).map(function (e) { return elIcon(e) + ' ' + esc(PV.ELN[e]) + ' ×' + ec[e]; }).join(' · ') + '</small></div>');
     $('#dkPwNote').textContent = '2+ joueurs du même jeu, 3+ de la même famille ou 2+ du même club se renforcent.';
     const q = DK.q.trim().toLowerCase();
     const list = CATALOG.filter(function (c) { const d = PV.DEFS[c.id]; return d && d.k === 'J' && owns(c.id) && (!DK.fam || d.fam === DK.fam) && (!q || (c.name + ' ' + c.game).toLowerCase().indexOf(q) >= 0); })
@@ -1351,9 +1355,26 @@
     const syn = pl.syn.map(function (x) { return '<span class="tm-syn" title="' + esc((x.a ? '+' + x.a + ' dégâts ' : '') + (x.h ? '+' + x.h + ' PV' : '')) + '">' + esc(x.l) + '</span>'; }).join('');
     return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hn"><b>' + esc(name) + '</b><small>' + alive + '/5 joueurs en jeu · boutique ' + (pl.shopIn ? 'dans ' + pl.shopIn + ' tour' : 'ouverte') + '</small></span>' +
       '<span class="tm-hype" title="Hype : sert à acheter à la boutique"><b>' + pl.hype + '</b><small>HYPE' + (pl.inc ? ' +' + pl.inc + '/tour' : '') + '</small></span>' +
-      '<span class="tm-tags">' + club + syn + '</span>';
+      chHTML(pl) + '<span class="tm-tags">' + club + syn + '</span>';
   }
   const ABI = { dmg: '⚔', heal: '✚', arm: '⛨', buff: '▲', ctrl: '❄', hype: '★' };
+  // Éléments : de simples étiquettes ; lancer une capacité donne +1 charge de son élément, les charges renforcent cet élément
+  const ELC = { aim: '#ff4b5c', rush: '#ffb020', tac: '#4aa3ff', mental: '#3fd68a', clutch: '#c77dff' };
+  const ELP = {
+    aim: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
+    rush: '<path d="M14 1 4 14h7l-2 9 11-14h-7z" fill="currentColor"/>',
+    tac: '<circle cx="12" cy="6" r="3.6" fill="currentColor"/><path d="M8.5 11h7l1.5 8h-10zM5 20h14v3H5z" fill="currentColor"/>',
+    mental: '<path d="M1.5 12S6 4.5 12 4.5 22.5 12 22.5 12 18 19.5 12 19.5 1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/>',
+    clutch: '<path d="M2 7l5 4 5-7 5 7 5-4-2 12H4zM4 20h16v3H4z" fill="currentColor"/>',
+  };
+  function elIcon(el) { return el && ELP[el] ? '<svg class="el-ic" viewBox="0 0 24 24" aria-hidden="true" style="color:' + ELC[el] + '">' + ELP[el] + '</svg>' : ''; }
+  function chHTML(pl) {
+    const ch = pl.ch || {}, cnt = {}; pl.line.forEach(function (m) { const e = PV.DEFS[m.c].el; if (e) cnt[e] = (cnt[e] || 0) + 1; });
+    return '<span class="tm-ch">' + PV.EL.filter(function (e) { return cnt[e] || ch[e]; }).map(function (e) {
+      const per = (pl.chp || {})[e] || 0, b = Math.round((ch[e] || 0) * per);
+      return '<span class="tm-el" style="--ec:' + ELC[e] + '" title="' + esc(PV.ELN[e] + ' : ' + (ch[e] || 0) + ' charge' + ((ch[e] || 0) > 1 ? 's' : '') + ' → +' + b + ' sur les capacités ' + PV.ELN[e] + ' (+' + String(per).replace('.', ',') + ' par charge, moitié en zone). Chaque capacité ' + PV.ELN[e] + ' lancée donne +1 charge.') + '">' + elIcon(e) + '<b>' + (ch[e] || 0) + '</b></span>';
+    }).join('') + '</span>';
+  }
   const FAMC = { FPS: '#ff6a3d', MOBA: '#4f9dff', RTS: '#62d26f', COMBAT: '#c27bff', SPORT: '#3fd6c8', MULTI: '#d9c27a' };
   const PASN = { aura: 'Aura', solo: 'Solo', cond: 'Duo', hurt: 'Rage', start: 'Chaque tour', death: 'Éliminé' };
   function pasShort(x) {
@@ -1411,7 +1432,7 @@
     const rows = m.ab.map(function (a) {
       const ready = my && a.tg, on = MT.sel && MT.sel.type === 'cap' && MT.sel.from === m.u && MT.sel.k === a.k;
       return '<button type="button" class="pc-row ab i-' + a.i + (ready ? ' ready' : '') + (on ? ' on' : '') + (a.cd ? ' wait' : '') + (a.def.up ? ' upg' : '') + '"' + (mine ? ' data-ab="' + m.u + ':' + a.k + '"' : ' tabindex="-1"') + (ready ? '' : ' aria-disabled="true"') + '>' +
-        '<i>' + ABI[a.i] + '</i><span>' + esc(a.n) + '</span>' +
+        '<i' + (a.el ? ' style="--ec:' + ELC[a.el] + '"' : '') + '>' + ABI[a.i] + '</i><span>' + esc(a.n) + '</span>' +
         '<s class="cd' + (a.cd ? '' : ' ok') + '" style="--p:' + (a.cd ? (1 - a.cd / a.cdMax).toFixed(2) : 1) + '">' + (a.cd ? a.cd : a.cdMax) + '</s></button>';
     }).join('') + (m.sil ? '' : m.pas.map(function (x) { return '<div class="pc-row pas' + (x.up ? ' upg' : '') + '"><span>' + esc(x.up ? cardName(x.up) : PASN[x.w] || 'Passif') + '</span></div>'; }).join(''));
     const pct = m.mh ? Math.max(0, Math.min(100, m.h / m.mh * 100)) : 0;
@@ -1422,6 +1443,7 @@
     return '<div class="' + cls.join(' ') + '" data-id="' + m.u + '" data-cid="' + m.c + '" style="--fc:' + (FAMC[d.fam] || '#999') + '">' +
       '<div class="pc-in">' + art + '<i class="pc-shade"></i>' +
       '<div class="pc-name"><b>' + esc(cardName(m.c)) + '</b></div><span class="pc-gem" title="' + esc(GLAB[d.g] || '') + '">' + esc(PV.GN[d.g] || d.g) + '</span>' +
+      (d.el ? '<span class="pc-el" style="--ec:' + ELC[d.el] + '" title="Élément ' + PV.ELN[d.el] + '">' + elIcon(d.el) + '</span>' : '') +
       (c.rarity === 'legend' || c.rarity === 'secret' || goat ? '<span class="pc-crest">' + (goat ? 'GOAT' : RNOM[c.rarity]) + '</span>' : '') +
       '<div class="pc-rows">' + rows + '</div>' +
       '<div class="pc-hp' + (pct < 35 ? ' low' : pct < 65 ? ' mid' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i><b>' + m.h + '/' + m.mh + '</b>' + (m.arm ? '<span class="pc-arm" title="Armure">⛨ ' + m.arm + '</span>' : '') + '</div>' +
@@ -1433,8 +1455,8 @@
     const d = PV.DEFS[m.c], c = BY_ID[m.c] || {};
     const abs = m.ab.map(function (v, k) {
       const ab = v.def, b = PV.abBrief(ab);
-      return '<section class="pd-ab"><div class="pd-h"><i class="i-' + b.i + '">' + ABI[b.i] + '</i><b>' + esc(ab.n) + (ab.up ? ' <em class="pd-up">' + esc(cardName(ab.up)) + '</em>' : '') + '</b><s class="cd' + (v.cd ? '' : ' ok') + '" style="--p:' + (v.cd ? (1 - v.cd / v.cdMax).toFixed(2) : 1) + '">' + ab.cd + '</s></div>' +
-        '<p>' + esc(PV.capText(ab)) + '</p><small>' + (v.cd ? 'Prête dans ' + v.cd + ' tour' + (v.cd > 1 ? 's' : '') : 'Prête') + ' · se recharge en ' + ab.cd + ' tour' + (ab.cd > 1 ? 's' : '') + (v.up && m.a ? ' · +' + m.a + ' dégâts de bonus' : '') + '</small></section>';
+      return '<section class="pd-ab"><div class="pd-h"><i class="i-' + b.i + '">' + ABI[b.i] + '</i>' + elIcon(v.el) + '<b>' + esc(ab.n) + (ab.up ? ' <em class="pd-up">' + esc(cardName(ab.up)) + '</em>' : '') + '</b><s class="cd' + (v.cd ? '' : ' ok') + '" style="--p:' + (v.cd ? (1 - v.cd / v.cdMax).toFixed(2) : 1) + '">' + ab.cd + '</s></div>' +
+        '<p>' + esc(PV.capText(ab)) + '</p>' + (v.up ? '<p class="pd-now">Maintenant : <b>' + esc(v.v) + '</b> (charges ' + esc(PV.ELN[v.el] || '') + ' et bonus compris)</p>' : '') + '<small>' + (v.cd ? 'Prête dans ' + v.cd + ' tour' + (v.cd > 1 ? 's' : '') : 'Prête') + ' · se recharge en ' + ab.cd + ' tour' + (ab.cd > 1 ? 's' : '') + (v.i === 'dmg' && m.a ? ' · +' + m.a + ' dégâts de bonus' : '') + '</small></section>';
     }).join('');
     const pas = m.sil ? '<section class="pd-ab neg"><div class="pd-h"><b>Silence</b></div><p>Ses passifs et mots-clés sont désactivés.</p></section>' : m.pas.map(function (x) { return '<section class="pd-ab pas"><div class="pd-h"><i>◆</i><b>' + esc(x.up ? cardName(x.up) : PASN[x.w] || 'Passif') + '</b></div><p>' + esc(PV.pasText(x)) + '</p></section>'; }).join('');
     const kws = m.kw.map(function (k) { return '<p><b>' + esc(PV.KWN[k]) + '</b> ' + esc(PV.KWTIP[k]) + '</p>'; }).join('');
@@ -1445,7 +1467,7 @@
     if (m.a > 0) st.push('<p class="pos"><b>+' + m.a + ' dégâts</b> sur ses capacités de dégâts' + (m.sa ? ' (dont synergies +' + m.sa + ')' : '') + '.</p>');
     if (m.mh > m.bh) st.push('<p class="pos"><b>+' + (m.mh - m.bh) + ' PV max</b>' + (m.sh ? ' (dont synergies +' + m.sh + ')' : '') + '.</p>');
     if (m.obj) st.push('<p class="pos"><b>' + esc(cardName(m.obj)) + '</b> ' + esc(PV.cardText(m.obj).replace(/^Objet à équiper : /, '')) + '</p>');
-    return '<div class="pd r-' + (c.rarity || 'common') + '" style="--fc:' + (FAMC[d.fam] || '#999') + '"><header>' + (c.img ? '<img src="' + c.img + '" alt="">' : '') + '<div><b>' + esc(cardName(m.c)) + '</b><small>' + esc((GLAB[d.g] || '') + ' · ' + (RNOM[c.rarity] || '')) + '</small></div>' +
+    return '<div class="pd r-' + (c.rarity || 'common') + '" style="--fc:' + (FAMC[d.fam] || '#999') + '"><header>' + (c.img ? '<img src="' + c.img + '" alt="">' : '') + '<div><b>' + esc(cardName(m.c)) + '</b><small>' + (d.el ? elIcon(d.el) + ' ' + esc(PV.ELN[d.el]) + ' · ' : '') + esc((GLAB[d.g] || '') + ' · ' + (RNOM[c.rarity] || '')) + '</small></div>' +
       '<span class="pd-hp">' + m.h + '<small>/' + m.mh + ' PV</small></span></header>' + abs + pas +
       (kws ? '<section class="pd-kw">' + kws + '</section>' : '') + (st.length ? '<section class="pd-st">' + st.join('') + '</section>' : '') + '</div>';
   }

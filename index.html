@@ -1860,6 +1860,17 @@
   .pc-shade { background: linear-gradient(180deg, rgba(0,0,0,.6) 0, transparent 15%, transparent 48%, rgba(0,0,0,.35) 62%, rgba(0,0,0,.78) 100%); }
   .pc-name { padding: .45em .6em; } .pc-name b { font: 900 .9em/1.1 'Archivo', sans-serif; letter-spacing: .08em; }
   .pc-gem { top: auto; bottom: auto; left: .4em; top: .4em; }
+  .el-ic { width: 1em; height: 1em; display: inline-block; vertical-align: -.15em; flex: none; }
+  .pc-el { position: absolute; z-index: 6; right: .4em; top: .35em; width: 1.75em; height: 1.75em; display: grid; place-items: center; border-radius: 50%; font-size: .9em;
+    background: radial-gradient(circle, rgba(12,10,20,.92) 58%, color-mix(in srgb, var(--ec) 70%, #000) 100%); box-shadow: 0 0 0 1.5px var(--ec), 0 0 8px color-mix(in srgb, var(--ec) 60%, transparent), 0 1px 4px rgba(0,0,0,.7); }
+  .pc-el .el-ic { width: 1.05em; height: 1.05em; }
+  .pc-row > i[style] { box-shadow: 0 0 0 1.6px var(--ec), 0 0 6px color-mix(in srgb, var(--ec) 55%, transparent); }
+  .pm-hero .tm-ch { display: flex; gap: 5px; flex-wrap: wrap; }
+  .pm-hero .tm-el { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 6px; border-radius: 99px; font: 800 12px/1 'Archivo', sans-serif; color: #fff; cursor: help;
+    background: color-mix(in srgb, var(--ec) 16%, rgba(10,8,18,.7)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ec) 55%, transparent); }
+  .pm-hero .tm-el .el-ic { width: 14px; height: 14px; }
+  .pd-now { color: #c9ffd9; } .pd-now b { color: #fff; }
+  .pd-h .el-ic { width: 1.1em; height: 1.1em; margin-right: .3em; }
   .pc-crest { position: absolute; z-index: 5; left: 50%; top: 3.6em; transform: translateX(-50%); font: 800 .5em/1 'Barlow', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #ffe7a8; text-shadow: 0 1px 3px #000; white-space: nowrap; }
   .pc.r-secret .pc-crest { color: #ffd1f1; } .pc.r-goat .pc-crest { color: #fff; }
   .pc .pc-kw { position: absolute; z-index: 6; right: .55em; top: 2.9em; }
@@ -2188,6 +2199,7 @@
       <div class="ar-rules-in">
         <div><b>Ton deck</b><p><b>5 joueurs</b> de ta collection (ton line-up). Un même joueur une seule fois.</p></div>
         <div><b>Ton tour</b><p>Chaque joueur a 1 à 3 lignes sur sa carte : des <i>capacités</i> (attaque, soin, armure…) et des <i>passifs</i>. Clique sur une capacité prête (qui brille), puis sur sa cible : tu peux lancer <b>toutes</b> tes capacités prêtes, dans l'ordre que tu veux. Le cercle indique dans combien de tours une capacité revient.</p></div>
+        <div><b>Les éléments</b><p>Chaque joueur a un élément : <i>Aim</i>, <i>Rush</i>, <i>Tactique</i>, <i>Mental</i> ou <i>Clutch</i> (pastille en haut à droite de la carte). Chaque capacité lancée donne <b>+1 charge</b> de son élément à ton équipe, et chaque charge renforce les dégâts, soins et armure de cet élément pour tout le match (+3 par charge si un seul joueur a cet élément, jusqu'à +1 si les 5 l'ont ; moitié en zone). Les dégâts partent bas puis montent : empile tes charges !</p></div>
         <div><b>La Hype et la boutique</b><p>Tu gagnes de la Hype à chaque tour (1, puis 2, puis 3), et +3 quand un de tes joueurs est éliminé. Tous les 2 tours, la <b>boutique s'ouvre en grand</b> au début de ton tour : 3 offres au hasard. Surtout de l'<i>équipement</i> (casque, souris, contrat de star…) qui ajoute une capacité ou un passif à un de tes joueurs (3 lignes maximum : sinon tu choisis laquelle remplacer), parfois une carte non-joueur de ta collection. Achète ou passe avant de jouer. Plus le match avance, plus les offres sont rares. Relance pour 1 Hype.</p></div>
         <div><b>Les synergies</b><p>2 joueurs ou plus du même jeu, 3 ou plus de la même famille, 2 ou plus du même club : ils gagnent des dégâts et des PV pour tout le match. Les joueurs <i>Solo</i> (StarCraft…) préfèrent être seuls de leur jeu.</p></div>
         <div><b>Le début</b><p>Le premier joueur est tiré au sort. L'autre commence avec ses recharges avancées d'un tour et +2 Hype.</p></div>
@@ -2485,8 +2497,8 @@
 <script src="data/origines.js?v=213192ae"></script>
 <script src="js/vendor/supabase.js?v=43b205e2"></script>
 <script src="config.js?v=0e2600ff"></script>
-<script src="js/clutch-data.js?v=74575858"></script>
-<script src="js/clutch-engine.js?v=dde39169"></script>
-<script src="js/app.js?v=c01f2037"></script>
+<script src="js/clutch-data.js?v=3b7e4d34"></script>
+<script src="js/clutch-engine.js?v=2a14e5d8"></script>
+<script src="js/app.js?v=3941c48d"></script>
 </body>
 </html>

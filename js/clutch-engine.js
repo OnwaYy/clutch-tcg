@@ -15,6 +15,11 @@
   const DEFS = {}; (root.CLUTCH_CARDS || []).forEach(function (d) { DEFS[d.id] = d; });
   const CLUBS = root.CLUTCH_CLUBS || {};
   const LINEUP = 5, RESERVE = 0, SHOP_EVERY = 2, FIRST_ACTS = (root.CLUTCH_FIRST_ACTS != null ? root.CLUTCH_FIRST_ACTS : 99), OFFERS = 3, KO_HYPE = 3, SECOND_HYPE = 2, OT = 10, MAX_TURNS = 60, REROLL = 1;
+  // Éléments : lancer une capacité donne +1 charge de son élément à l'équipe ; chaque charge ajoute +CH_K
+  // aux dégâts / soins / armure des capacités de cet élément (+CH_K/2 en zone ou en coups multiples).
+  // Un élément n'a pas d'effet propre : il sert seulement à cumuler les charges.
+  const EL = ['aim', 'rush', 'tac', 'mental', 'clutch'], CH_K = 2, CH_MAX = 999;
+  const ELN = { aim: 'Aim', rush: 'Rush', tac: 'Tactique', mental: 'Mental', clutch: 'Clutch' };
   const KWN = { taunt: 'Provocation', shield: 'Bouclier', stealth: 'Camouflage', wind: 'Double frappe', life: 'Vol de vie', init: 'Initiative' };
   const KWTIP = {
     taunt: 'Les dégâts adverses sur une cible doivent le viser en premier.', shield: 'Annule entièrement les prochains dégâts reçus.',
@@ -75,6 +80,7 @@
       case 'silence': return 'Réduit ' + T + ' au silence (il perd ses mots-clés et ses passifs)';
       case 'arm': return e.t === 'self' ? 'Gagne ' + e.n + ' d\'armure' : 'Donne ' + e.n + ' d\'armure à ' + T;
       case 'hype': return '+' + e.n + ' Hype';
+      case 'charge': return '+' + e.n + ' charge' + (e.n > 1 ? 's' : '') + ' ' + (e.el === 'own' ? 'de son élément' : ELN[e.el]);
       case 'inc': return '+' + e.n + ' Hype à chaque tour';
       case 'cdr': return (e.n >= 5 ? 'Recharge entièrement les capacités de ' : 'Avance de ' + e.n + ' tour' + (e.n > 1 ? 's' : '') + ' les capacités de ') + T;
       case 'exe': return 'Élimine un ennemi qui a ' + e.n + ' PV ou moins, sinon lui inflige ' + e.d + ' dégâts';
@@ -98,6 +104,8 @@
       case 'stat': return stat(x.a, x.h) + '.';
       case 'mult': return 'Multiplie par ' + x.x + ' tous les dégâts qu\'il inflige.';
       case 'haste': return 'Ses capacités se rechargent un tour plus vite.';
+      case 'kill': return 'Quand il élimine un ennemi : ' + sentence(x.fx.map(opText)).replace(/^./, function (c) { return c.toLowerCase(); }).replace('recharge entièrement les capacités de lui-même', 'toutes ses capacités sont rechargées');
+      case 'grow': return 'Chaque capacité lancée lui donne +' + x.a + ' dégâts jusqu\'à la fin du match.';
       case 'kw': return 'Gagne ' + KWN[x.k] + ' : ' + KWTIP[x.k].charAt(0).toLowerCase() + KWTIP[x.k].slice(1);
     }
     return '';
@@ -135,21 +143,21 @@
     const games = by(function (d) { return [d.g]; });
     Object.keys(games).forEach(function (g) {
       const n = games[g].length; if (n < 2) return;
-      const b = n >= 5 ? [40, 150] : n >= 4 ? [30, 120] : n >= 3 ? [20, 60] : [0, 60];
+      const b = n >= 5 ? [10, 150] : n >= 4 ? [10, 120] : n >= 3 ? [5, 60] : [0, 60];
       out.push({ k: 'g', l: n + ' joueurs ' + (GN[g] || g), a: b[0], h: b[1], ids: games[g] });
     });
     const fams = by(function (d) { return [d.fam]; });
     Object.keys(fams).forEach(function (f) {
       const n = fams[f].length; if (n < 3) return;
       if (fams[f].every(function (id) { return DEFS[id].g === DEFS[fams[f][0]].g; })) return;   // déjà compté par jeu
-      const b = n >= 5 ? [30, 60] : [15, 0];
+      const b = n >= 5 ? [10, 60] : [5, 0];
       out.push({ k: 'f', l: n + ' joueurs ' + (FN[f] || f), a: b[0], h: b[1], ids: fams[f] });
     });
     const clubs = by(function (d) { return (d.tags || []).filter(function (t) { return t.indexOf('club:') === 0; }); });
     const best = {};
     Object.keys(clubs).forEach(function (c) {
       const n = clubs[c].length; if (n < 2) return;
-      const b = n >= 3 ? [30, 100] : [20, 60];
+      const b = n >= 3 ? [10, 100] : [5, 60];
       clubs[c].forEach(function (id) { if (!best[id] || best[id].a < b[0]) best[id] = { c: c, n: n, a: b[0], h: b[1] }; });
     });
     const grp = {};
@@ -173,23 +181,29 @@
   function defaultPool(rarOk) { return Object.keys(DEFS).map(Number).filter(function (id) { return DEFS[id].k === 'M' && (rarOk || 'CP').indexOf(DEFS[id].r) >= 0; }); }
   function newMatch(deckA, deckB, opts) {
     opts = opts || {};
-    const st = { v: 3, rng: (opts.seed >>> 0) || 1, uid: 0, turn: 0, cur: 0, over: false, res: null, map: null, pl: [] };
+    const st = { v: 4, rng: (opts.seed >>> 0) || 1, uid: 0, turn: 0, cur: 0, over: false, res: null, map: null, pl: [] };
     [deckA, deckB].forEach(function (deck, p) {
       const s = split(deck), pool = ((opts.pools || [])[p] || []).filter(function (id) { return DEFS[id] && DEFS[id].k === 'M'; });
-      const pl = { name: (opts.names || [])[p] || (p ? 'Adversaire' : 'Toi'), line: [], pool: pool.length >= 3 ? pool : defaultPool(), offer: [], hype: 0, inc: 0, club: null, turns: 0, rr: 0, casts: 0, syn: synergies(s.J) };
+      const pl = { name: (opts.names || [])[p] || (p ? 'Adversaire' : 'Toi'), line: [], pool: pool.length >= 3 ? pool : defaultPool(), offer: [], hype: 0, inc: 0, club: null, turns: 0, rr: 0, casts: 0, syn: synergies(s.J), ch: chZero() };
       s.J.slice(0, LINEUP).forEach(function (c, i) { pl.line.push(unitOf(st, p, c, i)); });
       pl.syn.forEach(function (x) { pl.line.forEach(function (m) { if (x.ids.indexOf(m.c) >= 0) { m.sa += x.a; m.sh += x.h; } }); });
       st.pl.push(pl);
     });
     st.first = st.cur = rnd(st) < .5 ? 0 : 1;
     st.pl[1 - st.first].hype = SECOND_HYPE;
-    st.pl[1 - st.first].line.forEach(function (m) { m.cds = m.cds.map(function (c) { return Math.max(0, c - 1); }); });   // le second joueur a ses recharges avancées d'un tour
     const ev = [{ t: 'start', first: st.first }];
     startTurn(st, st.first, ev);
     st.ev0 = ev;
     return st;
   }
 
+  function chZero() { const o = {}; EL.forEach(function (e) { o[e] = 0; }); return o; }
+  // bonus par charge : plus il y a de joueurs de cet élément dans ton line-up, plus les charges montent vite, donc moins chacune rapporte
+  const CH_PER = [0, 3, 2, 1.5, 1.25, 1];
+  function elCount(st, p, el) { return st.pl[p].line.filter(function (m) { return D(m).el === el; }).length; }
+  function perCh(st, p, el) { return CH_PER[Math.min(5, Math.max(1, elCount(st, p, el)))]; }
+  function chOf(st, p, el) { const c = st.pl[p].ch; return el && c ? (c[el] || 0) * perCh(st, p, el) / 2 : 0; }
+  function addCh(st, p, el, n, ev) { const pl = st.pl[p]; if (!pl.ch) pl.ch = chZero(); if (!el || !(el in pl.ch) || !n) return; n = Math.min(n, CH_MAX - pl.ch[el]); if (n <= 0) return; pl.ch[el] += n; ev.push({ t: 'charge', p: p, el: el, n: n }); }
   // ---------- stats ----------
   function alive(st, p) { return st.pl[p].line.filter(function (m) { return !m.dead; }); }
   function bonus(st, m) {
@@ -226,7 +240,7 @@
   function damage(st, m, n, ev, src) {
     if (!m || m.dead || n <= 0) return 0;
     if (m.kw.shield) { m.kw.shield = false; ev.push({ t: 'shield', u: m.u }); return 0; }
-    const a = Math.min(m.arm, n); m.arm -= a; n -= a; m.dmg += n;
+    const a = Math.min(m.arm, n); m.arm -= a; n -= a; m.dmg += n; if (src != null) m.hit = src;
     ev.push({ t: 'dmg', u: m.u, n: n, arm: a, src: src });
     return n + a;
   }
@@ -242,6 +256,10 @@
       dying.forEach(function (m) {
         m.dead = true; m.arm = 0; ev.push({ t: 'die', u: m.u, c: m.c, o: m.o });
         st.pl[m.o].hype += KO_HYPE; ev.push({ t: 'hype', p: m.o, n: KO_HYPE, why: 'ko' });
+      });
+      dying.forEach(function (m) {
+        const k = typeof m.hit === 'number' ? findU(st, m.hit) : null;
+        if (k && k.o !== m.o && !k.dead && !k.sil) k.pasl.forEach(function (x) { if (x.w === 'kill') x.fx.forEach(function (e) { runOp(st, k.o, e, null, k, ev); }); });
       });
       dying.forEach(function (m) { if (!m.sil) m.pasl.forEach(function (x) { if (x.w === 'death') x.fx.forEach(function (e) { runOp(st, m.o, e, null, m, ev); }); }); });
     }
@@ -288,9 +306,10 @@
     }
     return [];
   }
-  function runOp(st, p, e, tgt, self, ev) {
+  function runOp(st, p, e, tgt, self, ev, el) {
     const pl = st.pl[p];
     switch (e.o) {
+      case 'charge': addCh(st, p, e.el === 'own' ? (el || (self && D(self).el)) : e.el, e.n, ev); return;
       case 'hype': pl.hype += e.n; ev.push({ t: 'hype', p: p, n: e.n }); return;
       case 'inc': pl.inc += e.n; ev.push({ t: 'inc', p: p, n: e.n }); return;
       case 'buffPer': {
@@ -307,11 +326,12 @@
     for (let k = 0; k < times; k++) {
       const list = autoTargets(st, p, e, self, tgt);
       const multi = list.length > 1 || e.t === 'allEnemy' || e.t === 'all';
+      const eb = chOf(st, p, el) * (multi || times > 1 ? CH_K / 2 : CH_K);
       list.forEach(function (m) {
         switch (e.o) {
           case 'dmg': case 'duel': {
-            if (!self) { damage(st, m, e.n, ev, null); break; }
-            const n = Math.max(0, Math.round((e.n + (m.o !== self.o ? Math.round(atkOf(st, self) / (multi ? 2 : 1)) : 0)) * (m.o !== self.o ? multOf(self) : 1)));
+            if (!self) { damage(st, m, e.n + eb, ev, null); break; }
+            const n = Math.max(0, Math.round((e.n + eb + (m.o !== self.o ? Math.round(atkOf(st, self) / (multi ? 2 : 1)) : 0)) * (m.o !== self.o ? multOf(self) : 1)));
             let dealt = 0;
             if (self.kw.wind && !multi && m.o !== self.o) { const h = Math.round(n * .6); dealt = damage(st, m, h, ev, self.u); if (!m.dead && hpOf(st, m) > 0) dealt += damage(st, m, h, ev, self.u); }
             else dealt = damage(st, m, n, ev, self.u);
@@ -319,20 +339,20 @@
             if (e.o === 'duel' && !m.dead && hpOf(st, m) > 0) damage(st, self, Math.round(e.n / 3), ev, m.u);
             break;
           }
-          case 'heal': heal(st, m, e.n, ev); break;
+          case 'heal': heal(st, m, e.n + eb, ev); break;
           case 'buff': m.da += e.a; m.dh += e.h; ev.push({ t: 'buff', u: m.u, a: e.a, h: e.h }); break;
           case 'kw': if (e.k === 'init') { m.cds = m.cds.map(function () { return 0; }); } else m.kw[e.k] = true; ev.push({ t: 'kw', u: m.u, k: e.k }); break;
           case 'freeze': m.frz = 1; ev.push({ t: 'freeze', u: m.u }); break;
           case 'silence': m.sil = true; m.kw = {}; ev.push({ t: 'silence', u: m.u }); break;
-          case 'arm': m.arm += e.n; ev.push({ t: 'arm', u: m.u, n: e.n }); break;
+          case 'arm': m.arm += e.n + eb; ev.push({ t: 'arm', u: m.u, n: e.n + eb }); break;
           case 'cdr': m.cds = m.cds.map(function (c) { return Math.max(0, c - e.n); }); ev.push({ t: 'cdr', u: m.u, n: e.n }); break;
-          case 'exe': if (hpOf(st, m) <= e.n) { m.dmg = maxHpOf(st, m); m.arm = 0; ev.push({ t: 'exe', u: m.u }); } else damage(st, m, e.d, ev, self ? self.u : null); break;
+          case 'exe': if (hpOf(st, m) <= e.n) { m.dmg = maxHpOf(st, m); m.arm = 0; ev.push({ t: 'exe', u: m.u }); } else damage(st, m, e.d + eb, ev, self ? self.u : null); break;
         }
       });
       if (e.o === 'dmg' || e.o === 'duel' || e.o === 'exe') resolve(st, ev);
     }
   }
-  function runFx(st, p, fx, tgt, self, ev) { fx.forEach(function (e) { if (!st.over) runOp(st, p, e, tgt, self, ev); }); resolve(st, ev); }
+  function runFx(st, p, fx, tgt, self, ev, el) { fx.forEach(function (e) { if (!st.over) runOp(st, p, e, tgt, self, ev, el); }); resolve(st, ev); }
 
   // ---------- tours ----------
   function startTurn(st, p, ev) {
@@ -458,7 +478,12 @@
       const m = findU(st, a.from), k = a.k | 0, ab = m.abl[k];
       m.kw.stealth = false; m.cds[k] = hasPas(m, 'haste') ? Math.max(1, ab.cd - 1) : ab.cd; pl.casts++;
       ev.push({ t: 'cap', u: m.u, c: m.c, k: k, n: ab.n, atk: !!ab.atk, tgt: a.tgt });
-      runFx(st, p, ab.fx, a.tgt, m, ev); return ev;
+      runFx(st, p, ab.fx, a.tgt, m, ev, ab.el);
+      if (!st.over) {
+        addCh(st, p, ab.el, 1, ev);
+        if (!m.dead && !m.sil) m.pasl.forEach(function (x) { if (x.w === 'grow') { m.da += x.a; ev.push({ t: 'buff', u: m.u, a: x.a, h: 0 }); } });
+      }
+      return ev;
     }
     if (a.t === 'buy') {
       const c = pl.offer[a.i], d = DEFS[c];
@@ -469,7 +494,7 @@
         if (full) {          // remplace une ligne : les capacités d'abord, puis les passifs
           if (a.slot < m.abl.length) { m.abl.splice(a.slot, 1); m.cds.splice(a.slot, 1); } else m.pasl.splice(a.slot - m.abl.length, 1);
         }
-        if (d.ab) { m.abl.push(Object.assign({}, d.ab, { up: c })); m.cds.push(0); }
+        if (d.ab) { m.abl.push(Object.assign({}, d.ab, { up: c, el: D(m).el })); m.cds.push(0); }
         else { m.pasl.push(Object.assign({}, d.pas, { up: c })); if (d.pas.w === 'kw') m.kw[d.pas.k] = true; }
         m.up.push(c);
         ev.push({ t: 'up', u: m.u, c: c, slot: full ? a.slot : null }); resolve(st, ev); return ev;
@@ -500,6 +525,8 @@
     st.pl[p].line.forEach(function (m) { s += unitVal(st, m); });
     st.pl[1 - p].line.forEach(function (m) { s -= unitVal(st, m) * 1.15; });
     s += st.pl[p].hype * 35 + st.pl[p].inc * 120;
+    const ch = st.pl[p].ch || {};
+    st.pl[p].line.forEach(function (m) { if (!m.dead) m.abl.forEach(function (ab) { if (ab.el) s += (ch[ab.el] || 0) * CH_K * 1.6 / ab.cd; }); });
     if (st.pl[p].club) s += 60; if (st.map && st.map.o === p) s += 20;
     return s;
   }
@@ -556,9 +583,16 @@
       kw: Object.keys(m.kw).filter(function (k) { return m.kw[k] && k !== 'init'; }), sil: m.sil, frz: m.frz, out: m.out, dead: m.dead, obj: m.obj, hurt: hurtOn(st, m), sa: m.sa, sh: m.sh,
       pas: m.sil ? [] : m.pasl, rows: rowsOf(m), mult: multOf(m), up: m.up,
       ab: m.abl.map(function (ab, k) {
-        const b = abBrief(ab), dm = b.i === 'dmg' && bonusDmg ? ab.fx.find(function (f) { return f.o === 'dmg' || f.o === 'duel'; }) : null;
-        return { k: k, n: ab.n, cd: m.cds[k], cdMax: ab.cd, i: b.i, v: dm ? String(dm.n + Math.round(bonusDmg / (dm.t === 'allEnemy' || dm.t === 'all' ? 2 : 1))) + (dm.times > 1 ? '×' + dm.times : '') + (dm.t === 'allEnemy' || dm.t === 'all' ? ' zone' : '') : b.v,
-          up: !!dm, kind: choiceOf(ab.fx), tg: mine ? capTargets(st, p, m, k) : null, def: ab };
+        const b = abBrief(ab), x = ab.fx.find(function (f) { return f.o === 'dmg' || f.o === 'duel' || f.o === 'exe'; }) || ab.fx[0];
+        const zone = x.t === 'allEnemy' || x.t === 'all', many = zone || x.times > 1 || x.t === 'randEnemy';
+        const eb = chOf(st, m.o, ab.el) * (many ? CH_K / 2 : CH_K);
+        let v = b.v, up = false;
+        if (b.i === 'dmg') {
+          const add = eb + (x.o !== 'exe' ? Math.round(bonusDmg / (zone ? 2 : 1)) : 0), base = x.o === 'exe' ? x.d : x.n;
+          v = String(Math.round((base + add) * (x.o !== 'exe' ? multOf(m) : 1))) + (x.times > 1 ? '×' + x.times : '') + (zone ? ' zone' : ''); up = add > 0 || multOf(m) > 1;
+        } else if ((b.i === 'heal' || b.i === 'arm') && eb) { v = (b.i === 'heal' ? '+' : '') + (x.n + eb); up = true; }
+        return { k: k, n: ab.n, cd: m.cds[k], cdMax: ab.cd, i: b.i, v: v, el: ab.el || null,
+          up: up, kind: choiceOf(ab.fx), tg: mine ? capTargets(st, p, m, k) : null, def: ab };
       }) };
   }
   function view(st, p) {
@@ -567,7 +601,7 @@
       me: p, cur: st.cur, mine: st.cur === p && !st.over, turn: st.turn, round: Math.ceil(st.turn / 2), ot: OT, over: st.over, res: st.res, first: st.first,
       map: st.map ? { c: st.map.c, o: st.map.o } : null,
       pl: st.pl.map(function (pl, i) {
-        return { name: pl.name, hype: pl.hype, inc: pl.inc, club: pl.club, shop: !!pl.shop, shopIn: (SHOP_EVERY - (pl.turns + (st.cur === i ? 0 : 1)) % SHOP_EVERY) % SHOP_EVERY, syn: pl.syn, rr: pl.rr, casts: pl.casts,
+        return { name: pl.name, hype: pl.hype, inc: pl.inc, club: pl.club, shop: !!pl.shop, shopIn: (SHOP_EVERY - (pl.turns + (st.cur === i ? 0 : 1)) % SHOP_EVERY) % SHOP_EVERY, syn: pl.syn, rr: pl.rr, casts: pl.casts, ch: pl.ch || chZero(), chp: (function () { const o = {}; EL.forEach(function (e) { o[e] = perCh(st, i, e); }); return o; })(),
           line: pl.line.map(function (m) { return unitView(st, m, p); }) };
       }),
       offer: me.offer.map(function (c, i) {
@@ -619,7 +653,7 @@
     return { nom: b[0], deck: J, pool: pool };
   }
 
-  root.CLUTCH = { botDeck: botDeck, BOTS: BOTS, DEFS: DEFS, KWN: KWN, KWTIP: KWTIP, MTYPE: MTYPE, GN: GN, FN: FN, LINEUP: LINEUP, RESERVE: RESERVE, OT: OT, REROLL: REROLL, SHOP_EVERY: SHOP_EVERY, FIRST_ACTS: FIRST_ACTS, abBrief: abBrief, defaultPool: defaultPool,
+  root.CLUTCH = { EL: EL, ELN: ELN, CH_K: CH_K, botDeck: botDeck, BOTS: BOTS, DEFS: DEFS, KWN: KWN, KWTIP: KWTIP, MTYPE: MTYPE, GN: GN, FN: FN, LINEUP: LINEUP, RESERVE: RESERVE, OT: OT, REROLL: REROLL, SHOP_EVERY: SHOP_EVERY, FIRST_ACTS: FIRST_ACTS, abBrief: abBrief, defaultPool: defaultPool,
     newMatch: newMatch, check: check, act: act, aiStep: aiStep, aiTurn: aiTurn, view: view, cardText: cardText, capText: capText, pasText: pasText, opText: opText,
     deckError: deckError, deckFamily: deckFamily, synergies: synergies, match: match, evalFor: evalFor };
 })(typeof window !== 'undefined' ? window : globalThis);
