@@ -364,3 +364,39 @@ js = ('// Généré par tools/clutch_cartes.py — ne pas modifier à la main.\n
       '})(typeof window !== \'undefined\' ? window : globalThis);\n')
 (ROOT / 'js/clutch-data.js').write_text(js, encoding='utf-8')
 (ROOT / 'js/clutch-data.json').write_text(json.dumps({'cards': out, 'clubs': clubs}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+# ---------- améliorations de boutique (équipement) : une capacité ou un passif à poser sur un joueur ----------
+def P_(w, **k): return dict(w=w, **k)
+UPG = [
+    # id, nom, rareté, prix, icône, capacité (nom, recharge, effets) ou passif
+    (1001, 'Casque pro', 'C', 3, 'casque', None, P_('stat', a=0, h=150)),
+    (1002, 'Souris pro', 'C', 3, 'souris', None, P_('stat', a=25, h=0)),
+    (1003, 'Boisson énergisante', 'C', 2, 'boisson', None, P_('start', fx=[heal(60, 'self')])),
+    (1004, 'Trousse de soin', 'C', 3, 'trousse', ('Soin d\'équipe', 3, [heal(100, 'allAlly')]), None),
+    (1005, 'Grenade', 'C', 3, 'grenade', ('Grenade', 3, [dmg(90, 'allEnemy')]), None),
+    (1006, 'Maillot officiel', 'P', 3, 'maillot', None, P_('stat', a=15, h=90)),
+    (1007, 'Chaise gaming', 'P', 4, 'chaise', None, P_('start', fx=[arm(50, 'self')])),
+    (1008, 'Clavier mécanique', 'P', 4, 'clavier', None, P_('haste')),
+    (1009, 'Drone de repérage', 'P', 4, 'drone', ('Repérage', 2, [dmg(160, 'lowEnemy')]), None),
+    (1010, 'Mégaphone', 'P', 4, 'megaphone', ('Shotcall', 3, [buff(20, 0, 'allAlly')]), None),
+    (1011, 'Écran 360 Hz', 'E', 5, 'ecran', None, P_('kw', k='wind')),
+    (1012, 'Garde du corps', 'E', 5, 'garde', None, P_('kw', k='taunt')),
+    (1013, 'Régime de champion', 'E', 5, 'regime', None, P_('kw', k='life')),
+    (1014, 'Mental d\'acier', 'E', 5, 'mental', None, P_('hurt', a=80, h=0)),
+    (1015, 'Fusil de précision', 'E', 5, 'fusil', ('Tir de précision', 3, [dmg(300)]), None),
+    (1016, 'Coach personnel', 'E', 5, 'coach', None, P_('start', fx=[hype(1)])),
+    (1017, 'Contrat de star', 'L', 7, 'contrat', None, P_('mult', x=2)),
+    (1018, 'Trophée de MVP', 'L', 6, 'trophee', None, P_('stat', a=40, h=200)),
+    (1019, 'Frappe orbitale', 'L', 7, 'orbitale', ('Frappe orbitale', 4, [dmg(200, 'allEnemy')]), None),
+]
+for i, nom, r, prix, ic, ab, pas in UPG:
+    d = dict(id=i, k='U', nom=nom, r=r, prix=prix, ic=ic, g='Multi', fam='MULTI', t='Up', tags=[])
+    if ab: d['ab'] = dict(n=ab[0], cd=ab[1], fx=ab[2])
+    else: d['pas'] = pas
+    out.append(d)
+js = ('// Généré par tools/clutch_cartes.py — ne pas modifier à la main.\n'
+      '(function (root) {\n  root.CLUTCH_CARDS = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
+      '  root.CLUTCH_CLUBS = ' + json.dumps(clubs, ensure_ascii=False) + ';\n'
+      '})(typeof window !== \'undefined\' ? window : globalThis);\n')
+(ROOT / 'js/clutch-data.js').write_text(js, encoding='utf-8')
+(ROOT / 'js/clutch-data.json').write_text(json.dumps({'cards': out, 'clubs': clubs}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')

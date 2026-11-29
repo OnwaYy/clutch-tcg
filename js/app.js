@@ -935,7 +935,13 @@
   function tierOf(p) { let i = 0; TIERS.forEach(function (t, k) { if (p >= t[0]) i = k; }); return { nom: TIERS[i][1], min: TIERS[i][0], next: TIERS[i + 1] ? TIERS[i + 1][0] : null, nextNom: TIERS[i + 1] ? TIERS[i + 1][1] : null }; }
   const rankBadge = function (nom, sm) { return '<span class="rk-badge tier tier-' + nom + (sm ? ' sm' : '') + '"><b>' + nom.charAt(0) + '</b></span>'; };
   const FAMN = { FPS: 'FPS', MOBA: 'MOBA', RTS: 'Stratégie', COMBAT: 'Combat', SPORT: 'Rocket League', MULTI: 'Multi-jeux' };
-  const cardName = function (cid) { return window.CLUTCH_NAMES[cid] || ''; };
+  const cardName = function (cid) { return window.CLUTCH_NAMES[cid] || (PV.DEFS[cid] && PV.DEFS[cid].nom) || ''; };
+  // Améliorations de boutique : icône en attendant les visuels (assets/upg/<icône>.webp)
+  const UPI = { casque: '🎧', souris: '🖱️', boisson: '🥤', trousse: '🩹', grenade: '💣', maillot: '👕', chaise: '🪑', clavier: '⌨️', drone: '🛸', megaphone: '📣', ecran: '🖥️', garde: '🛡️', regime: '🥗', mental: '🧠', fusil: '🎯', coach: '📋', contrat: '📜', trophee: '🏆', orbitale: '☄️' };
+  function upTile(cid) {
+    const d = PV.DEFS[cid], r = { C: 'common', P: 'uncommon', E: 'epic', L: 'legend' }[d.r] || 'common';
+    return '<div class="up-tile r-' + r + '"><span class="up-ic">' + (UPI[d.ic] || '◆') + '</span><b>' + esc(d.nom) + '</b><small>' + (d.ab ? 'Capacité · recharge ' + d.ab.cd : 'Passif') + '</small><p>' + esc(PV.cardText(cid)) + '</p></div>';
+  }
   const GLAB = { CS: 'Counter-Strike', LoL: 'League of Legends', Dota: 'Dota 2', Val: 'Valorant', CoD: 'Call of Duty', RL: 'Rocket League', SC2: 'StarCraft II', BW: 'Brood War', WC3: 'Warcraft III', OW: 'Overwatch', FN: 'Fortnite', Quake: 'Quake', Halo: 'Halo', R6: 'Rainbow Six', Smash: 'Smash Bros.', SF: 'Street Fighter', FGC: 'Jeux de combat', Tekken: 'Tekken', Multi: 'Multi-jeux' };
   const isJ = function (cid) { return PV.DEFS[cid] && PV.DEFS[cid].k === 'J'; };
   function typeLine(cid) {
@@ -967,6 +973,7 @@
   // Grande carte + explication des mots-clés et des termes
   const TERMS = { 'Timeout': 'le joueur passe sa prochaine action.', 'silence': 'il perd ses mots-clés et ses passifs.', 'armure': 'absorbe les dégâts avant les PV.', 'Hype': 'la monnaie du match : elle sert à acheter au Mercato.', 'Solo': 'les joueurs de jeux en 1 contre 1 brillent seuls.' };
   const bigCard = function (cid) {
+    if (PV.DEFS[cid] && PV.DEFS[cid].k === 'U') return '<div class="gbig-w">' + upTile(cid) + '</div>';
     const d = PV.DEFS[cid], txt = PV.cardText(cid) + (d.k === 'J' ? ' ' + d.ab.map(PV.capText).join(' ') : '');
     let tips = (d.k === 'J' ? d.kw.map(function (k) { return '<p><b>' + PV.KWN[k] + '</b>' + esc(PV.KWTIP[k]) + '</p>'; }).join('') : '<p><b>' + PV.MTYPE[d.m] + '</b>' + esc({ act: 'effet immédiat, la carte est ensuite défaussée.', map: 'remplace le terrain : son effet vaut pour les deux équipes.', club: 'ton club : un passif d\'équipe permanent (un seul à la fois).', obj: 'à attacher à un de tes joueurs (un objet par joueur).' }[d.m]) + '</p>');
     Object.keys(TERMS).forEach(function (k) { if (txt.indexOf(k) >= 0) tips += '<p><b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>' + TERMS[k] + '</p>'; });
@@ -1367,8 +1374,8 @@
     if (m.obj) out.push({ cl: 'k-obj', t: 'Objet', d: cardName(m.obj) + ' : ' + PV.cardText(m.obj).replace(/^Objet à équiper : /, '').replace(/\.$/, ''), pos: 1 });
     if (m.a > 0) out.push({ cl: 'k-buff', t: 'Bonus', d: '+' + m.a + ' dégâts sur ses capacités', pos: 1 });
     if (m.mh > m.bh) out.push({ cl: 'k-buff', t: 'Bonus', d: '+' + (m.mh - m.bh) + ' PV max', pos: 1 });
-    d.ab.forEach(function (ab, k) { const cd = m.ab[k].cd; out.push({ cl: 'k-cap', t: ab.n, d: (cd ? 'prête dans ' + cd + ' tour' + (cd > 1 ? 's' : '') : 'prête') + ' · recharge ' + ab.cd + ' : ' + PV.capText(ab).replace(/\.$/, '') }); });
-    if (!m.sil) d.pas.forEach(function (x) { out.push({ cl: 'k-aura', t: PASN[x.w] || 'Passif', d: PV.pasText(x).replace(/^Solo : /, '').replace(/\.$/, '') }); });
+    m.ab.forEach(function (v2, k) { const ab = v2.def, cd = v2.cd; out.push({ cl: 'k-cap', t: ab.n, d: (cd ? 'prête dans ' + cd + ' tour' + (cd > 1 ? 's' : '') : 'prête') + ' · recharge ' + ab.cd + ' : ' + PV.capText(ab).replace(/\.$/, '') }); });
+    if (!m.sil) m.pas.forEach(function (x) { out.push({ cl: 'k-aura', t: PASN[x.w] || 'Passif', d: PV.pasText(x).replace(/^Solo : /, '').replace(/\.$/, '') }); });
     return out;
   }
   function findUnit(id) { if (!MT.v) return null; for (const pl of MT.v.pl) { const m = pl.line.find(function (x) { return String(x.u) === String(id); }); if (m) return m; } return null; }
@@ -1403,10 +1410,10 @@
     if (my && m.ab.some(function (a) { return a.tg; })) cls.push('can');
     const rows = m.ab.map(function (a) {
       const ready = my && a.tg, on = MT.sel && MT.sel.type === 'cap' && MT.sel.from === m.u && MT.sel.k === a.k;
-      return '<button type="button" class="pc-row ab i-' + a.i + (ready ? ' ready' : '') + (on ? ' on' : '') + (a.cd ? ' wait' : '') + '"' + (mine ? ' data-ab="' + m.u + ':' + a.k + '"' : ' tabindex="-1"') + (ready ? '' : ' aria-disabled="true"') + '>' +
+      return '<button type="button" class="pc-row ab i-' + a.i + (ready ? ' ready' : '') + (on ? ' on' : '') + (a.cd ? ' wait' : '') + (a.def.up ? ' upg' : '') + '"' + (mine ? ' data-ab="' + m.u + ':' + a.k + '"' : ' tabindex="-1"') + (ready ? '' : ' aria-disabled="true"') + '>' +
         '<i>' + ABI[a.i] + '</i><span>' + esc(a.n) + '</span>' +
         '<s class="cd' + (a.cd ? '' : ' ok') + '" style="--p:' + (a.cd ? (1 - a.cd / a.cdMax).toFixed(2) : 1) + '">' + (a.cd ? a.cd : a.cdMax) + '</s></button>';
-    }).join('') + (m.sil ? '' : d.pas.map(function (x) { return '<div class="pc-row pas"><span>' + esc(PASN[x.w] || 'Passif') + '</span></div>'; }).join(''));
+    }).join('') + (m.sil ? '' : m.pas.map(function (x) { return '<div class="pc-row pas' + (x.up ? ' upg' : '') + '"><span>' + esc(x.up ? cardName(x.up) : PASN[x.w] || 'Passif') + '</span></div>'; }).join(''));
     const pct = m.mh ? Math.max(0, Math.min(100, m.h / m.mh * 100)) : 0;
     const kw = m.kw.length ? '<span class="pc-kw">' + m.kw.map(function (k) { return '<i class="k-' + k + '">' + esc(PV.KWN[k]) + '</i>'; }).join('') + '</span>' : '';
     const slug = (c.name || '').toLowerCase();
@@ -1424,12 +1431,12 @@
   // Fiche détaillée au survol : chaque capacité avec sa recharge et ce qu'elle fait, passifs, mots-clés, état
   function detailHTML(m) {
     const d = PV.DEFS[m.c], c = BY_ID[m.c] || {};
-    const abs = d.ab.map(function (ab, k) {
-      const v = m.ab[k], b = PV.abBrief(ab);
-      return '<section class="pd-ab"><div class="pd-h"><i class="i-' + b.i + '">' + ABI[b.i] + '</i><b>' + esc(ab.n) + '</b><s class="cd' + (v.cd ? '' : ' ok') + '" style="--p:' + (v.cd ? (1 - v.cd / v.cdMax).toFixed(2) : 1) + '">' + ab.cd + '</s></div>' +
+    const abs = m.ab.map(function (v, k) {
+      const ab = v.def, b = PV.abBrief(ab);
+      return '<section class="pd-ab"><div class="pd-h"><i class="i-' + b.i + '">' + ABI[b.i] + '</i><b>' + esc(ab.n) + (ab.up ? ' <em class="pd-up">' + esc(cardName(ab.up)) + '</em>' : '') + '</b><s class="cd' + (v.cd ? '' : ' ok') + '" style="--p:' + (v.cd ? (1 - v.cd / v.cdMax).toFixed(2) : 1) + '">' + ab.cd + '</s></div>' +
         '<p>' + esc(PV.capText(ab)) + '</p><small>' + (v.cd ? 'Prête dans ' + v.cd + ' tour' + (v.cd > 1 ? 's' : '') : 'Prête') + ' · se recharge en ' + ab.cd + ' tour' + (ab.cd > 1 ? 's' : '') + (v.up && m.a ? ' · +' + m.a + ' dégâts de bonus' : '') + '</small></section>';
     }).join('');
-    const pas = m.sil ? '<section class="pd-ab neg"><div class="pd-h"><b>Silence</b></div><p>Ses passifs et mots-clés sont désactivés.</p></section>' : d.pas.map(function (x) { return '<section class="pd-ab pas"><div class="pd-h"><i>◆</i><b>' + esc(PASN[x.w] || 'Passif') + '</b></div><p>' + esc(PV.pasText(x)) + '</p></section>'; }).join('');
+    const pas = m.sil ? '<section class="pd-ab neg"><div class="pd-h"><b>Silence</b></div><p>Ses passifs et mots-clés sont désactivés.</p></section>' : m.pas.map(function (x) { return '<section class="pd-ab pas"><div class="pd-h"><i>◆</i><b>' + esc(x.up ? cardName(x.up) : PASN[x.w] || 'Passif') + '</b></div><p>' + esc(PV.pasText(x)) + '</p></section>'; }).join('');
     const kws = m.kw.map(function (k) { return '<p><b>' + esc(PV.KWN[k]) + '</b> ' + esc(PV.KWTIP[k]) + '</p>'; }).join('');
     const st = [];
     if (m.dead) st.push('<p class="neg"><b>Éliminé</b> peut revenir avec un Remplaçant.</p>');
@@ -1450,6 +1457,8 @@
     if (MT.busy) return '';
     if (s && s.type === 'cap') { const m = findUnit(s.from); return 'Clique sur la cible de « ' + (m ? m.ab[s.k].n : '') + ' ». Échap pour annuler.'; }
     if (s && s.type === 'buy') return 'Clique sur la cible de la carte. Échap pour annuler.';
+    if (MT.pick) return 'Choisis le joueur qui reçoit « ' + cardName(v.offer[MT.pick.i].c) + ' ». Échap pour revenir à la boutique.';
+    if (v.pl[v.me].shop && !MT.shopHide) return 'La boutique est ouverte : achète ou passe pour jouer.';
     const me = v.pl[v.me], acts = me.line.some(function (m) { return m.ab.some(function (a) { return a.tg; }); }), buy = v.offer.some(function (o) { return o.ok; });
     if (acts && buy) return 'Clique sur une capacité prête (qui brille) pour la lancer. La boutique est ouverte.';
     if (acts) return 'Clique sur une capacité prête (qui brille), puis sur sa cible. Tu peux toutes les lancer.';
@@ -1457,6 +1466,7 @@
     return 'Plus rien à jouer : clique sur « Fin du tour ».';
   }
   function targetsOfSel() {
+    if (MT.pick && MT.pick.u == null) { const o = MT.v.offer[MT.pick.i]; return o ? o.tg : []; }
     const s = MT.sel; if (!s) return [];
     if (s.type === 'cap') { const m = findUnit(s.from); return m && m.ab[s.k] && m.ab[s.k].tg ? m.ab[s.k].tg : []; }
     const o = MT.v.offer[s.i]; return o && o.tg ? o.tg : [];
@@ -1474,7 +1484,7 @@
     if (!MT.hist) return;
     const me = e.p === MT.v.me, who = me ? 'me' : 'foe';
     if (e.t === 'turn') histPush({ sep: true, html: (me ? 'Ton tour' : 'Tour de ' + esc(foeName())) + ' · manche ' + e.round });
-    else if (e.t === 'buy') histPush({ who: who, ic: { act: '✨', map: '🗺', club: '🛡', obj: '◆' }[e.m], html: (me ? 'Tu achètes ' : esc(foeName()) + ' achète ') + hCard(e.c), sub: [] });
+    else if (e.t === 'buy') histPush({ who: who, ic: { act: '✨', map: '🗺', club: '🛡', obj: '◆', up: '🛒' }[e.m], html: (me ? 'Tu achètes ' : esc(foeName()) + ' achète ') + hCard(e.c), sub: [] });
     else if (e.t === 'cap') histPush({ who: hOwner(e.u) === MT.v.me ? 'me' : 'foe', ic: e.atk ? '⚔️' : '✦', html: hName(e.u) + ' lance <b>' + esc(e.n) + '</b>' + (e.tgt ? ' sur ' + hName(e.tgt) : ''), sub: [] });
     else if (e.t === 'atk') histPush({ who: hOwner(e.from) === MT.v.me ? 'me' : 'foe', ic: '⚔️', html: hName(e.from) + ' attaque ' + hName(e.to), sub: [] });
     else if (e.t === 'dmg') histSub('d', hName(e.u) + ' −' + (e.n + (e.arm || 0)) + (e.src === 'ot' ? ' (prolongation)' : ''));
@@ -1489,7 +1499,7 @@
     else if (e.t === 'shield') histSub('k', hName(e.u) + ' perd son Bouclier');
     else if (e.t === 'kw') histSub('k', hName(e.u) + ' gagne ' + esc(PV.KWN[e.k]));
     else if (e.t === 'cdr') histSub('k', hName(e.u) + ' recharge plus vite');
-    else if (e.t === 'obj') histSub('k', hName(e.u) + ' équipe ' + hCard(e.c));
+    else if (e.t === 'obj' || e.t === 'up') histSub('k', hName(e.u) + ' reçoit ' + hCard(e.c));
     else if (e.t === 'hype' && e.why === 'ko') histSub('k', (me ? 'Tu gagnes' : esc(foeName()) + ' gagne') + ' +' + e.n + ' Hype');
     else if (e.t === 'ot') histPush({ who: 'me', ic: '⏱', html: 'Prolongation : chaque joueur perd ' + e.pct + ' % de ses PV max', sub: [] });
     else if (e.t === 'forfeit' || e.t === 'afk') histPush({ who: who, ic: '🏳️', html: (me ? 'Tu abandonnes' : esc(foeName()) + (e.t === 'afk' ? ' ne répond plus' : ' abandonne')), sub: [] });
@@ -1511,14 +1521,33 @@
   $('#pmHistBtn').addEventListener('click', function () { histToggle(); });
   $('#pmHistX').addEventListener('click', function () { histToggle(false); });
   function shopHTML(v) {
-    const me = v.pl[v.me], n = v.offer.length;
+    const me = v.pl[v.me];
     const map = v.map ? '<span class="pm-map" data-cid="' + v.map.c + '" tabindex="0"><small>Terrain</small><b>' + esc(cardName(v.map.c)) + '</b><em>' + esc(PV.cardText(v.map.c).replace(/^Terrain : /, '')) + '</em></span>' : '<span class="pm-map none"><small>Terrain</small><b>Aucun</b></span>';
-    const head = '<div class="pm-merc-h"><b>Boutique</b><small>' + me.hype + ' Hype</small>' +
-      (n || (v.mine && !me.shopIn) ? '<button type="button" class="pm-reroll" data-reroll' + (v.canReroll && !MT.busy ? '' : ' disabled') + ' title="3 nouvelles cartes au hasard">↻ Relancer · ' + PV.REROLL + '</button>' : '') + '</div>';
-    const body = n ? '<div class="pm-offers">' + v.offer.map(function (o, i) {
-      return '<div class="pm-offer' + (o.ok && !MT.busy ? ' ok' : ' no') + (MT.sel && MT.sel.type === 'buy' && MT.sel.i === i ? ' sel' : '') + '" data-buy="' + i + '" data-cid="' + o.c + '">' + gcHTML(o.c) + '<div class="pm-oi"><b>' + esc(cardName(o.c)) + '</b><small>' + esc(PV.MTYPE[PV.DEFS[o.c].m] + ' · ' + PV.cardText(o.c).replace(/^(Terrain|Club|Objet à équiper) : /, '')) + '</small><span class="pm-price">' + o.prix + ' Hype</span></div></div>';
-    }).join('') + '</div>' : '<p class="pm-merc-empty">' + (v.mine ? (me.shopIn ? 'Ouverte dans ' + me.shopIn + ' tour.' : 'Plus rien en boutique.') : 'Fermée pendant le tour adverse.') + '<br><small>3 cartes au hasard parmi tes cartes non-joueur, tous les ' + PV.SHOP_EVERY + ' tours. Plus le match avance, plus elles sont rares.</small></p>';
-    return head + body + map;
+    const st = me.shop && v.mine ? '<button type="button" class="btn btn-gold btn-sm" data-shop-open>Boutique ouverte</button>' : '<p class="pm-merc-empty">' + (v.mine && me.shopIn === 0 ? 'Boutique terminée pour ce tour.' : 'Ouverte dans ' + (me.shopIn || PV.SHOP_EVERY) + ' tour' + ((me.shopIn || PV.SHOP_EVERY) > 1 ? 's' : '') + '.') + '<small>Tous les ' + PV.SHOP_EVERY + ' tours : 3 offres au hasard (équipement à poser sur un joueur, ou une carte de ta collection).</small></p>';
+    return '<div class="pm-merc-h"><b>Boutique</b><small>' + me.hype + ' Hype</small></div>' + st + map;
+  }
+  // La boutique s'ouvre en grand au début du tour : on achète (ou on passe) avant de jouer
+  function shopModal(v) {
+    const me = v.pl[v.me], pk = MT.pick;
+    if (!v.mine || !me.shop || MT.busy || pk || MT.shopHide) return '';
+    return '<div class="sm-box"><header><b>Boutique</b><span class="sm-hype">' + me.hype + ' <small>HYPE</small></span></header>' +
+      '<p class="sm-sub">Achète une amélioration et pose-la sur un de tes joueurs, ou passe. Les offres disparaissent à la fin du tour.</p>' +
+      '<div class="sm-offers">' + (v.offer.length ? v.offer.map(function (o, i) {
+        const d = PV.DEFS[o.c];
+        return '<button type="button" class="sm-offer' + (o.ok ? '' : ' no') + '" data-buy="' + i + '" data-cid="' + o.c + '">' + (d.k === 'U' ? upTile(o.c) : '<div class="sm-card">' + gcHTML(o.c) + '<small>' + esc(PV.MTYPE[d.m] + ' · ' + PV.cardText(o.c).replace(/^(Terrain|Club|Objet à équiper) : /, '')) + '</small></div>') +
+          '<span class="sm-price' + (o.prix > me.hype ? ' no' : '') + '">' + o.prix + ' Hype</span></button>';
+      }).join('') : '<p class="sm-empty">Plus rien à acheter.</p>') + '</div>' +
+      '<footer><button type="button" class="btn btn-ghost" data-reroll' + (v.canReroll ? '' : ' disabled') + '>↻ Relancer · ' + PV.REROLL + ' Hype</button>' +
+      '<button type="button" class="btn btn-ghost" data-shop-hide>Voir le terrain</button><button type="button" class="btn btn-gold" data-shop-done>' + (me.rr || v.offer.length < 3 ? 'Terminer' : 'Passer') + '</button></footer></div>';
+  }
+  // Remplacer une ligne quand le joueur choisi a déjà 3 lignes
+  function slotModal(v) {
+    const pk = MT.pick; if (!pk || pk.u == null) return '';
+    const m = findUnit(pk.u); if (!m) return '';
+    const rows = m.ab.map(function (a) { return '<button type="button" class="btn btn-dark" data-slot="' + a.k + '">' + ABI[a.i] + ' ' + esc(a.n) + '</button>'; })
+      .concat(m.pas.map(function (x, j) { return '<button type="button" class="btn btn-dark" data-slot="' + (m.ab.length + j) + '">◆ ' + esc(x.up ? cardName(x.up) : PASN[x.w] || 'Passif') + '</button>'; }));
+    return '<div class="sm-box sm-slot"><header><b>' + esc(cardName(m.c)) + ' a déjà 3 lignes</b></header><p class="sm-sub">Quelle ligne remplacer par « ' + esc(cardName(v.offer[pk.i].c)) + ' » ?</p><div class="sm-slots">' + rows.join('') + '</div>' +
+      '<footer><button type="button" class="btn btn-ghost" data-pick-cancel>Annuler</button></footer></div>';
   }
   function renderMatch() {
     const v = MT.v; if (!v) return;
@@ -1530,6 +1559,8 @@
     $('#pmFoeBoard').innerHTML = foe.line.map(unitHTML).join('');
     $('#pmMyBoard').innerHTML = me.line.map(unitHTML).join('');
     $('#pmHand').innerHTML = shopHTML(v);
+    let sm = $('#pmShopModal'); if (!sm) { sm = document.createElement('div'); sm.id = 'pmShopModal'; sm.className = 'sm'; $('#pvpMatch').appendChild(sm); }
+    const smh = MT.pick && MT.pick.u != null ? slotModal(v) : shopModal(v); sm.innerHTML = smh; sm.hidden = !smh;
     const anyMove = v.mine && (me.line.some(function (m) { return m.ab.some(function (a) { return a.tg; }); }) || v.offer.some(function (o) { return o.ok; }));
     const btn = $('#pmEnd'); btn.disabled = !v.mine || MT.busy || v.over; btn.textContent = v.mine ? 'Fin du tour' : 'Tour adverse'; btn.classList.toggle('ready', v.mine && !anyMove && !MT.busy);
     const tag = $('#pmTurnTag'); tag.textContent = (v.over ? 'Match terminé' : v.mine ? 'Ton tour' : 'Tour de ' + foeName()) + (v.round >= v.ot && !v.over ? ' · PROLONGATION' : '') + timerText(); tag.classList.toggle('mine', v.mine && !v.over);
@@ -1556,7 +1587,8 @@
       await playSteps(r.steps);
       MT.v = r.view; MT.busy = false; renderMatch();
       if (r.res != null) { await wait(700); endScreen(r.res, r.fin); return; }
-      if (a.t === 'end' && MT.v.mine) turnBanner(true);
+      if (a.t === 'end') { MT.shopHide = false; MT.pick = null; if (MT.v.mine) turnBanner(true); }
+      if (a.t === 'buy' && MT.sel && MT.sel.type === 'buy') MT.sel = null;
       if (MT.live && !MT.polling) pollLive();
     } catch (e) {
       toast(e.message, true);
@@ -1575,6 +1607,26 @@
   $('#pvpMatch').addEventListener('click', function (e) {
     $('#pmPrev').hidden = true;
     if (MT.busy || !MT.v || !MT.v.mine) return;
+    // --- boutique ---
+    if (e.target.closest('[data-shop-done]')) { MT.pick = null; MT.shopHide = false; doAct({ t: 'shop' }); return; }
+    if (e.target.closest('[data-shop-hide]')) { MT.shopHide = true; renderMatch(); return; }
+    if (e.target.closest('[data-shop-open]')) { MT.shopHide = false; renderMatch(); return; }
+    if (e.target.closest('[data-pick-cancel]')) { MT.pick = null; renderMatch(); return; }
+    const sl = e.target.closest('[data-slot]');
+    if (sl && MT.pick) { const pk = MT.pick; MT.pick = null; doAct({ t: 'buy', i: pk.i, tgt: pk.u, slot: +sl.dataset.slot }); return; }
+    const so = e.target.closest('#pmShopModal [data-buy]');
+    if (so) {
+      const i = +so.dataset.buy, o = MT.v.offer[i];
+      if (o.prix > MT.v.pl[MT.v.me].hype) { toast('Pas assez de Hype (' + o.prix + ' requis).', true); return; }
+      if (o.up || (o.tg && o.tg.length)) { if (o.up) { MT.pick = { i: i, u: null }; renderMatch(); } else { MT.sel = { type: 'buy', i: i }; MT.shopHide = true; renderMatch(); } return; }
+      doAct({ t: 'buy', i: i }); return;
+    }
+    if (MT.pick && MT.pick.u == null) {
+      const n2 = e.target.closest('#pmMyBoard .pc[data-id]');
+      if (n2) { const m = findUnit(+n2.dataset.id); if (m && !m.dead) { if (m.rows >= 3) { MT.pick.u = m.u; renderMatch(); } else { const pk = MT.pick; MT.pick = null; doAct({ t: 'buy', i: pk.i, tgt: m.u }); } } return; }
+      return;
+    }
+    if (MT.v.pl[MT.v.me].shop && !MT.shopHide && !e.target.closest('#pmEnd')) return;
     const row = e.target.closest('[data-ab]'), node = e.target.closest('.pc[data-id]'), tg = targetsOfSel();
     // 1) clic sur une cible valide (la carte, ou n'importe où dessus)
     const nid = node ? +node.dataset.id : null;
@@ -1601,7 +1653,7 @@
     MT.sel = null; renderMatch();
   });
   $('#pmEnd').addEventListener('click', function () { if (MT.v && MT.v.mine && !MT.busy) doAct({ t: 'end' }); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && MT.sel && !$('#pvpMatch').hidden) { MT.sel = null; renderMatch(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (MT.sel || MT.pick) && !$('#pvpMatch').hidden) { MT.sel = null; MT.pick = null; MT.shopHide = false; renderMatch(); } });
   // aperçu de la carte survolée (ordinateur) ou appui long (mobile)
   function placePrev(pv, node) {
     const r = node.getBoundingClientRect(), w = pv.offsetWidth, h = pv.offsetHeight;
@@ -1611,7 +1663,7 @@
   }
   $('#pvpMatch').addEventListener('mouseover', function (e) {
     const g = e.target.closest('[data-cid]'), pv = $('#pmPrev');
-    if (!g || !matchMedia('(hover: hover)').matches || Date.now() - lastTouch < 900) { pv.hidden = true; return; }
+    if (!g || e.target.closest('#pmShopModal') || !matchMedia('(hover: hover)').matches || Date.now() - lastTouch < 900) { pv.hidden = true; return; }
     const unit = g.classList.contains('pc') ? findUnit(g.dataset.id) : null, key = g.dataset.cid + '/' + (g.dataset.id || '') + '/' + (unit ? JSON.stringify(unit) : '');
     if (pv._c !== key) { pv.innerHTML = unit ? detailHTML(unit) : bigCard(+g.dataset.cid); pv._c = key; pv.classList.toggle('pm-prev-d', !!unit); }
     pv.hidden = false; placePrev(pv, g);
@@ -1746,7 +1798,7 @@
       else if (e.t === 'kw') floatOn(e.u, PV.KWN[e.k] || 'Prêt', 'info');
       else if (e.t === 'cdr') floatOn(e.u, '⟳ −' + e.n, 'info');
       else if (e.t === 'revive') { const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#58f29a', 200, 600); } floatOn(e.u, 'De retour !', 'heal'); }
-      else if (e.t === 'obj') floatOn(e.u, cardName(e.c), 'buff');
+      else if (e.t === 'obj' || e.t === 'up') { floatOn(e.u, cardName(e.c), 'buff'); const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 200, 600); fxBurst(c[0], c[1], ['#ffd36b', '#ffffff'], 14, 80, 6, true); } }
       else if (e.t === 'freeze') { if (src && src !== e.u) await bolt(src, e.u, '#9fe4ff'); const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#9fe4ff', 150); fxBurst(c[0], c[1], ['#e8faff', '#9fe4ff'], 14, 70, 6); t.classList.add('fx-froze'); setTimeout(function () { t.classList.remove('fx-froze'); }, 700); } floatOn(e.u, 'Timeout', 'info'); }
       else if (e.t === 'map' || e.t === 'club') { const t = e.t === 'map' ? $('#pmMana') : $(e.p === MT.v.me ? '#pmMyHero' : '#pmFoeHero'); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 260, 600); } }
       else if (e.t === 'ot') { toast('Prolongation : tout le monde perd ' + e.pct + ' % de ses PV à chaque tour !', true); fxQuake(3); }

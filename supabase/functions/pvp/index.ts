@@ -8,7 +8,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const SITE = 'https://onwayy.github.io/clutch-tcg/js/';
-const ENGINE_SHA = '040170ec46a7b9b0f0f419367021714b0b77330144e2622eb46f69a37e3e3747';
+const ENGINE_SHA = '75fa7f9c2a847f6ac8213b5710c4c31ca5aec8c1778026239fcf3746e736b9e7';
 const sha256 = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, '0')).join('');
 const engineCode = await (await fetch(SITE + 'clutch-engine.js?v=' + ENGINE_SHA.slice(0, 8))).text();
 if ((await sha256(engineCode)) !== ENGINE_SHA) throw new Error('Moteur PvP inattendu : redéployer la fonction.');
@@ -278,8 +278,8 @@ Deno.serve(async (req) => {
       const x = body.a || {};
       const tgt = x.tgt == null ? undefined : x.tgt | 0;
       const a = x.t === 'cap' ? { t: 'cap', from: x.from | 0, k: x.k | 0, tgt }
-        : x.t === 'buy' ? { t: 'buy', i: x.i | 0, tgt }
-        : x.t === 'reroll' ? { t: 'reroll' } : { t: 'end' };
+        : x.t === 'buy' ? { t: 'buy', i: x.i | 0, tgt, slot: x.slot == null ? undefined : x.slot | 0 }
+        : x.t === 'reroll' ? { t: 'reroll' } : x.t === 'shop' ? { t: 'shop' } : { t: 'end' };
 
       // --- match en direct ---
       if (m.duel) {

@@ -1886,6 +1886,37 @@
   .pc.goat .pc-art { filter: brightness(.6) saturate(1.2) blur(.5px); }
   .pc.goat .pc-rows, .pc.goat .pc-hp, .pc.goat .pc-name, .pc.goat .pc-crest { z-index: 5; }
   .pc.dead .pc-cut { filter: grayscale(1) brightness(.4); }
+
+  /* boutique en popup (prioritaire au début du tour) */
+  .sm { position: absolute; inset: 0; z-index: 65; display: grid; place-items: center; background: rgba(6,4,12,.62); backdrop-filter: blur(3px); }
+  .sm[hidden] { display: none; }
+  .sm-box { width: min(860px, 94vw); padding: 18px 20px; border-radius: 20px; background: linear-gradient(180deg, #221b36, #141021); box-shadow: inset 0 0 0 1px rgba(242,194,91,.45), 0 24px 60px rgba(0,0,0,.7); animation: smIn .25s ease-out; }
+  @keyframes smIn { from { transform: translateY(16px) scale(.97); opacity: 0; } }
+  .sm-box header { display: flex; align-items: center; justify-content: space-between; }
+  .sm-box header b { font: 900 26px var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: #ffd36b; text-shadow: 0 0 18px rgba(255,211,107,.35); }
+  .sm-hype { font: 900 26px var(--f-display); color: #ffd36b; } .sm-hype small { font: 700 11px var(--f-mono); letter-spacing: .14em; color: #e9d7a6; }
+  .sm-sub { margin: 4px 0 14px; color: #cfc8e2; font-size: 13.5px; }
+  .sm-offers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .sm-offer { position: relative; display: grid; grid-template-rows: 1fr auto; gap: 8px; padding: 0; border: 0; background: none; color: inherit; text-align: center; cursor: pointer; transition: transform .15s; }
+  .sm-offer:hover { transform: translateY(-4px); } .sm-offer.no { opacity: .5; cursor: default; } .sm-offer.no:hover { transform: none; }
+  .sm-price { justify-self: center; font: 900 16px var(--f-display); padding: 6px 16px; border-radius: 99px; background: linear-gradient(180deg, #ffd36b, #c99317); color: #1a1200; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+  .sm-price.no { background: #3a3550; color: #a99fc6; }
+  .sm-card { display: grid; justify-items: center; gap: 8px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); height: 100%; }
+  .sm-card .gc { --cw: 120px; } .sm-card small { font: 500 12px/1.35 'Archivo', sans-serif; color: #d9d2ee; }
+  .sm-empty { grid-column: 1 / -1; text-align: center; color: var(--muted); }
+  .sm-box footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  .sm-slot { width: min(520px, 94vw); } .sm-slots { display: grid; gap: 8px; }
+  .up-tile { --rc: #8b8798; height: 100%; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 16px 14px 14px; border-radius: 16px; background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--rc) 35%, transparent), transparent 70%), #17122a; box-shadow: inset 0 0 0 2px var(--rc), 0 8px 20px rgba(0,0,0,.45); }
+  .up-tile.r-uncommon { --rc: #4fd1c5; } .up-tile.r-epic { --rc: #b46bff; } .up-tile.r-legend { --rc: #f2c25b; }
+  .up-ic { width: 84px; height: 84px; display: grid; place-items: center; font-size: 48px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 45%, #1d1830), #120e1e 70%); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rc) 60%, transparent), 0 0 24px color-mix(in srgb, var(--rc) 40%, transparent); }
+  .up-tile b { font: 900 17px var(--f-display); text-transform: uppercase; letter-spacing: .03em; }
+  .up-tile small { font: 700 10.5px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--rc) 70%, #fff); }
+  .up-tile p { margin: 0; font: 500 13px/1.4 'Archivo', sans-serif; color: #e9e3f7; }
+  .gbig-w .up-tile { width: 240px; }
+  .pc-row.upg span::after { content: ' ⚙'; color: #ffd36b; } .pc-row.pas.upg { color: #ffe3a3; }
+  .pd-up { font: 700 10px var(--f-mono); font-style: normal; color: #ffd36b; letter-spacing: .06em; }
+  #pvpMatch.v3 .pm-hand .btn { justify-self: start; }
+  @media (max-width: 760px) { .sm-offers { grid-template-columns: 1fr; } .up-tile { grid-template-columns: 56px 1fr; text-align: left; justify-items: start; } .up-ic { width: 52px; height: 52px; font-size: 28px; grid-row: span 3; } }
   /* fiche détaillée au survol */
   .pm-prev.pm-prev-d { transform: none; width: 330px; }
   .pd { --fc: #999; border-radius: 14px; background: rgba(14,11,24,.97); box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 14px 40px rgba(0,0,0,.7); overflow: hidden; color: #fff; }
@@ -2156,7 +2187,7 @@
       <div class="ar-rules-in">
         <div><b>Ton deck</b><p><b>5 joueurs</b> de ta collection (ton line-up). Un même joueur une seule fois.</p></div>
         <div><b>Ton tour</b><p>Chaque joueur a 1 à 3 lignes sur sa carte : des <i>capacités</i> (attaque, soin, armure…) et des <i>passifs</i>. Clique sur une capacité prête (qui brille), puis sur sa cible : tu peux lancer <b>toutes</b> tes capacités prêtes, dans l'ordre que tu veux. Le cercle indique dans combien de tours une capacité revient.</p></div>
-        <div><b>La Hype et la boutique</b><p>Tu gagnes de la Hype à chaque tour (1, puis 2, puis 3), et +3 quand un de tes joueurs est éliminé. Tous les 2 tours, la boutique te propose <b>3 cartes au hasard</b> parmi tes cartes non-joueur (actions, terrains, clubs, objets). Plus le match avance, plus elles peuvent être rares. Tu peux relancer pour 1 Hype.</p></div>
+        <div><b>La Hype et la boutique</b><p>Tu gagnes de la Hype à chaque tour (1, puis 2, puis 3), et +3 quand un de tes joueurs est éliminé. Tous les 2 tours, la <b>boutique s'ouvre en grand</b> au début de ton tour : 3 offres au hasard. Surtout de l'<i>équipement</i> (casque, souris, contrat de star…) qui ajoute une capacité ou un passif à un de tes joueurs (3 lignes maximum : sinon tu choisis laquelle remplacer), parfois une carte non-joueur de ta collection. Achète ou passe avant de jouer. Plus le match avance, plus les offres sont rares. Relance pour 1 Hype.</p></div>
         <div><b>Les synergies</b><p>2 joueurs ou plus du même jeu, 3 ou plus de la même famille, 2 ou plus du même club : ils gagnent des dégâts et des PV pour tout le match. Les joueurs <i>Solo</i> (StarCraft…) préfèrent être seuls de leur jeu.</p></div>
         <div><b>Le début</b><p>Le premier joueur est tiré au sort. L'autre commence avec ses recharges avancées d'un tour et +2 Hype.</p></div>
         <div><b>Gagner</b><p>Élimine les 5 joueurs adverses. À partir de la manche 10, c'est la <i>Prolongation</i> : chaque joueur perd une part de ses PV au début de son tour, de plus en plus.</p></div>
@@ -2453,8 +2484,8 @@
 <script src="data/origines.js?v=213192ae"></script>
 <script src="js/vendor/supabase.js?v=43b205e2"></script>
 <script src="config.js?v=0e2600ff"></script>
-<script src="js/clutch-data.js?v=19f7f3b9"></script>
-<script src="js/clutch-engine.js?v=171d9048"></script>
-<script src="js/app.js?v=e358e616"></script>
+<script src="js/clutch-data.js?v=74575858"></script>
+<script src="js/clutch-engine.js?v=dde39169"></script>
+<script src="js/app.js?v=3ef22e44"></script>
 </body>
 </html>

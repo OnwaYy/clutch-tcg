@@ -95,12 +95,17 @@
       case 'hurt': return stat(x.a, x.h) + ' quand il a moins de la moitié de ses PV.';
       case 'start': return (where === 'map' ? 'Au début de chaque tour, pour le joueur dont c\'est le tour : ' : 'Au début de ton tour : ') + sentence(x.fx.map(opText)).replace(/^./, function (c) { return c.toLowerCase(); });
       case 'death': return 'Quand il est éliminé : ' + sentence(x.fx.map(opText)).replace(/^./, function (c) { return c.toLowerCase(); });
+      case 'stat': return stat(x.a, x.h) + '.';
+      case 'mult': return 'Multiplie par ' + x.x + ' tous les dégâts qu\'il inflige.';
+      case 'haste': return 'Ses capacités se rechargent un tour plus vite.';
+      case 'kw': return 'Gagne ' + KWN[x.k] + ' : ' + KWTIP[x.k].charAt(0).toLowerCase() + KWTIP[x.k].slice(1);
     }
     return '';
   }
   function capText(cap) { return sentence(cap.fx.map(opText)); }
   function cardText(cid) {
     const d = DEFS[cid]; if (!d) return '';
+    if (d.k === 'U') return d.ab ? 'Capacité « ' + d.ab.n + ' » (recharge ' + d.ab.cd + ') : ' + capText(d.ab) : pasText(d.pas);
     if (d.k === 'J') return (d.pas || []).map(function (x) { return pasText(x); }).join(' ');
     if (d.m === 'act') return sentence(d.fx.map(opText));
     if (d.m === 'obj') return 'Objet à équiper : ' + d.fx.map(function (x) { return x.w ? pasText(x, 'obj') : x.o === 'kw' ? 'gagne ' + KWN[x.k] : opText(x); }).join(' ; ') + '.';
@@ -157,7 +162,8 @@
   function unitOf(st, p, c, i) {
     const d = DEFS[c], kw = {};
     (d.kw || []).forEach(function (k) { kw[k] = true; });
-    return { u: ++st.uid, c: c, o: p, i: i, dmg: 0, da: 0, dh: 0, arm: 0, kw: kw, sil: false, frz: 0, out: false, cds: d.ab.map(function (a) { return kw.init ? 0 : a.cd; }), dead: false, obj: null, sa: 0, sh: 0 };
+    return { u: ++st.uid, c: c, o: p, i: i, dmg: 0, da: 0, dh: 0, arm: 0, kw: kw, sil: false, frz: 0, out: false, cds: d.ab.map(function (a) { return kw.init ? 0 : a.cd; }), dead: false, obj: null, sa: 0, sh: 0,
+      abl: d.ab.map(function (a) { return Object.assign({}, a); }), pasl: (d.pas || []).map(function (x) { return Object.assign({}, x); }), up: [] };
   }
   function split(deck) {
     const J = [], M = [];
@@ -188,13 +194,14 @@
   function alive(st, p) { return st.pl[p].line.filter(function (m) { return !m.dead; }); }
   function bonus(st, m) {
     const d = D(m), pl = st.pl[m.o]; let a = m.sa + m.da, h = m.sh + m.dh;
-    if (!m.sil) (d.pas || []).forEach(function (x) {
+    if (!m.sil) m.pasl.forEach(function (x) {
+      if (x.w === 'stat') { a += x.a || 0; h += x.h || 0; }
       if (x.w === 'solo' && !pl.line.some(function (o) { return o !== m && D(o).g === d.g; })) { a += x.a; h += x.h; }
       if (x.w === 'cond' && pl.line.some(function (o) { return o !== m && !o.dead && match(x.f, o.c, o); })) { a += x.a; h += x.h; }
     });
     pl.line.forEach(function (o) {
       if (o === m || o.dead) return;
-      if (!o.sil) (D(o).pas || []).forEach(function (x) { if (x.w === 'aura' && match(x.f, m.c, m)) { a += x.a; h += x.h; } });
+      if (!o.sil) o.pasl.forEach(function (x) { if (x.w === 'aura' && match(x.f, m.c, m)) { a += x.a; h += x.h; } });
       if (o.obj) DEFS[o.obj].fx.forEach(function (x) { if (x.w === 'aura' && match(x.f, m.c, m)) { a += x.a; h += x.h; } });
     });
     if (pl.club) DEFS[pl.club].fx.forEach(function (x) { if (x.w === 'aura' && match(x.f, m.c, m)) { a += x.a; h += x.h; } });
@@ -203,11 +210,13 @@
     return [a, h];
   }
   function maxHpOf(st, m) { return Math.max(1, D(m).pv + bonus(st, m)[1]); }
-  function hurtOn(st, m) { return !m.sil && (D(m).pas || []).some(function (x) { return x.w === 'hurt'; }) && (maxHpOf(st, m) - m.dmg) * 2 < maxHpOf(st, m); }
+  function hurtOn(st, m) { return !m.sil && m.pasl.some(function (x) { return x.w === 'hurt'; }) && (maxHpOf(st, m) - m.dmg) * 2 < maxHpOf(st, m); }
+  function multOf(m) { let x = 1; if (!m.sil) m.pasl.forEach(function (p) { if (p.w === 'mult') x *= p.x; }); return x; }
+  function hasPas(m, w) { return !m.sil && m.pasl.some(function (p) { return p.w === w; }); }
   // bonus de dégâts du joueur (synergies, auras, objets, buffs…) ajouté à ses capacités de dégâts
   function atkOf(st, m) {
     let a = bonus(st, m)[0];
-    if (hurtOn(st, m)) (D(m).pas || []).forEach(function (x) { if (x.w === 'hurt') a += x.a; });
+    if (hurtOn(st, m)) m.pasl.forEach(function (x) { if (x.w === 'hurt') a += x.a; });
     return a;
   }
   function hpOf(st, m) { return maxHpOf(st, m) - m.dmg; }
@@ -234,7 +243,7 @@
         m.dead = true; m.arm = 0; ev.push({ t: 'die', u: m.u, c: m.c, o: m.o });
         st.pl[m.o].hype += KO_HYPE; ev.push({ t: 'hype', p: m.o, n: KO_HYPE, why: 'ko' });
       });
-      dying.forEach(function (m) { if (!m.sil) (D(m).pas || []).forEach(function (x) { if (x.w === 'death') x.fx.forEach(function (e) { runOp(st, m.o, e, null, m, ev); }); }); });
+      dying.forEach(function (m) { if (!m.sil) m.pasl.forEach(function (x) { if (x.w === 'death') x.fx.forEach(function (e) { runOp(st, m.o, e, null, m, ev); }); }); });
     }
     // une aura perdue ne tue pas : on garde au moins 1 PV
     st.pl.forEach(function (pl) { pl.line.forEach(function (m) { if (!m.dead && hpOf(st, m) < 1) m.dmg = maxHpOf(st, m) - 1; }); });
@@ -290,7 +299,7 @@
       }
       case 'revive': {
         const dead = pl.line.filter(function (m) { return m.dead; }).slice(0, e.n);
-        dead.forEach(function (m) { m.dead = false; m.kw = {}; (D(m).kw || []).forEach(function (k) { m.kw[k] = true; }); m.sil = false; m.frz = 0; m.out = true; m.arm = 0; m.cds = D(m).ab.map(function (a) { return a.cd; }); m.dmg = 0; m.dmg = Math.round(maxHpOf(st, m) * (1 - e.pct / 100)); ev.push({ t: 'revive', u: m.u }); });
+        dead.forEach(function (m) { m.dead = false; m.kw = {}; (D(m).kw || []).forEach(function (k) { m.kw[k] = true; }); m.sil = false; m.frz = 0; m.out = true; m.arm = 0; m.cds = m.abl.map(function (a) { return a.cd; }); m.dmg = 0; m.dmg = Math.round(maxHpOf(st, m) * (1 - e.pct / 100)); ev.push({ t: 'revive', u: m.u }); });
         return;
       }
     }
@@ -302,7 +311,7 @@
         switch (e.o) {
           case 'dmg': case 'duel': {
             if (!self) { damage(st, m, e.n, ev, null); break; }
-            const n = Math.max(0, e.n + (m.o !== self.o ? Math.round(atkOf(st, self) / (multi ? 2 : 1)) : 0));
+            const n = Math.max(0, Math.round((e.n + (m.o !== self.o ? Math.round(atkOf(st, self) / (multi ? 2 : 1)) : 0)) * (m.o !== self.o ? multOf(self) : 1)));
             let dealt = 0;
             if (self.kw.wind && !multi && m.o !== self.o) { const h = Math.round(n * .6); dealt = damage(st, m, h, ev, self.u); if (!m.dead && hpOf(st, m) > 0) dealt += damage(st, m, h, ev, self.u); }
             else dealt = damage(st, m, n, ev, self.u);
@@ -345,20 +354,23 @@
       resolve(st, ev); if (st.over) return;
     }
     const starts = [];
-    pl.line.forEach(function (m) { if (!m.dead && !m.sil) (D(m).pas || []).forEach(function (x) { if (x.w === 'start') starts.push([x.fx, m]); }); });
+    pl.line.forEach(function (m) { if (!m.dead && !m.sil) m.pasl.forEach(function (x) { if (x.w === 'start') starts.push([x.fx, m]); }); });
     if (pl.club) DEFS[pl.club].fx.forEach(function (x) { if (x.w === 'start') starts.push([x.fx, null]); });
     if (st.map) DEFS[st.map.c].fx.forEach(function (x) { if (x.w === 'start') starts.push([x.fx, null]); });
     starts.forEach(function (s) { if (!st.over) runFx(st, p, s[0], null, s[1], ev); });
     if (st.over) return;
-    pl.offer = [];
-    if (pl.turns % SHOP_EVERY === 0) deal(st, p, ev);
+    pl.offer = []; pl.shop = false;
+    if (pl.turns % SHOP_EVERY === 0) { deal(st, p, ev); pl.shop = pl.offer.length > 0; }
   }
   // Boutique : 3 cartes au hasard dans le pool du joueur ; la « chance » (son nombre de tours) rend les raretés plus fréquentes
   const RW = { C: [10, 0], P: [6, .3], E: [2.5, .5], L: [.6, .35], S: [.4, .3], G: [.2, .25] };
+  const UPGS = Object.keys(DEFS).map(Number).filter(function (id) { return DEFS[id].k === 'U'; });
   function deal(st, p, ev) {
     const pl = st.pl[p], ch = pl.turns, out = [];
-    for (let k = 0; k < OFFERS && pl.pool.length; k++) {
-      const cand = pl.pool.filter(function (id) { return out.indexOf(id) < 0; }); if (!cand.length) break;
+    for (let k = 0; k < OFFERS; k++) {
+      // 2 chances sur 3 : une amélioration (équipement) ; sinon une carte non-joueur de ta collection
+      const src = UPGS.length && (rnd(st) < .67 || !pl.pool.length) ? UPGS : pl.pool;
+      const cand = src.filter(function (id) { return out.indexOf(id) < 0; }); if (!cand.length) break;
       const w = cand.map(function (id) { const r = RW[DEFS[id].r] || RW.C; return r[0] + r[1] * ch; });
       let x = rnd(st) * w.reduce(function (a, b) { return a + b; }, 0), i = 0;
       while (i < cand.length - 1 && x >= w[i]) { x -= w[i]; i++; }
@@ -369,7 +381,7 @@
   }
   function endTurn(st, p, ev) {
     const pl = st.pl[p];
-    pl.offer = [];
+    pl.offer = []; pl.shop = false;
     pl.line.forEach(function (m) { m.out = false; });
     ev.push({ t: 'endturn', p: p });
     if (st.turn >= MAX_TURNS * 2) { st.over = true; st.res = { w: null }; ev.push({ t: 'end', w: null }); return; }
@@ -379,17 +391,18 @@
   // ---------- actions ----------
   // {t:'cap', from, k, tgt} · {t:'buy', i, tgt} · {t:'reroll'} · {t:'end'}
   function canCast(st, p, m, k) {
-    return m && m.o === p && !m.dead && !m.out && D(m).ab[k] && m.cds[k] === 0 && !(st.turn === 1 && st.pl[p].casts >= FIRST_ACTS);
+    return m && m.o === p && !m.dead && !m.out && m.abl[k] && m.cds[k] === 0 && !st.pl[p].shop && !(st.turn === 1 && st.pl[p].casts >= FIRST_ACTS);
   }
   function capTargets(st, p, m, k) {
     if (!canCast(st, p, m, k)) return null;
-    const fx = D(m).ab[k].fx, c = choiceOf(fx);
+    const fx = m.abl[k].fx, c = choiceOf(fx);
     if (!c) return [];
     return choiceTargets(st, p, c, fx);
   }
+  function rowsOf(m) { return m.abl.length + m.pasl.length; }
   function buyTargets(st, p, c) {
     const d = DEFS[c];
-    if (d.m === 'obj') return alive(st, p).map(function (m) { return m.u; });
+    if (d.k === 'U' || d.m === 'obj') return alive(st, p).map(function (m) { return m.u; });
     if (d.m !== 'act') return [];
     const k = choiceOf(d.fx);
     if (!k) return [];
@@ -401,21 +414,29 @@
     if (st.cur !== p) return 'Ce n\'est pas ton tour.';
     const pl = st.pl[p];
     if (a.t === 'end') return null;
-    if (a.t === 'reroll') return pl.turns % SHOP_EVERY !== 0 ? 'La boutique est fermée ce tour-ci.' : pl.hype < REROLL ? 'Pas assez de Hype.' : pl.rr >= 2 ? 'Deux relances maximum par tour.' : null;
+    if (a.t === 'shop') return pl.shop ? null : 'La boutique est fermée.';
+    if (a.t === 'reroll') return !pl.shop ? 'La boutique est fermée.' : pl.hype < REROLL ? 'Pas assez de Hype.' : pl.rr >= 2 ? 'Deux relances maximum par tour.' : null;
     if (a.t === 'cap') {
       const m = findU(st, a.from), k = a.k | 0;
-      if (!m || m.o !== p || m.dead || !D(m).ab[k]) return 'Capacité introuvable.';
+      if (!m || m.o !== p || m.dead || !m.abl[k]) return 'Capacité introuvable.';
+      if (pl.shop) return 'Termine d\'abord la boutique (achète ou passe).';
       if (m.out) return 'Ce joueur est en Timeout ce tour-ci.';
       if (m.cds[k] > 0) return 'Capacité en recharge (' + m.cds[k] + ' tour' + (m.cds[k] > 1 ? 's' : '') + ').';
       if (st.turn === 1 && pl.casts >= FIRST_ACTS) return 'Échauffement : ' + FIRST_ACTS + ' capacités maximum au premier tour.';
       const tg = capTargets(st, p, m, k);
       if (tg.length && tg.indexOf(a.tgt) < 0) return 'Choisis une cible.';
-      if (!tg.length && choiceOf(D(m).ab[k].fx)) return 'Aucune cible possible.';
+      if (!tg.length && choiceOf(m.abl[k].fx)) return 'Aucune cible possible.';
       return null;
     }
     if (a.t === 'buy') {
+      if (!pl.shop) return 'La boutique est fermée.';
       const c = pl.offer[a.i]; if (c == null) return 'Carte introuvable.';
       if (DEFS[c].prix > pl.hype) return 'Pas assez de Hype.';
+      if (DEFS[c].k === 'U') {
+        const m = findU(st, a.tgt); if (!m || m.o !== p || m.dead) return 'Choisis un de tes joueurs.';
+        if (rowsOf(m) >= 3 && (a.slot == null || a.slot < 0 || a.slot >= rowsOf(m))) return 'Ce joueur a déjà 3 lignes : choisis celle à remplacer.';
+        return null;
+      }
       const tg = buyTargets(st, p, c);
       if (tg.length && tg.indexOf(a.tgt) < 0) return 'Choisis une cible.';
       if (!tg.length && (DEFS[c].m === 'obj' || choiceOf(DEFS[c].fx))) return 'Aucune cible possible.';
@@ -428,20 +449,31 @@
     const err = check(st, p, a); if (err) throw new Error(err);
     const ev = [], pl = st.pl[p];
     if (a.t === 'end') { endTurn(st, p, ev); return ev; }
+    if (a.t === 'shop') { pl.shop = false; pl.offer = []; ev.push({ t: 'shopdone', p: p }); return ev; }
     if (a.t === 'reroll') {
       pl.hype -= REROLL; pl.rr++; pl.offer = [];
       ev.push({ t: 'reroll', p: p }); deal(st, p, ev); return ev;
     }
     if (a.t === 'cap') {
-      const m = findU(st, a.from), k = a.k | 0, ab = D(m).ab[k];
-      m.kw.stealth = false; m.cds[k] = ab.cd; pl.casts++;
+      const m = findU(st, a.from), k = a.k | 0, ab = m.abl[k];
+      m.kw.stealth = false; m.cds[k] = hasPas(m, 'haste') ? Math.max(1, ab.cd - 1) : ab.cd; pl.casts++;
       ev.push({ t: 'cap', u: m.u, c: m.c, k: k, n: ab.n, atk: !!ab.atk, tgt: a.tgt });
       runFx(st, p, ab.fx, a.tgt, m, ev); return ev;
     }
     if (a.t === 'buy') {
       const c = pl.offer[a.i], d = DEFS[c];
       pl.hype -= d.prix; pl.offer.splice(a.i, 1);
-      ev.push({ t: 'buy', p: p, c: c, m: d.m, tgt: a.tgt });
+      ev.push({ t: 'buy', p: p, c: c, m: d.k === 'U' ? 'up' : d.m, tgt: a.tgt });
+      if (d.k === 'U') {
+        const m = findU(st, a.tgt), full = rowsOf(m) >= 3;
+        if (full) {          // remplace une ligne : les capacités d'abord, puis les passifs
+          if (a.slot < m.abl.length) { m.abl.splice(a.slot, 1); m.cds.splice(a.slot, 1); } else m.pasl.splice(a.slot - m.abl.length, 1);
+        }
+        if (d.ab) { m.abl.push(Object.assign({}, d.ab, { up: c })); m.cds.push(0); }
+        else { m.pasl.push(Object.assign({}, d.pas, { up: c })); if (d.pas.w === 'kw') m.kw[d.pas.k] = true; }
+        m.up.push(c);
+        ev.push({ t: 'up', u: m.u, c: c, slot: full ? a.slot : null }); resolve(st, ev); return ev;
+      }
       if (d.m === 'act') runFx(st, p, d.fx, a.tgt, null, ev);
       else if (d.m === 'map') { st.map = { c: c, o: p }; ev.push({ t: 'map', p: p, c: c }); resolve(st, ev); }
       else if (d.m === 'club') { pl.club = c; ev.push({ t: 'club', p: p, c: c }); resolve(st, ev); }
@@ -459,7 +491,7 @@
   function clone(st) { return JSON.parse(JSON.stringify(st)); }
   function unitVal(st, m) {
     if (m.dead) return 0;
-    const ready = m.cds.reduce(function (s, c) { return s + (c === 0 ? 40 : 20 / (1 + c)); }, 0), pw = D(m).atq + atkOf(st, m);
+    const ready = m.cds.reduce(function (s, c) { return s + (c === 0 ? 40 : 20 / (1 + c)); }, 0), pw = (D(m).atq + atkOf(st, m)) * multOf(m) + m.abl.length * 25 + (hasPas(m, 'haste') ? 60 : 0) + m.pasl.reduce(function (s, x) { return s + (x.w === 'start' ? 30 : 0); }, 0);
     return 250 + hpOf(st, m) + m.arm * .8 + pw * 3.2 + ready + (m.kw.shield ? pw * 1.2 + 80 : 0) + (m.kw.taunt ? 40 : 0) + (m.kw.wind ? pw * .6 : 0) + (m.kw.stealth ? 40 : 0) - (m.frz ? 80 : 0);
   }
   function evalFor(st, p) {
@@ -476,10 +508,14 @@
     pl.offer.forEach(function (c, i) {
       if (DEFS[c].prix > pl.hype) return;
       const tg = buyTargets(st, p, c);
-      (tg.length ? tg : [undefined]).forEach(function (t) { out.push({ t: 'buy', i: i, tgt: t }); });
+      (tg.length ? tg : [undefined]).forEach(function (t) {
+        const m = t != null && findU(st, t);
+        if (DEFS[c].k === 'U' && m && rowsOf(m) >= 3) { for (let r = 0; r < rowsOf(m); r++) out.push({ t: 'buy', i: i, tgt: t, slot: r }); }
+        else out.push({ t: 'buy', i: i, tgt: t });
+      });
     });
     pl.line.forEach(function (m) {
-      D(m).ab.forEach(function (ab, k) {
+      m.abl.forEach(function (ab, k) {
         const ct = capTargets(st, p, m, k);
         if (ct) (ct.length ? ct : [undefined]).forEach(function (t) { out.push({ t: 'cap', from: m.u, k: k, tgt: t }); });
       });
@@ -498,6 +534,7 @@
     });
     if (best && bv > 0) return best;
     if (!check(st, p, { t: 'reroll' }) && st.pl[p].hype >= 5) return { t: 'reroll' };   // boutique décevante : on relance
+    if (st.pl[p].shop) return { t: 'shop' };
     return { t: 'end' };
   }
   function aiTurn(st, p, viewFor) {
@@ -517,10 +554,11 @@
     const d = D(m), bonusDmg = atkOf(st, m);
     return { u: m.u, c: m.c, o: m.o, i: m.i, a: bonusDmg, h: Math.max(0, hpOf(st, m)), mh: maxHpOf(st, m), bh: d.pv, arm: m.arm,
       kw: Object.keys(m.kw).filter(function (k) { return m.kw[k] && k !== 'init'; }), sil: m.sil, frz: m.frz, out: m.out, dead: m.dead, obj: m.obj, hurt: hurtOn(st, m), sa: m.sa, sh: m.sh,
-      ab: d.ab.map(function (ab, k) {
+      pas: m.sil ? [] : m.pasl, rows: rowsOf(m), mult: multOf(m), up: m.up,
+      ab: m.abl.map(function (ab, k) {
         const b = abBrief(ab), dm = b.i === 'dmg' && bonusDmg ? ab.fx.find(function (f) { return f.o === 'dmg' || f.o === 'duel'; }) : null;
         return { k: k, n: ab.n, cd: m.cds[k], cdMax: ab.cd, i: b.i, v: dm ? String(dm.n + Math.round(bonusDmg / (dm.t === 'allEnemy' || dm.t === 'all' ? 2 : 1))) + (dm.times > 1 ? '×' + dm.times : '') + (dm.t === 'allEnemy' || dm.t === 'all' ? ' zone' : '') : b.v,
-          up: !!dm, kind: choiceOf(ab.fx), tg: mine ? capTargets(st, p, m, k) : null };
+          up: !!dm, kind: choiceOf(ab.fx), tg: mine ? capTargets(st, p, m, k) : null, def: ab };
       }) };
   }
   function view(st, p) {
@@ -529,12 +567,12 @@
       me: p, cur: st.cur, mine: st.cur === p && !st.over, turn: st.turn, round: Math.ceil(st.turn / 2), ot: OT, over: st.over, res: st.res, first: st.first,
       map: st.map ? { c: st.map.c, o: st.map.o } : null,
       pl: st.pl.map(function (pl, i) {
-        return { name: pl.name, hype: pl.hype, inc: pl.inc, club: pl.club, shopIn: (SHOP_EVERY - (pl.turns + (st.cur === i ? 0 : 1)) % SHOP_EVERY) % SHOP_EVERY, syn: pl.syn, rr: pl.rr, casts: pl.casts,
+        return { name: pl.name, hype: pl.hype, inc: pl.inc, club: pl.club, shop: !!pl.shop, shopIn: (SHOP_EVERY - (pl.turns + (st.cur === i ? 0 : 1)) % SHOP_EVERY) % SHOP_EVERY, syn: pl.syn, rr: pl.rr, casts: pl.casts,
           line: pl.line.map(function (m) { return unitView(st, m, p); }) };
       }),
       offer: me.offer.map(function (c, i) {
         const tg = st.cur === p ? buyTargets(st, p, c) : [];
-        return { i: i, c: c, prix: DEFS[c].prix, ok: st.cur === p && !st.over && !check(st, p, { t: 'buy', i: i, tgt: tg.length ? tg[0] : undefined }), tg: tg, k: DEFS[c].m === 'obj' ? 'a' : choiceOf(DEFS[c].fx) };
+        return { i: i, c: c, prix: DEFS[c].prix, ok: st.cur === p && !st.over && !check(st, p, { t: 'buy', i: i, tgt: tg.length ? tg[0] : undefined, slot: 0 }), tg: tg, k: DEFS[c].k === 'U' || DEFS[c].m === 'obj' ? 'a' : choiceOf(DEFS[c].fx), up: DEFS[c].k === 'U' };
       }),
       canReroll: st.cur === p && !check(st, p, { t: 'reroll' }),
     };
