@@ -1102,6 +1102,16 @@
   .pm-float.dmg { color: #fff; } .pm-float.dmg::before { content: ""; position: absolute; inset: -14px -18px; z-index: -1; background: radial-gradient(circle, #e2453a 40%, transparent 70%); clip-path: polygon(50% 0, 62% 30%, 98% 20%, 72% 48%, 100% 70%, 64% 68%, 56% 100%, 44% 70%, 6% 84%, 30% 52%, 0 28%, 38% 32%); }
   .pm-float.heal, .pm-float.buff { color: #4ff08a; } .pm-float.info { font-size: 16px; color: #ffd36b; }
   @keyframes flt { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -120%) scale(1); } }
+  #pmFx { position: fixed; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; }
+  #pmFx i { position: absolute; display: block; pointer-events: none; }
+  .fx-p { border-radius: 50%; }
+  .fx-ring { border-radius: 50%; border: 4px solid; transform: translate(-50%, -50%); }
+  .fx-flash { border-radius: 50%; mix-blend-mode: screen; }
+  .fx-orb { width: 34px; height: 34px; border-radius: 50%; }
+  .fx-slash { width: 150px; height: 7px; border-radius: 99px; background: linear-gradient(90deg, transparent, #fff 30%, #ffd36b 60%, transparent); box-shadow: 0 0 14px #ffb347; transform-origin: center; }
+  .fx-vignette { inset: 0 !important; left: 0 !important; top: 0 !important; width: 100%; height: 100%; background: radial-gradient(ellipse at center, transparent 55%, rgba(220,30,30,.55) 100%); }
+  .fx-froze { filter: brightness(1.4) saturate(.6) hue-rotate(160deg); transition: filter .2s; }
+  .pm-float.armor { color: #dfe6f0; font-size: 22px; }
   .shake { animation: shake .35s; } @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
   .dying { animation: dying .45s ease-in forwards; } @keyframes dying { to { opacity: 0; transform: scale(.6) rotate(-8deg); filter: brightness(2) blur(2px); } }
   .pm-board .gc.pop { animation: pop .4s cubic-bezier(.2,1.5,.4,1); } @keyframes pop { from { transform: scale(1.5); opacity: 0; } }
@@ -2111,6 +2121,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/pvp-data.js?v=c2b12edb"></script>
 <script src="js/pvp-engine.js?v=e32a5d8e"></script>
-<script src="js/app.js?v=fa74b5e1"></script>
+<script src="js/app.js?v=2b6fda89"></script>
 </body>
 </html>

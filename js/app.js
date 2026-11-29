@@ -1569,43 +1569,119 @@
   });
 
   // ---- Animations ----
+  const FX_CALME = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function fxEl(id) { const t = el(id); return t && (t.querySelector('.pf') || t); }   // un héros : son portrait
+  function fxLayer() { let l = $('#pmFx'); if (!l) { l = document.createElement('div'); l.id = 'pmFx'; document.body.appendChild(l); } return l; }
+  function fxNode(cls, x, y, css) { const n = document.createElement('i'); n.className = cls; n.style.cssText = 'left:' + x + 'px;top:' + y + 'px;' + (css || ''); fxLayer().appendChild(n); return n; }
+  function fxGone(n, a) { a.onfinish = a.oncancel = function () { n.remove(); }; }
+  // éclats qui partent dans tous les sens (up : vers le haut seulement)
+  function fxBurst(x, y, colors, n, spread, size, up) {
+    if (FX_CALME) return;
+    for (let i = 0; i < n; i++) {
+      const a = up ? -Math.PI / 2 + (Math.random() - .5) * 1.6 : Math.random() * Math.PI * 2, d = spread * (.35 + Math.random() * .65), z = size * (.5 + Math.random() * .8);
+      const p = fxNode('fx-p', x, y, 'width:' + z + 'px;height:' + z + 'px;background:' + colors[i % colors.length] + ';box-shadow:0 0 ' + z + 'px ' + colors[i % colors.length]);
+      fxGone(p, p.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+        { transform: 'translate(calc(-50% + ' + (Math.cos(a) * d).toFixed(1) + 'px), calc(-50% + ' + (Math.sin(a) * d + (up ? 0 : 10)).toFixed(1) + 'px)) scale(.15)', opacity: 0 }],
+        { duration: 420 + Math.random() * 380, easing: 'cubic-bezier(.15,.7,.3,1)' }));
+    }
+  }
+  function fxRing(x, y, color, size, dur) {
+    const r = fxNode('fx-ring', x, y, 'border-color:' + color + ';box-shadow:0 0 16px ' + color + ', inset 0 0 12px ' + color);
+    fxGone(r, r.animate([{ width: '12px', height: '12px', opacity: 1, borderWidth: '6px' }, { width: size + 'px', height: size + 'px', opacity: 0, borderWidth: '1px' }], { duration: dur || 460, easing: 'cubic-bezier(.2,.8,.3,1)' }));
+  }
+  function fxFlash(x, y, color, size) {
+    const f = fxNode('fx-flash', x, y, 'width:' + size + 'px;height:' + size + 'px;background:radial-gradient(circle,#fff 0,' + color + ' 30%,transparent 68%)');
+    fxGone(f, f.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 0 }], { duration: 360, easing: 'ease-out' }));
+  }
+  function fxSlash(x, y) {   // coup en diagonale sur la cible
+    if (FX_CALME) return;
+    const s = fxNode('fx-slash', x, y);
+    fxGone(s, s.animate([{ transform: 'translate(-50%,-50%) rotate(-35deg) scaleX(0)', opacity: 1 }, { transform: 'translate(-50%,-50%) rotate(-35deg) scaleX(1)', opacity: 1, offset: .45 }, { transform: 'translate(-50%,-50%) rotate(-35deg) scaleX(1.1)', opacity: 0 }], { duration: 300, easing: 'ease-out' }));
+  }
+  function fxQuake(power) {
+    if (FX_CALME) return;
+    const b = $('#pvpMatch .pm-bg') ? $('#pvpMatch') : null; if (!b) return; const k = Math.min(14, 3 + power * 1.4);
+    b.animate([{ transform: 'none' }, { transform: 'translate(' + k + 'px,' + (-k / 2) + 'px)' }, { transform: 'translate(' + (-k) + 'px,' + (k / 3) + 'px)' }, { transform: 'translate(' + (k / 2) + 'px,0)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
+  }
+  function hurtMe() { const v = fxNode('fx-vignette', 0, 0); fxGone(v, v.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 650 })); }
+  // impact sur une cible (attaque ou sort)
+  function impact(id, n, kind) {
+    const t = fxEl(id); if (!t) return; const c = center(t), hero = String(id).charAt(0) === 'h';
+    const col = kind === 'spell' ? ['#7fd0ff', '#ffffff', '#b58bff'] : ['#ffcf5a', '#ff7a2e', '#ffffff'];
+    fxFlash(c[0], c[1], kind === 'spell' ? 'rgba(120,190,255,.9)' : 'rgba(255,140,40,.9)', 120 + n * 14);
+    fxBurst(c[0], c[1], col, 8 + Math.min(16, n * 3), 50 + n * 9, 7);
+    if (kind !== 'spell') fxSlash(c[0], c[1]);
+    if (hero || n >= 5) fxQuake(n);
+    if (hero && id === 'h' + MT.v.me && n > 0) hurtMe();
+  }
+  const floatAt = {};
   function floatOn(id, txt, cls) {
-    const e = el(id); if (!e) return;
+    const e = fxEl(id); if (!e) return;
+    // plusieurs nombres sur la même cible coup sur coup : on les empile au lieu de les superposer
+    const t = Date.now(), k = floatAt[id] && t - floatAt[id].t < 700 ? floatAt[id].k + 1 : 0; floatAt[id] = { t: t, k: k };
     const c = center(e), f = document.createElement('div');
-    f.className = 'pm-float ' + cls; f.textContent = txt; f.style.left = c[0] + 'px'; f.style.top = c[1] + 'px';
+    f.className = 'pm-float ' + cls; f.textContent = txt; f.style.left = c[0] + 'px'; f.style.top = (c[1] - k * 34) + 'px';
     document.body.appendChild(f); setTimeout(function () { f.remove(); }, 1100);
   }
   async function lunge(from, to) {
     const a = el(from), b = el(to); if (!a || !b) return;
     const ca = center(a), cb = center(b), dx = (cb[0] - ca[0]) * .82, dy = (cb[1] - ca[1]) * .82;
     a.style.zIndex = 40; a.style.position = 'relative';
-    const an = a.animate([{ transform: 'none' }, { transform: 'translate(' + dx * -.08 + 'px,' + dy * -.08 + 'px) scale(1.08)', offset: .25 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.05)', offset: .6 }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.4,0,.3,1)' });
-    await wait(390); b.classList.add('shake'); setTimeout(function () { b.classList.remove('shake'); }, 400);
+    const an = a.animate([{ transform: 'none' }, { transform: 'translate(' + dx * -.1 + 'px,' + dy * -.1 + 'px) scale(1.1) rotate(' + (dx > 0 ? -4 : 4) + 'deg)', offset: .3 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.06)', offset: .62 }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.5,0,.3,1)' });
+    await wait(400); b.classList.add('shake'); setTimeout(function () { b.classList.remove('shake'); }, 400);
     await an.finished.catch(function () {}); a.style.zIndex = '';
   }
+  // projectile d'un sort ou d'un pouvoir, du héros qui le lance vers la cible
+  async function bolt(fromId, toId, color) {
+    const a = fxEl(fromId), b = fxEl(toId); if (!a || !b || FX_CALME) return;
+    const ca = center(a), cb = center(b), dx = cb[0] - ca[0], dy = cb[1] - ca[1];
+    const o = fxNode('fx-orb', ca[0], ca[1], 'background:radial-gradient(circle,#fff 0 22%,' + color + ' 46%,transparent 70%);box-shadow:0 0 26px 6px ' + color);
+    const dur = Math.min(520, 240 + Math.hypot(dx, dy) * .4), arc = Math.max(-90, Math.min(90, -Math.abs(dx) * .25));
+    const tr = setInterval(function () { const r = o.getBoundingClientRect(); fxBurst(r.left + r.width / 2, r.top + r.height / 2, [color, '#ffffff'], 2, 14, 5); }, 40);
+    await o.animate([{ transform: 'translate(-50%,-50%) scale(.5)' }, { transform: 'translate(calc(-50% + ' + dx / 2 + 'px), calc(-50% + ' + (dy / 2 + arc) + 'px)) scale(1.15)' }, { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.9)' }],
+      { duration: dur, easing: 'cubic-bezier(.45,0,.75,.6)' }).finished.catch(function () {});
+    clearInterval(tr); o.remove();
+  }
+  if (location.hostname === 'localhost') window.__fx = { impact: impact, bolt: bolt, lunge: lunge, ring: fxRing, burst: fxBurst, play: function (ev) { return playEvents(ev); } };   // tests locaux
   async function showCard(cid, who) {
     const s = $('#pmShow'); s.innerHTML = bigCard(cid) + '<small>' + esc(who) + ' joue ' + esc(cardName(cid)) + '</small>'; s.hidden = false;
     await wait(1700); s.hidden = true;
   }
   async function playEvents(ev, stepView) {
-    for (const e of ev) {
-      if (e.t === 'play' && e.p !== MT.v.me) await showCard(e.c, foeName());
-      else if (e.t === 'atk') await lunge(e.from, e.to);
-      else if (e.t === 'dmg') floatOn(e.id, '−' + e.n, 'dmg');
-      else if (e.t === 'heal') floatOn(e.id, '+' + e.n, 'heal');
-      else if (e.t === 'buff') floatOn(e.id, '+' + e.a + '/+' + e.h, 'buff');
-      else if (e.t === 'shield') floatOn(e.id, 'Bouclier brisé', 'info');
-      else if (e.t === 'silence') floatOn(e.id, 'Silence', 'info');
-      else if (e.t === 'destroy') floatOn(e.id, 'Détruit', 'info');
+    let src = null, atk = null;                       // qui lance l'effet en cours ; cible de l'attaque en cours
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
+      if (e.t === 'play') { src = 'h' + e.p; atk = null; if (e.p !== MT.v.me) await showCard(e.c, foeName()); }
+      else if (e.t === 'atk') { atk = [e.from, e.to]; src = null; await lunge(e.from, e.to); }
+      else if (e.t === 'dmg') {
+        // plusieurs cibles touchées d'un coup par un sort : onde de choc plutôt qu'un projectile chacune
+        let k = i; while (k + 1 < ev.length && ev[k + 1].t === 'dmg') k++;
+        const fromAtk = atk && (e.id === atk[0] || e.id === atk[1]);
+        if (!fromAtk && src && k - i >= 2) {
+          const bd = $('#pvpMatch .pm-board'), c = bd ? center(bd) : [innerWidth / 2, innerHeight / 2];
+          fxFlash(c[0], c[1], 'rgba(255,120,60,.85)', 260); fxRing(c[0], c[1], '#ff8a3c', Math.min(innerWidth, 900), 560); fxQuake(4); await wait(160);
+          for (let m = i; m <= k; m++) { impact(ev[m].id, ev[m].n, 'spell'); floatOn(ev[m].id, '−' + ev[m].n, 'dmg'); }
+          i = k; await wait(220); continue;
+        }
+        if (!fromAtk && src && src !== e.id) await bolt(src, e.id, '#6fc4ff');
+        impact(e.id, e.n, fromAtk ? 'hit' : 'spell'); floatOn(e.id, '−' + e.n, 'dmg');
+      }
+      else if (e.t === 'heal') { const t = fxEl(e.id); if (t) { const c = center(t); fxBurst(c[0], c[1] + 20, ['#58f29a', '#c6ffd9'], 12, 70, 6, true); fxRing(c[0], c[1], '#4ff08a', 130); } floatOn(e.id, '+' + e.n, 'heal'); }
+      else if (e.t === 'buff') { const t = fxEl(e.id); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 150, 520); fxBurst(c[0], c[1], ['#ffd36b', '#fff2c4'], 10, 60, 5, true); } floatOn(e.id, '+' + e.a + '/+' + e.h, 'buff'); }
+      else if (e.t === 'armor') { const t = fxEl('h' + e.p); if (t) { const c = center(t); if (e.n > 0) { fxRing(c[0], c[1], '#c9d2df', 170, 520); fxBurst(c[0], c[1], ['#dfe6f0', '#8f9bb0'], 10, 60, 6, true); } else fxBurst(c[0], c[1], ['#c9d2df', '#6f7c90'], 12, 70, 7); }
+        floatOn('h' + e.p, (e.n > 0 ? '+' : '−') + Math.abs(e.n) + ' armure', e.n > 0 ? 'armor' : 'info'); }
+      else if (e.t === 'shield') { const t = fxEl(e.id); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffe27a', 160, 420); fxBurst(c[0], c[1], ['#fff4c2', '#ffd36b', '#ffffff'], 18, 90, 8); } floatOn(e.id, 'Bouclier brisé', 'info'); }
+      else if (e.t === 'silence') { const t = fxEl(e.id); if (t) { const c = center(t); fxRing(c[0], c[1], '#b58bff', 140); } floatOn(e.id, 'Silence', 'info'); }
+      else if (e.t === 'destroy') { const t = fxEl(e.id); if (t) { const c = center(t); fxFlash(c[0], c[1], 'rgba(160,60,255,.9)', 200); fxBurst(c[0], c[1], ['#b58bff', '#2a0b4a', '#ffffff'], 20, 100, 9); fxQuake(3); } floatOn(e.id, 'Détruit', 'info'); }
       else if (e.t === 'kw') floatOn(e.id, PV.KWN[e.k], 'info');
-      else if (e.t === 'freeze') floatOn(e.id, 'Timeout', 'info');
-      else if (e.t === 'power') { floatOn('h' + e.p, PV.POWERS[e.pw].nom, 'info'); if (e.p !== MT.v.me) await wait(700); }
+      else if (e.t === 'freeze') { if (src && src !== e.id) await bolt(src, e.id, '#9fe4ff'); const t = fxEl(e.id); if (t) { const c = center(t); fxRing(c[0], c[1], '#9fe4ff', 150); fxBurst(c[0], c[1], ['#e8faff', '#9fe4ff'], 14, 70, 6); t.classList.add('fx-froze'); setTimeout(function () { t.classList.remove('fx-froze'); }, 700); } floatOn(e.id, 'Timeout', 'info'); }
+      else if (e.t === 'power') { src = 'h' + e.p; atk = null; const t = fxEl('h' + e.p); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 200, 520); } floatOn('h' + e.p, PV.POWERS[e.pw].nom, 'info'); if (e.p !== MT.v.me) await wait(700); }
       else if (e.t === 'draft' && e.p !== MT.v.me) floatOn('h' + e.p, 'Draft', 'info');
       else if ((e.t === 'forfeit' || e.t === 'afk') && e.p !== MT.v.me) toast(foeName() + (e.t === 'afk' ? ' ne répond plus.' : ' a abandonné.'));
-      else if (e.t === 'die') { const n = el(e.u); if (n) n.classList.add('dying'); }
+      else if (e.t === 'die') { const n = el(e.u); if (n) { const c = center(n); fxBurst(c[0], c[1], ['#2b2b33', '#55556a', '#ff9a4a'], 16, 80, 9); n.classList.add('dying'); } }
       else if (e.t === 'fatigue') floatOn('h' + e.p, 'Fatigue −' + e.n, 'info');
       else if (e.t === 'burn' && e.p === MT.v.me) toast('Main pleine : ' + cardName(e.c) + ' est brûlée.', true);
-      if (e.t === 'dmg' || e.t === 'heal' || e.t === 'buff') await wait(160);
+      if (e.t === 'dmg' || e.t === 'heal' || e.t === 'buff' || e.t === 'armor') await wait(170);
     }
     if (ev.some(function (e) { return e.t === 'die'; })) await wait(450);
   }
