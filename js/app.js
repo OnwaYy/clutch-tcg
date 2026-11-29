@@ -219,9 +219,9 @@
         d.decks = d.decks || []; d.deckN = d.deckN || 0; const x = { id: ++d.deckN, nom: DEPART_NOM[a.p_famille], cartes: c.slice(), pouvoir: a.p_famille, maj_le: new Date().toISOString() };
         d.decks.unshift(x); save(d); return x.id;
       },
-      mes_decks: function () { const d = me(); return (d.decks || []).map(function (x) { return Object.assign({}, x, { valide: !window.PVP.deckError(x.cartes, d.col) }); }); },
+      mes_decks: function () { const d = me(); return (d.decks || []).map(function (x) { return Object.assign({}, x, { valide: !window.CLUTCH.deckError(x.cartes, d.col) }); }); },
       sauver_deck: function (a) {
-        const d = me(), e = window.PVP.deckError(a.p_cartes, d.col); if (e) throw new Error(e);
+        const d = me(), e = window.CLUTCH.deckError(a.p_cartes, d.col); if (e) throw new Error(e);
         d.decks = d.decks || []; d.deckN = d.deckN || 0;
         let x = a.p_id && d.decks.find(function (y) { return y.id === a.p_id; });
         if (!x) { if (d.decks.length >= 10) throw new Error('10 decks maximum.'); x = { id: ++d.deckN }; d.decks.unshift(x); }
@@ -230,32 +230,27 @@
       supprimer_deck: function (a) { const d = me(); d.decks = (d.decks || []).filter(function (x) { return x.id !== a.p_id; }); save(d); },
       mon_pvp: function () {
         const d = me(), r = d.pvp || { points: 0, v: 0, l: 0, n: 0, serie: 0 }, fin = new Date(); fin.setMonth(fin.getMonth() + 1, 1); fin.setHours(0, 0, 0, 0);
-        return { saison: new Date().toISOString().slice(0, 7), fin: fin.toISOString(), points: r.points, victoires: r.v, defaites: r.l, nuls: r.n, serie: r.serie, position: 1, depart: !!d.depart, en_cours: d.match && !d.match.st.over ? d.match.id : null, a_recuperer: [] };
+        return { saison: new Date().toISOString().slice(0, 7), fin: fin.toISOString(), points: r.points, victoires: r.v, defaites: r.l, nuls: r.n, serie: r.serie, position: 1, depart: !!d.depart, en_cours: d.match && d.match.st.v === 2 && !d.match.st.over ? d.match.id : null, a_recuperer: [] };
       },
       classement_pvp: function () { const d = load(), r = d && d.pvp; return (r && d.pseudo ? [{ pseudo: d.pseudo, avatar: d.avatar || null, titre: d.titre || 'recrue', points: r.points, victoires: r.v, defaites: r.l }] : []).concat([{ pseudo: 'Nyx', avatar: null, titre: 'legendes', points: 120, victoires: 6, defaites: 3 }]).sort(function (a, b) { return b.points - a.points; }); },
       recuperer_saison: function () { throw new Error('Rien à récupérer pour cette saison.'); },
       mes_defis: function () { return []; },
       pvp_demo: function (a) {
-        const P = window.PVP, d = me();
+        const P = window.CLUTCH, d = me();
         const pack = function (m) { return { id: m.id, seq: m.seq, view: P.view(m.st, 0), adv: m.adv, bot: true, training: !!m.training }; };
         if (a.action === 'queue') return { wait: true };
         if (a.action === 'unqueue') return { ok: true };
-        if (a.action === 'state') return { match: d.match && (!a.id || d.match.id === a.id) ? pack(d.match) : null };
+        if (a.action === 'state') return { match: d.match && d.match.st.v === 2 && (!a.id || d.match.id === a.id) ? pack(d.match) : null };
         if (a.action === 'start') {
-          if (d.match && !d.match.st.over) return { match: pack(d.match), resumed: true };
+          if (d.match && !d.match.st.over && d.match.st.v === 2) return { match: pack(d.match), resumed: true };
           const deck = (d.decks || []).find(function (x) { return x.id === a.deck; }); if (!deck) throw new Error('Deck introuvable.');
           const e = P.deckError(deck.cartes, d.col); if (e) throw new Error(e);
-          const fams = ['FPS', 'MOBA', 'RTS'], fam = fams[Math.floor(Math.random() * fams.length)], NOMS = { FPS: 'Académie FPS', MOBA: 'Académie MOBA', RTS: 'Académie des solistes' };
-          const diff = a.training ? a.diff || 'normal' : 'normal', rar = diff === 'difficile' ? 'CPELSG' : 'CPE';
-          if (diff === 'difficile') Object.keys(NOMS).forEach(function (k) { NOMS[k] += ' (élite)'; });
-          const ok = window.PVP_CARDS.filter(function (x) { return x.t !== 'Tok' && (x.fam === fam || x.k === 's') && rar.indexOf(x.r) >= 0; });
-          const v = function (x) { return ((x.k === 'u' ? x.a + x.h : 4) + x.fx.length * 2 + x.kw.length) / (x.c + 1); };
-          const bot = [], add = function (list, cap) { list.sort(function (x, y) { return v(y) - v(x); }).forEach(function (x) { for (let k = 0; k < 2 && bot.length < cap; k++) bot.push(x.id); }); };
-          add(ok.filter(function (x) { return x.k === 'u' && (bot.indexOf(x.id) < 0 || 'LSG'.indexOf(x.r) < 0); }), 14); add(ok.filter(function (x) { return x.k === 's'; }), 20);
-          let advPw = null;
-          if (diff === 'facile') { const fs = Object.keys(DEPART), f = fs[Math.floor(Math.random() * fs.length)]; bot.length = 0; DEPART[f].forEach(function (x) { bot.push(x); }); NOMS[fam] = 'Recrue ' + FAMN[f]; advPw = f; }
-          const m = { id: 'demo-' + Date.now(), seq: 1, training: !!a.training, adv: NOMS[fam], st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', NOMS[fam]], pw: [deck.pouvoir, advPw] }) };
-          P.act(m.st, 1, P.aiStep(m.st, 1)); const steps = [];                 // l'ordinateur fait son mulligan
+          const diff = a.training ? a.diff || 'normal' : 'normal';
+          let bot, nom;
+          if (diff === 'facile') { const fs = Object.keys(DEPART), f = fs[Math.floor(Math.random() * fs.length)]; bot = DEPART[f].slice(); nom = 'Recrue ' + FAMN[f]; }
+          else { const b = P.botDeck(null, diff === 'difficile' ? 'CPELSG' : 'CPE'); bot = b.deck; nom = b.nom + (diff === 'difficile' ? ' (élite)' : ''); }
+          const m = { id: 'demo-' + Date.now(), seq: 1, training: !!a.training, adv: nom, st: P.newMatch(deck.cartes, bot, { seed: (Math.random() * 4e9) >>> 0, names: [d.pseudo || 'Toi', nom] }) };
+          const steps = m.st.cur === 1 ? P.aiTurn(m.st, 1, 0) : [];
           d.match = m; save(d); return { match: pack(m), steps: steps };
         }
         const m = d.match; if (!m || m.id !== a.id || m.st.over) throw new Error('Ce match est terminé.');
@@ -273,7 +268,7 @@
         const x = a.a || {};
         const err = P.check(m.st, 0, x); if (err) { m.seq--; throw new Error(err); }
         const steps = [{ a: x, ev: P.act(m.st, 0, x), view: P.view(m.st, 0) }];
-        if ((x.t === 'end' || x.t === 'mull') && !m.st.over && !m.st.mull && m.st.cur === 1) Array.prototype.push.apply(steps, P.aiTurn(m.st, 1, 0));
+        if (x.t === 'end' && !m.st.over && m.st.cur === 1) Array.prototype.push.apply(steps, P.aiTurn(m.st, 1, 0));
         let f = null, res = null;
         if (m.st.over) { res = m.st.res.w === 0 ? 1 : m.st.res.w === 1 ? -1 : 0; f = m.training ? null : fin(res); }
         save(d); return { steps: steps, view: P.view(m.st, 0), seq: m.seq, fin: f, res: res };
@@ -357,7 +352,7 @@
     return '<span class="g3-holo"></span><span class="g3-clip" style="--c:' + g[1] + '"><span class="g3-bg" style="background-image:url(assets/goat/' + slug + '-1.webp?v=1)"></span><span class="g3-dust far"></span><span class="g3-light"></span>' +
       '<span class="g3-beam a"></span><span class="g3-beam b"></span><span class="g3-word">GOAT</span><span class="g3-dust"></span></span>' +
       '<img class="g3-cut" src="assets/goat/cut-' + slug + '.webp?v=1" alt="' + esc(c.name) + '" loading="lazy"><span class="g3-shade"></span>' + CROWN +
-      (G ? '<span class="g3-tag gm-cost"><b>' + G.cost + '</b><small>ÉNERGIE</small></span>' + G.stats : '<span class="g3-tag"><b>GOAT</b><small>HORS SÉRIE</small></span>') + '<span class="cc-ed">PREMIÈRE ÉDITION</span>' +
+      (G ? '<span class="g3-tag gm-cost"><b>' + G.cost + '</b><small>' + (G.lbl || 'ÉNERGIE') + '</small></span>' + G.stats : '<span class="g3-tag"><b>GOAT</b><small>HORS SÉRIE</small></span>') + '<span class="cc-ed">PREMIÈRE ÉDITION</span>' +
       '<span class="g3-plate"><small>Greatest of all time</small><b>' + esc(c.name) + '</b><span class="g3-meta">' + esc(c.game) + (c.year ? ' · ' + esc(String(c.year)) : '') + '</span>' +
       (G ? '<span class="gm-fx">' + G.fx + '</span>' : g[0] ? '<span class="g3-hook">' + esc(g[0]) + '</span>' : '') + '</span>';
   }
@@ -396,7 +391,7 @@
     const subLine = story && !parts[1] ? (c.year ? String(c.year) : c.type) : sub;
     return '<div class="cc-panel"><div class="cc-photo"><span class="cc-ghost">' + (goat ? 'GOAT' : n3(c.num)) + '</span>' +
       (c.img ? '<img' + (c.map ? ' class="is-map' + (c.fade ? ' is-fade' : '') + '"' : c.player ? ' class="is-player"' : c.photo ? ' class="is-photo"' : '') + ' src="' + c.img + '" alt="' + esc(c.name) + '" loading="lazy">' + (c.rarity === 'secret' ? uvLayer(c) : '') : '<span class="cc-todo"><b>' + esc(initialsOf(c.name)) + '</b>Visuel à venir</span>') +
-      (G ? '<span class="cc-num gm-cost"><b>' + G.cost + '</b><small>ÉNERGIE</small></span>' : goat ? '<span class="cc-num"><b>GOAT</b><small>HORS SÉRIE</small></span>' : '<span class="cc-num"><b>' + n3(c.num) + '</b><small>/' + s.size + '</small></span>') +
+      (G ? '<span class="cc-num gm-cost"><b>' + G.cost + '</b><small>' + (G.lbl || 'ÉNERGIE') + '</small></span>' : goat ? '<span class="cc-num"><b>GOAT</b><small>HORS SÉRIE</small></span>' : '<span class="cc-num"><b>' + n3(c.num) + '</b><small>/' + s.size + '</small></span>') +
       (G ? G.stats + '<span class="cc-ed">PREMIÈRE ÉDITION</span>' : '<span class="cc-tag"><svg><use href="#sym-ori"/></svg>ORIGINES</span><span class="cc-ed">PREMIÈRE ÉDITION</span>') + (c.rarity === 'epic' ? '<span class="cc-spark"></span>' : '') + '</div>' +
       '<div class="cc-band' + (fr ? ' fr' : '') + (story ? ' has-story' : '') + (G ? ' gm' : '') + '">' + (c.rarity === 'legend' ? '<span class="cc-crest"><b>★</b> LÉGENDAIRE <b>★</b></span>' : c.rarity === 'secret' ? '<span class="cc-crest"><b>★</b> SECRÈTE <b>★</b></span>' : goat ? '<span class="cc-crest"><b>★★★</b> GREATEST OF ALL TIME <b>★★★</b></span>' : '') + (G ? '<h3>' + esc(title) + '</h3><p class="gm-fx">' + G.fx + '</p>' : story ? '<h3>' + esc(title) + '</h3><p class="cc-story">' + esc(story) + '</p>' : '<h3>' + esc(title) + '</h3><p>' + esc(subLine) + '</p>') + '</div>' +
       '<div class="cc-foot' + footFit(G ? G.type : story ? subLine : c.type + ' · ' + c.game) + '"><span>' + esc(G ? G.type : story ? subLine : c.type + ' · ' + c.game) + '</span><span class="cc-set"><svg><use href="#sym-ori"/></svg>' + numText(c) + '<i></i></span></div></div>';
@@ -933,56 +928,47 @@
   // =====================================================================
   // Arène : mode classé 1v1 (decks, matchs, saison)
   // =====================================================================
-  const PV = window.PVP;
-  window.PVP_NAMES = {}; CATALOG.forEach(function (c) { window.PVP_NAMES[c.id] = c.name.split(' — ')[0]; });
+  const PV = window.CLUTCH;
+  window.PVP_NAMES = window.CLUTCH_NAMES = {}; CATALOG.forEach(function (c) { window.CLUTCH_NAMES[c.id] = c.name.split(' — ')[0]; });
   const TIERS = [[0, 'Bronze'], [100, 'Argent'], [250, 'Or'], [450, 'Platine'], [700, 'Diamant'], [1000, 'Légende']];
   function tierOf(p) { let i = 0; TIERS.forEach(function (t, k) { if (p >= t[0]) i = k; }); return { nom: TIERS[i][1], min: TIERS[i][0], next: TIERS[i + 1] ? TIERS[i + 1][0] : null, nextNom: TIERS[i + 1] ? TIERS[i + 1][1] : null }; }
   const rankBadge = function (nom, sm) { return '<span class="rk-badge tier tier-' + nom + (sm ? ' sm' : '') + '"><b>' + nom.charAt(0) + '</b></span>'; };
-    const FAMN = { FPS: 'FPS', MOBA: 'MOBA', RTS: 'Stratégie', COMBAT: 'Combat', SPORT: 'Rocket League', MULTI: 'Multi-jeux' };
-  const cardName = function (cid) { return window.PVP_NAMES[cid] || (PV.DEFS[cid] && PV.DEFS[cid].nom) || ''; };
-  // Couleur du cadre selon la famille de jeu, couleur du liseré selon la rareté
-  const SPELLT = { 'Map': 'Map', 'Logo de ligue': 'Ligue', 'Logo de tournoi': 'Tournoi', 'Jeu': 'Jeu', 'Événement': 'Événement', 'Lieu': 'Lieu', 'Média': 'Média', 'Moment': 'Moment' };
-  const UNITT = { J: 'Joueur', Club: 'Club', Tro: 'Trophée', Cast: 'Caster', Tok: 'Invocation' };
-  const GLAB = { CS: 'Counter-Strike', LoL: 'League of Legends', Dota: 'Dota 2', Val: 'Valorant', CoD: 'Call of Duty', RL: 'Rocket League', SC2: 'StarCraft II', BW: 'Brood War', WC3: 'Warcraft III', OW: 'Overwatch', FN: 'Fortnite', Quake: 'Quake', Halo: 'Halo', R6: 'Rainbow Six', Smash: 'Smash Bros.', SF: 'Street Fighter', FGC: 'Jeux de combat', Multi: 'Multi-jeux' };
-  const KWTIP = { 'Entrée': 'se déclenche quand tu poses la carte.', 'Dernier mot': 'se déclenche quand ce serviteur meurt.', 'Fin de tour': 'se déclenche à la fin de chacun de tes tours.', 'Aura': 'agit tant que ce serviteur est en jeu.' };
+  const FAMN = { FPS: 'FPS', MOBA: 'MOBA', RTS: 'Stratégie', COMBAT: 'Combat', SPORT: 'Rocket League', MULTI: 'Multi-jeux' };
+  const cardName = function (cid) { return window.CLUTCH_NAMES[cid] || ''; };
+  const GLAB = { CS: 'Counter-Strike', LoL: 'League of Legends', Dota: 'Dota 2', Val: 'Valorant', CoD: 'Call of Duty', RL: 'Rocket League', SC2: 'StarCraft II', BW: 'Brood War', WC3: 'Warcraft III', OW: 'Overwatch', FN: 'Fortnite', Quake: 'Quake', Halo: 'Halo', R6: 'Rainbow Six', Smash: 'Smash Bros.', SF: 'Street Fighter', FGC: 'Jeux de combat', Tekken: 'Tekken', Multi: 'Multi-jeux' };
+  const isJ = function (cid) { return PV.DEFS[cid] && PV.DEFS[cid].k === 'J'; };
   function typeLine(cid) {
     const d = PV.DEFS[cid], c = BY_ID[cid];
-    const t = d.k === 's' ? 'Sort · ' + ((c && SPELLT[c.type]) || 'Effet') : c && c.type === 'Joueuse' ? 'Joueuse' : UNITT[d.t] || 'Serviteur';
-    return t + ' · ' + GLAB[d.g];
+    return (d.k === 'J' ? (c && c.type === 'Joueuse' ? 'Joueuse' : 'Joueur') : 'Mercato · ' + PV.MTYPE[d.m]) + ' · ' + GLAB[d.g];
   }
-  // Texte d'effet : mots-clés en petites capitales, puis la phrase
+  // Texte d'une carte : capacité (joueurs) ou effet (Mercato), puis les passifs
   function textHTML(cid) {
-    const t = PV.cardText(cid), keys = t.filter(function (x) { return x.key; }).map(function (x) { return x.kw; });
-    const parts = (keys.length ? ['<i>' + keys.join(' · ') + '</i>'] : []).concat(t.filter(function (x) { return !x.key; }).map(function (x) {
-      return (x.kw === 'Sort' ? '' : '<i>' + x.kw + '</i>') + esc(x.txt);
-    }));
-    return parts.join('<br>') || '<em>Aucun effet : que des statistiques.</em>';
-  }
-  // Carte « jeton » (invocations) : fiche minimale bâtie sur la carte d'origine
-  function tokenCard(cid) {
-    const d = PV.DEFS[cid], src = d.src && BY_ID[d.src];
-    return Object.assign({ set: 'ori', num: 0, img: null, color: '#3a3550', game: '', year: null }, src || {}, { id: cid, name: d.nom, rarity: 'common', type: 'Invocation', note: '' });
+    const d = PV.DEFS[cid]; if (!d) return '';
+    if (d.k !== 'J') return esc(PV.cardText(cid));
+    const kw = d.kw.length ? '<i>' + d.kw.map(function (k) { return PV.KWN[k]; }).join(' · ') + '</i>' : '';
+    return (kw ? kw + '<br>' : '') + '<i>' + esc(d.cap.n) + ' ⟳' + d.cap.cd + '</i>' + esc(PV.capText(d.cap)) + (d.pas.length ? '<br>' + esc(PV.cardText(cid)) : '');
   }
   // Carte de jeu = la carte de collection, avec ses textes remplacés par les infos de match
-  // o : { cost, a, h, mh, cls, attrs, style }
+  // o : { a, h, mh, cd, cls, attrs, style }
   function gcHTML(cid, o) {
     o = o || {}; const d = PV.DEFS[cid]; if (!d) return '';
-    const c = BY_ID[cid] || tokenCard(cid), cost = o.cost != null ? o.cost : d.c;
-    let stats;
-    if (d.k === 'u') {
-      const a = o.a != null ? o.a : d.a, h = o.h != null ? o.h : d.h, mh = o.mh != null ? o.mh : d.h;
-      stats = '<span class="gm-stats"><span class="gm-atk' + (a > d.a ? ' up' : a < d.a ? ' dn' : '') + '"><b>' + a + '</b><small>ATQ</small></span><span class="gm-hp' + (h < mh ? ' dn' : mh > d.h ? ' up' : '') + '"><b>' + h + '</b><small>PV</small></span></span>';
-    } else stats = '<span class="gm-stats"><span class="gm-sp"><b>Sort</b></span></span>';
-    const G = { cost: cost, stats: stats, fx: textHTML(cid), type: typeLine(cid) };
-    return '<div class="gc' + (cost < d.c ? ' cheap' : '') + (o.cls ? ' ' + o.cls : '') + '" data-cid="' + cid + '"' + (o.attrs || '') + (o.style ? ' style="' + o.style + '"' : '') + '>' +
+    const c = BY_ID[cid]; if (!c) return '';
+    let stats, cost, lbl;
+    if (d.k === 'J') {
+      const a = o.a != null ? o.a : d.atq, h = o.h != null ? o.h : d.pv, mh = o.mh != null ? o.mh : d.pv;
+      stats = '<span class="gm-stats"><span class="gm-atk' + (a > d.atq ? ' up' : a < d.atq ? ' dn' : '') + '"><b>' + a + '</b><small>ATQ</small></span><span class="gm-hp' + (h < mh ? ' dn' : mh > d.pv ? ' up' : '') + '"><b>' + h + '</b><small>PV</small></span></span>';
+      cost = o.cd != null ? (o.cd ? o.cd : '✓') : d.cap.cd; lbl = o.cd != null ? (o.cd ? 'RECHARGE' : 'PRÊTE') : 'RECHARGE';
+    } else { stats = '<span class="gm-stats"><span class="gm-sp"><b>' + PV.MTYPE[d.m] + '</b></span></span>'; cost = d.prix; lbl = 'HYPE'; }
+    const G = { cost: cost, lbl: lbl, stats: stats, fx: textHTML(cid), type: typeLine(cid) };
+    return '<div class="gc ' + (d.k === 'J' ? 'gj' : 'gm gm-' + d.m) + (o.cls ? ' ' + o.cls : '') + '" data-cid="' + cid + '"' + (o.attrs || '') + (o.style ? ' style="' + o.style + '"' : '') + '>' +
       '<div class="cc mini ' + finish(c) + '" style="' + cardStyle(c) + '">' + cardInner(c, G).replace(/ loading="lazy"/g, '') + corners(c) + '</div></div>';
   }
-  // Grande carte + rappel des mots-clés
+  // Grande carte + explication des mots-clés et des termes
+  const TERMS = { 'Timeout': 'le joueur passe sa prochaine action.', 'silence': 'il perd ses mots-clés et ses passifs.', 'armure': 'absorbe les dégâts avant les PV.', 'Hype': 'la monnaie du match : elle sert à acheter au Mercato.', 'Solo': 'les joueurs de jeux en 1 contre 1 brillent seuls.' };
   const bigCard = function (cid) {
-    const T = PV.cardText(cid), all = T.map(function (x) { return x.txt; }).join(' ');
-    const tips = T.filter(function (x) { return x.key || KWTIP[x.kw]; }).map(function (x) { return '<p><b>' + x.kw + '</b>' + esc(x.key ? x.txt : KWTIP[x.kw]) + '</p>'; }).join('') +
-      (all.indexOf('Timeout') >= 0 ? '<p><b>Timeout</b>le serviteur ne peut pas attaquer pendant le prochain tour de son propriétaire.</p>' : '') +
-      (all.indexOf('Draft') >= 0 ? '<p><b>Draft</b>on te propose 3 cartes au hasard, tu en ajoutes une à ta main.</p>' : '');
+    const d = PV.DEFS[cid], txt = PV.cardText(cid) + (d.k === 'J' ? ' ' + PV.capText(d.cap) : '');
+    let tips = (d.k === 'J' ? d.kw.map(function (k) { return '<p><b>' + PV.KWN[k] + '</b>' + esc(PV.KWTIP[k]) + '</p>'; }).join('') : '<p><b>' + PV.MTYPE[d.m] + '</b>' + esc({ act: 'effet immédiat, la carte est ensuite défaussée.', map: 'remplace le terrain : son effet vaut pour les deux équipes.', club: 'ton club : un passif d\'équipe permanent (un seul à la fois).', obj: 'à attacher à un de tes joueurs (un objet par joueur).' }[d.m]) + '</p>');
+    Object.keys(TERMS).forEach(function (k) { if (txt.indexOf(k) >= 0) tips += '<p><b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>' + TERMS[k] + '</p>'; });
     return '<div class="gbig-w">' + gcHTML(cid, { cls: 'gbig' }) + (tips ? '<div class="gtips">' + tips + '</div>' : '') + '</div>';
   };
 
@@ -1015,14 +1001,14 @@
     renderArene();
   }
   // Decks de départ (les mêmes listes sont dans la base : réglage « decks_depart »)
-  const DEPART = {"FPS":[3,3,6,6,12,12,13,13,21,25,25,26,30,40,40,41,41,44,46,47],"MOBA":[4,4,5,5,9,9,11,15,31,33,33,34,34,35,36,37,38,45,47,191],"SPORT":[20,47,195,195,196,197,203,203,204,204,205,205,206,206,207,207,208,208,209,209],"COMBAT":[1,47,181,193,194,200,200,213,213,214,214,215,215,216,217,217,218,218,219,219],"RTS":[1,1,2,2,4,11,47,47,87,181,181,192,192,198,198,199,223,223,224,224]};
+  const DEPART = {"FPS":[39,40,42,46,43,21,21,25,13,188,189,189,181,181,182],"MOBA":[33,34,36,37,38,15,15,31,5,191,191,181,181,182,18],"SPORT":[205,206,207,208,209,20,20,202,195,195,196,196,197,184,181],"COMBAT":[213,214,215,216,217,193,193,194,194,200,200,55,66,83,181],"RTS":[223,224,110,111,226,192,192,198,198,199,59,54,2,87,181]};
   const DEPART_NOM = { FPS: 'Départ FPS', MOBA: 'Départ MOBA', RTS: 'Départ RTS', COMBAT: 'Départ Combat', SPORT: 'Départ Rocket League' };
-  const DEPART_TXT = { FPS: 'Counter-Strike, Valorant… Des tirs précis et des cartes pour nettoyer le terrain.', MOBA: 'League of Legends et Dota 2. Des joueurs qui se renforcent ensemble.',
-    SPORT: 'Rocket League. Rapide, des défenseurs solides et des démolitions.', COMBAT: 'Street Fighter, Smash, Tekken. Armure et coups puissants.', RTS: 'StarCraft et Warcraft III. Des unités en nombre et du bunker.' };
+  const DEPART_TXT = { FPS: '4 joueurs Counter-Strike + 1 Valorant. Des tirs précis et des maps qui les renforcent.', MOBA: '5 joueurs League of Legends : grosse synergie d\'équipe et du soin.',
+    SPORT: '5 joueurs Rocket League : rapides, solides en défense, des démolitions.', COMBAT: 'Street Fighter, Smash, Tekken : duels, armure et combos.', RTS: 'StarCraft et Warcraft III : des attaques en essaim et du bunker.' };
   function departHTML() {
-    return '<div class="ar-depart"><h4>🎁 Ton deck de départ</h4><p>Choisis une famille : tu reçois ses 20 cartes dans ta collection et un deck prêt à jouer. Une seule fois.</p><div class="ar-depart-opts">' +
+    return '<div class="ar-depart"><h4>🎁 Ton deck de départ</h4><p>Choisis une famille : tu reçois ses 15 cartes (5 joueurs + 10 cartes Mercato) et un deck prêt à jouer. Une seule fois.</p><div class="ar-depart-opts">' +
       ['FPS', 'MOBA', 'SPORT', 'COMBAT', 'RTS'].map(function (f) {
-        return '<button type="button" data-depart="' + f + '"><span class="ar-fan">' + DEPART[f].filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return PV.DEFS[b].c - PV.DEFS[a].c; }).slice(0, 3).map(function (x) { return miniCard(x); }).join('') +
+        return '<button type="button" data-depart="' + f + '"><span class="ar-fan">' + DEPART[f].slice(0, 3).map(function (x) { return miniCard(x); }).join('') +
           '</span><b>' + esc(FAMN[f]) + '</b><small>' + DEPART_TXT[f] + '</small></button>';
       }).join('') + '</div></div>';
   }
@@ -1048,14 +1034,14 @@
     // decks
     $('#arDecks').innerHTML = !USER ? '<p class="am-empty">Connecte-toi pour créer tes decks.</p>' : !ARN.decks ? '<p class="am-empty">Chargement…</p>' :
       (ARN.me && ARN.me.depart === false ? departHTML() : '') + (decks.length ? decks.map(function (d) {
-        const top = d.cartes.slice().sort(function (a, b) { return PV.DEFS[b].c - PV.DEFS[a].c; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 5);
-        const fam = {}; d.cartes.forEach(function (x) { const f = PV.DEFS[x].fam; fam[f] = (fam[f] || 0) + 1; });
-        const main = Object.keys(fam).sort(function (a, b) { return fam[b] - fam[a]; }).slice(0, 2).map(function (f) { return FAMN[f] + ' ×' + fam[f]; }).join(' · ');
+        const top = d.cartes.filter(isJ).slice(0, 5);
+        const syn = PV.synergies(d.cartes), main = syn.length ? syn.slice(0, 2).map(function (x) { return x.l; }).join(' · ') : FAMN[PV.deckFamily(d.cartes)];
+        const err = d.valide ? null : PV.deckError(d.cartes, S && S.collection);
         return '<div class="ar-deck' + (d.id === ARN.sel ? ' sel' : '') + '"><div class="ar-fan">' + top.map(function (x) { return miniCard(x); }).join('') + '</div>' +
-          '<div class="ar-deck-in"><b>' + esc(d.nom) + '</b><small>' + main + ' · Pouvoir ' + esc(PV.POWERS[d.pouvoir || PV.deckFamily(d.cartes)].nom) + '</small>' + (d.valide ? '' : '<small class="bad">Il te manque des cartes de ce deck</small>') + '</div>' +
+          '<div class="ar-deck-in"><b>' + esc(d.nom) + '</b><small>' + esc(main) + '</small>' + (d.valide ? '' : '<small class="bad">' + esc(d.cartes.length !== 15 ? 'Ancien format : à refaire (5 joueurs + 10 cartes)' : err || 'Il te manque des cartes de ce deck') + '</small>') + '</div>' +
           (d.valide && d.id !== ARN.sel ? '<button class="btn btn-ghost btn-sm" type="button" data-deck-sel="' + d.id + '">Choisir</button>' : '') +
           '<button class="btn btn-dark btn-sm" type="button" data-deck-edit="' + d.id + '">Modifier</button></div>';
-      }).join('') : '<p class="am-empty">Aucun deck pour l\'instant. Crée ton premier deck de 20 cartes avec ta collection.</p>');
+      }).join('') : '<p class="am-empty">Aucun deck pour l\'instant. Crée ton premier deck : 5 joueurs + 10 cartes pour le Mercato.</p>');
     // classement
     const b = ARN.board;
     $('#arBoard').innerHTML = !b ? '<p class="am-empty">Chargement…</p>' : b.length ? b.map(function (r, i) {
@@ -1074,7 +1060,7 @@
     if (t.dataset.depart) {
       if (!confirm('Prendre le deck de départ ' + FAMN[t.dataset.depart] + ' ? Tu ne pourras en choisir qu\'un.')) return;
       $$('[data-depart]').forEach(function (b) { b.disabled = true; });
-      rpc('choisir_depart', { p_famille: t.dataset.depart }).then(function (id) { if (id) { ARN.sel = id; try { localStorage.setItem('clutch-pvp-deck', id); } catch (x) {} } toast('Deck ' + DEPART_NOM[t.dataset.depart] + ' ajouté : 20 cartes dans ta collection !'); ARN.decks = null; return refresh(); })
+      rpc('choisir_depart', { p_famille: t.dataset.depart }).then(function (id) { if (id) { ARN.sel = id; try { localStorage.setItem('clutch-pvp-deck', id); } catch (x) {} } toast('Deck ' + DEPART_NOM[t.dataset.depart] + ' ajouté : 15 cartes dans ta collection !'); ARN.decks = null; return refresh(); })
         .then(function () { return loadArene(); }).catch(function (x) { toast(x.message, true); loadArene(); });
       return;
     }
@@ -1093,113 +1079,101 @@
   function openDeck(id) {
     if (!USER || !S) { openAuth('login'); return; }
     const d = id === 'new' ? null : (ARN.decks || []).find(function (x) { return x.id === +id; });
-    Object.assign(DK, { id: d ? d.id : null, nom: d ? d.nom : 'Deck ' + ((ARN.decks || []).length + 1), cards: d ? d.cartes.filter(function (x) { return owns(x); }) : [], q: '', fam: '', cost: '', pw: d && d.pouvoir || null, theme: null });
+    Object.assign(DK, { id: d ? d.id : null, nom: d ? d.nom : 'Deck ' + ((ARN.decks || []).length + 1), cards: [], q: '', fam: '', cost: '', pw: null, theme: null });
+    if (d) d.cartes.forEach(function (x) { if (PV.DEFS[x] && owns(x) && dkCount(x) < dkMax(x) && dkRoom(x)) DK.cards.push(x); });
     $('#dkName').value = DK.nom; $('#dkQ').value = ''; $('#dkFam').value = ''; $('#dkCost').value = '';
     $('#dkDel').hidden = !DK.id; $('#dkErr').textContent = '';
     $('#dkPrev').hidden = true;
     openModal('#dkModal'); renderDeck();
   }
-  const dkMax = function (cid) { return Math.min('LSG'.indexOf(PV.DEFS[cid].r) >= 0 ? 1 : 2, (S.collection || {})[cid] || 0); };
+  const dkMax = function (cid) { return Math.min(isJ(cid) ? 1 : 'LSG'.indexOf(PV.DEFS[cid].r) >= 0 ? 1 : 2, (S.collection || {})[cid] || 0); };
   const dkCount = function (cid) { return DK.cards.filter(function (x) { return x === cid; }).length; };
+  const dkJ = function () { return DK.cards.filter(isJ).length; }, dkM = function () { return DK.cards.length - dkJ(); };
+  const dkRoom = function (cid) { return isJ(cid) ? dkJ() < PV.LINEUP && !DK.cards.some(function (x) { return x !== cid && PV.DEFS[x].nom === PV.DEFS[cid].nom; }) : dkM() < PV.RESERVE; };
   function renderDeck() {
-    const n = DK.cards.length;
-    $('#dkCount').textContent = n + '/20'; $('#dkCount').classList.toggle('ok', n === 20);
-    const curve = [0, 0, 0, 0, 0, 0, 0]; DK.cards.forEach(function (x) { curve[Math.min(6, PV.DEFS[x].c)]++; });
-    const mx = Math.max(1, Math.max.apply(null, curve));
-    $('#dkCurve').innerHTML = curve.slice(1).map(function (v, i) { return '<span data-c="' + (i + 1) + '" style="height:' + (v / mx * 100) + '%" title="' + v + ' carte(s) à ' + (i + 1) + '"></span>'; }).join('');
-    const fam = {}, clubs = {}; DK.cards.forEach(function (x) { const d = PV.DEFS[x]; fam[d.fam] = (fam[d.fam] || 0) + 1; d.tags.forEach(function (t) { if (t.indexOf('club:') === 0) clubs[t] = (clubs[t] || 0) + 1; }); });
-    $('#dkSyn').innerHTML = Object.keys(fam).sort(function (a, b) { return fam[b] - fam[a]; }).slice(0, 3).map(function (f) { return '<span>' + FAMN[f] + ' <b>' + fam[f] + '</b></span>'; }).join('') +
-      Object.keys(clubs).filter(function (c) { return clubs[c] >= 2; }).sort(function (a, b) { return clubs[b] - clubs[a]; }).slice(0, 3).map(function (c) { return '<span>' + esc((window.PVP_CLUBS || {})[c.slice(5)] || c) + ' <b>' + clubs[c] + '</b></span>'; }).join('') +
-      '';
-    // pouvoir : choisi par le joueur, sinon celui conseillé par la famille principale
-    const rec = PV.deckFamily(DK.cards), cur = DK.pw || rec;
-    $('#dkPw').innerHTML = ['FPS', 'MOBA', 'RTS', 'COMBAT', 'SPORT', 'MULTI'].map(function (f) {
-      return '<button type="button" class="dk-pwb' + (f === cur ? ' on' : '') + '" data-dk-pw="' + f + '"><b>' + esc(PV.POWERS[f].nom) + '</b><small>' + esc(PV.powerText(f)) + '</small>' + (f === rec && DK.cards.length ? '<em>conseillé</em>' : '') + '</button>';
-    }).join('');
-    $('#dkPwNote').textContent = DK.pw ? 'Choisi par toi.' : 'Automatique : suit la famille la plus présente (' + FAMN[rec] + ').';
+    const n = DK.cards.length, nj = dkJ(), nm = n - nj;
+    $('#dkCount').textContent = nj + '/5 joueurs · ' + nm + '/10 Mercato'; $('#dkCount').classList.toggle('ok', n === 15);
+    const ty = {}; DK.cards.forEach(function (x) { const d = PV.DEFS[x]; if (d.k !== 'J') ty[d.m] = (ty[d.m] || 0) + 1; });
+    $('#dkCurve').innerHTML = '';
+    $('#dkSyn').innerHTML = Object.keys(ty).map(function (m) { return '<span>' + PV.MTYPE[m] + 's <b>' + ty[m] + '</b></span>'; }).join('');
+    const syn = PV.synergies(DK.cards);
+    $('#dkPw').innerHTML = syn.length ? syn.map(function (x) { return '<div class="dk-pwb on"><b>' + esc(x.l) + '</b><small>' + (x.a ? '+' + x.a + ' ATQ ' : '') + (x.h ? '+' + x.h + ' PV' : '') + ' pour ces joueurs</small></div>'; }).join('') : '<p class="dk-note">Aucune pour l\'instant.</p>';
+    $('#dkPwNote').textContent = '2+ joueurs du même jeu, 3+ de la même famille ou 2+ du même club se renforcent.';
     const q = DK.q.trim().toLowerCase();
-    const pool = CATALOG.filter(function (c) { const d = PV.DEFS[c.id]; return owns(c.id) && (!DK.fam || d.fam === DK.fam) && (!DK.cost || (DK.cost === '6' ? d.c >= 6 : d.c === +DK.cost)) && (!q || (c.name + ' ' + c.game).toLowerCase().indexOf(q) >= 0); })
-      .sort(function (a, b) { return PV.DEFS[a.id].c - PV.DEFS[b.id].c || RORDER[b.rarity] - RORDER[a.rarity] || a.id - b.id; });
+    const pool = CATALOG.filter(function (c) { const d = PV.DEFS[c.id]; return d && owns(c.id) && (!DK.fam || d.fam === DK.fam) && (!DK.cost || (DK.cost === 'J' ? d.k === 'J' : d.m === DK.cost)) && (!q || (c.name + ' ' + c.game).toLowerCase().indexOf(q) >= 0); })
+      .sort(function (a, b) { const A = PV.DEFS[a.id], B = PV.DEFS[b.id]; return (B.k === 'J') - (A.k === 'J') || RORDER[b.rarity] - RORDER[a.rarity] || (A.prix || 0) - (B.prix || 0) || a.id - b.id; });
     $('#dkGrid').innerHTML = pool.length ? pool.map(function (c) {
       const k = dkCount(c.id), mx2 = dkMax(c.id);
-      return '<div class="dk-pc' + (k ? ' in' : '') + (k >= mx2 || n >= 20 ? ' full' : '') + '" role="button" tabindex="0" data-dk-add="' + c.id + '" data-cid="' + c.id + '">' + gcHTML(c.id) +
+      return '<div class="dk-pc' + (k ? ' in' : '') + (k >= mx2 || !dkRoom(c.id) ? ' full' : '') + '" role="button" tabindex="0" data-dk-add="' + c.id + '" data-cid="' + c.id + '">' + gcHTML(c.id) +
         (k ? '<button class="dk-minus" type="button" data-dk-rm="' + c.id + '" aria-label="Retirer une copie">−</button>' : '') +
-        '<span class="n' + (k ? ' in' : '') + '">' + (k ? k + '/' + mx2 + ' dans le deck' : 'Ajouter') + '</span></div>';
+        '<span class="n' + (k ? ' in' : '') + '">' + (k ? (isJ(c.id) ? 'Dans le line-up' : k + '/' + mx2 + ' dans le deck') : 'Ajouter') + '</span></div>';
     }).join('') : '<p class="am-empty">Aucune carte ne correspond.</p>';
     const grp = {}; DK.cards.forEach(function (x) { grp[x] = (grp[x] || 0) + 1; });
-    const ids = Object.keys(grp).map(Number).sort(function (a, b) { return PV.DEFS[a].c - PV.DEFS[b].c || a - b; });
-    $('#dkList').innerHTML = ids.length ? ids.map(function (x) {
-      const c = BY_ID[x], more = grp[x] < dkMax(x) && n < 20;
-      return '<div class="dk-li r-' + c.rarity + '" data-cid="' + x + '"><i>' + PV.DEFS[x].c + '</i><span>' + esc(window.PVP_NAMES[x]) + '</span><small>' + (PV.DEFS[x].k === 'u' ? PV.DEFS[x].a + '/' + PV.DEFS[x].h : 'Sort') + '</small><em>×' + grp[x] + '</em>' +
+    const ids = Object.keys(grp).map(Number).sort(function (a, b) { const A = PV.DEFS[a], B = PV.DEFS[b]; return (B.k === 'J') - (A.k === 'J') || (A.prix || 0) - (B.prix || 0) || a - b; });
+    const line = function (x) {
+      const c = BY_ID[x], d = PV.DEFS[x], more = grp[x] < dkMax(x) && dkRoom(x);
+      return '<div class="dk-li r-' + c.rarity + '" data-cid="' + x + '"><i>' + (d.k === 'J' ? '⟳' + d.cap.cd : d.prix) + '</i><span>' + esc(cardName(x)) + '</span><small>' + (d.k === 'J' ? d.atq + '/' + d.pv : PV.MTYPE[d.m]) + '</small><em>×' + grp[x] + '</em>' +
         '<button type="button" class="dk-rm" data-dk-rm="' + x + '" aria-label="Retirer une copie" title="Retirer">−</button><button type="button" class="dk-add" data-dk-add="' + x + '" aria-label="Ajouter une copie" title="Ajouter"' + (more ? '' : ' disabled') + '>+</button></div>';
-    }).join('') : '<p class="am-empty">Ton deck est vide. Clique sur une carte à gauche pour l\'ajouter.</p>';
-    $('#dkCount2').textContent = n + '/20'; $('#dkClear').hidden = !n;
-    $('#dkSave').disabled = n !== 20;
+    };
+    const jl = ids.filter(isJ), ml = ids.filter(function (x) { return !isJ(x); });
+    $('#dkList').innerHTML = ids.length ? '<h5 class="dk-sub">Line-up ' + nj + '/5</h5>' + jl.map(line).join('') + '<h5 class="dk-sub">Réserve du Mercato ' + nm + '/10</h5>' + ml.map(line).join('') : '<p class="am-empty">Ton deck est vide. Clique sur une carte à gauche pour l\'ajouter.</p>';
+    $('#dkCount2').textContent = n + '/15'; $('#dkClear').hidden = !n;
+    $('#dkSave').disabled = n !== 15;
   }
   // Deck automatique : un thème (jeu, famille ou club), puis les meilleures cartes de ce thème avec un peu de hasard
-  const GAMEN = { CS: 'Counter-Strike', LoL: 'League of Legends', Dota: 'Dota 2', Val: 'Valorant', CoD: 'Call of Duty', RL: 'Rocket League', SC2: 'StarCraft II', BW: 'Brood War', WC3: 'Warcraft III', OW: 'Overwatch', FN: 'Fortnite', Quake: 'Quake', Halo: 'Halo', R6: 'Rainbow Six', Smash: 'Smash Bros.', SF: 'Street Fighter', FGC: 'Jeux de combat' };
+  const GAMEN = GLAB;
   function deckThemes() {
-    const own = CATALOG.filter(function (c) { return owns(c.id); }).map(function (c) { return PV.DEFS[c.id]; }), T = [];
-    const by = function (f) { const n = {}; own.forEach(function (d) { f(d).forEach(function (k) { n[k] = (n[k] || 0) + 1; }); }); return n; };
-    const g = by(function (d) { return d.g && d.g !== 'Multi' ? [d.g] : []; }), fm = by(function (d) { return d.fam !== 'MULTI' ? [d.fam] : []; }), cl = by(function (d) { return d.tags.filter(function (t) { return t.indexOf('club:') === 0; }); });
-    Object.keys(g).forEach(function (k) { if (g[k] >= 6) T.push({ k: 'g', v: k, fam: own.find(function (d) { return d.g === k; }).fam, nom: GAMEN[k] || k, w: 3 }); });
-    Object.keys(fm).forEach(function (k) { if (fm[k] >= 8) T.push({ k: 'f', v: k, nom: FAMN[k], w: 2 }); });
+    const own = CATALOG.filter(function (c) { return owns(c.id) && PV.DEFS[c.id]; }).map(function (c) { return PV.DEFS[c.id]; }), T = [];
+    const by = function (f) { const n = {}; own.forEach(function (d) { if (d.k === 'J') f(d).forEach(function (k) { n[k] = (n[k] || 0) + 1; }); }); return n; };
+    const g = by(function (d) { return [d.g]; }), fm = by(function (d) { return [d.fam]; }), cl = by(function (d) { return d.tags.filter(function (t) { return t.indexOf('club:') === 0; }); });
+    Object.keys(g).forEach(function (k) { if (g[k] >= 3) T.push({ k: 'g', v: k, fam: own.find(function (d) { return d.g === k; }).fam, nom: GAMEN[k] || k, w: 3 }); });
+    Object.keys(fm).forEach(function (k) { if (fm[k] >= 5) T.push({ k: 'f', v: k, nom: FAMN[k], w: 2 }); });
     Object.keys(cl).forEach(function (k) {
-      if (cl[k] < 3) return;
-      const f = by(function (d) { return d.tags.indexOf(k) >= 0 && d.fam !== 'MULTI' ? [d.fam] : []; }), fam = Object.keys(f).sort(function (a, b) { return f[b] - f[a]; })[0] || 'MULTI';
-      T.push({ k: 'c', v: k, fam: fam, nom: (window.PVP_CLUBS || {})[k.slice(5)] || k.slice(5), w: 1.5 });
+      if (cl[k] < 2) return;
+      const f = by(function (d) { return d.tags.indexOf(k) >= 0 ? [d.fam] : []; }), fam = Object.keys(f).sort(function (a, b) { return f[b] - f[a]; })[0] || 'MULTI';
+      T.push({ k: 'c', v: k, fam: fam, nom: (window.CLUTCH_CLUBS || {})[k.slice(5)] || k.slice(5), w: 1.5 });
     });
     return T;
   }
   function fitTheme(d, th) {
     if (!th) return 0;
-    const hitF = function (f) { return String(f || '').split('&').indexOf(th.v) >= 0; };
+    const fx = JSON.stringify(d.k === 'J' ? [d.cap, d.pas] : d.fx);
     const fam = th.k === 'f' ? th.v : th.fam;
-    let s = th.k === 'g' && d.g === th.v ? 10 : th.k === 'c' && d.tags.indexOf(th.v) >= 0 ? 12 : d.fam === fam ? (th.k === 'f' ? 9 : 4) : d.fam === 'MULTI' ? 2 : -7;
-    if (d.fx.some(function (e) { return hitF(e.f); })) s += 5;                     // effets qui renforcent le thème
+    let s = th.k === 'g' && d.g === th.v ? 10 : th.k === 'c' && d.tags.indexOf(th.v) >= 0 ? 12 : d.fam === fam ? (th.k === 'f' ? 9 : 4) : d.fam === 'MULTI' ? 3 : -7;
+    if (fx.indexOf('"' + th.v + '"') >= 0 || fx.indexOf('&' + th.v + '"') >= 0) s += 5;          // effets qui renforcent le thème
     return s;
   }
   function autoFill(fresh) {
     let th = null;
     if (fresh) {
-      const T = deckThemes(); if (!T.length) { toast('Pas assez de cartes pour un deck à thème.', true); return; }
+      const T = deckThemes(); if (!T.length) { toast('Pas assez de joueurs pour un deck à thème.', true); return; }
       let r = Math.random() * T.reduce(function (a, t) { return a + t.w; }, 0);
       th = T.find(function (t) { r -= t.w; return r <= 0; }) || T[0];
-      DK.cards = []; DK.pw = null;
+      DK.cards = [];
       if (/^Deck \d+$/.test(DK.nom) || DK.theme) { DK.nom = th.nom.slice(0, 24); $('#dkName').value = DK.nom; }
       DK.theme = th;
     } else if (DK.cards.length) {
-      // compléter : le thème suit ce qui est déjà dans le deck (jeu le plus présent)
-      const g = {}; DK.cards.forEach(function (x) { const d = PV.DEFS[x]; if (d.g !== 'Multi') g[d.g] = (g[d.g] || 0) + 1; });
+      const g = {}; DK.cards.forEach(function (x) { const d = PV.DEFS[x]; if (d.k === 'J') g[d.g] = (g[d.g] || 0) + 1; });
       const top = Object.keys(g).sort(function (a, b) { return g[b] - g[a]; })[0];
       th = top ? { k: 'g', v: top, fam: PV.DEFS[DK.cards.find(function (x) { return PV.DEFS[x].g === top; })].fam } : null;
     } else th = DK.theme || null;
-    const RB = { C: 0, P: .3, E: .6, L: 1.1, S: 1.3, G: 1.5 };
-    const noise = {};
+    const RB = { C: 0, P: .5, E: 1, L: 1.6, S: 1.8, G: 2.2 }, noise = {};
     const score = function (c) {
       const d = PV.DEFS[c.id];
-      if (noise[c.id] == null) noise[c.id] = Math.random() * 4;
-      return fitTheme(d, th) + (d.k === 'u' ? (d.a + d.h) / (d.c + 1) * 2 : 2.5) + d.fx.length * 1.2 + d.kw.length * .8 + RB[d.r] - Math.abs(d.c - 3.5) * .3 + noise[c.id];
+      if (noise[c.id] == null) noise[c.id] = Math.random() * 3;
+      return fitTheme(d, th) + RB[d.r] * 2 + (d.k === 'J' ? (d.atq * 4 + d.pv) / 250 : 4 - Math.abs(d.prix - 3) * .6) + noise[c.id];
     };
-    const pool = CATALOG.filter(function (c) { return owns(c.id); }).sort(function (a, b) { return score(b) - score(a); });
-    const curve = {}; DK.cards.forEach(function (x) { const c = PV.DEFS[x].c; curve[c] = (curve[c] || 0) + 1; });
-    const nU = function () { return DK.cards.filter(function (x) { return PV.DEFS[x].k === 'u'; }).length; };
-    const units = 12 + Math.floor(Math.random() * 4);                              // 12 à 15 joueurs, le reste en sorts
-    for (let pass = 0; pass < 3 && DK.cards.length < 20; pass++) pool.forEach(function (c) {
-      const d = PV.DEFS[c.id], lim = pass > 1 ? 9 : d.c >= 6 ? 2 : d.c >= 4 ? 4 : 6;
-      if (pass === 0 && (d.k !== 'u' || nU() >= units)) return;
-      while (DK.cards.length < 20 && dkCount(c.id) < dkMax(c.id) && (curve[d.c] || 0) < lim) { DK.cards.push(c.id); curve[d.c] = (curve[d.c] || 0) + 1; }
-    });
+    const pool = CATALOG.filter(function (c) { return owns(c.id) && PV.DEFS[c.id]; }).sort(function (a, b) { return score(b) - score(a); });
+    pool.forEach(function (c) { while (dkCount(c.id) < dkMax(c.id) && dkRoom(c.id)) DK.cards.push(c.id); });
     renderDeck();
-    if (fresh) toast('Deck aléatoire : thème ' + th.nom + ', pouvoir ' + PV.POWERS[PV.deckFamily(DK.cards)].nom + '.');
+    if (fresh) toast('Deck aléatoire : thème ' + th.nom + '.');
   }
   $('#dkModal').addEventListener('click', function (e) {
     const t = e.target.closest('[data-dk-rm], [data-dk-add], [data-dk-pw], [data-dk-close], #dkClear, .modal-bg'); if (!t || t.disabled) return;
     if (t.dataset.dkClose !== undefined) { closeModal($('#dkModal')); return; }
     const keep = function () { const g = $('#dkGrid'), st = g.scrollTop; renderDeck(); g.scrollTop = st; };
-    if (t.dataset.dkAdd) { const id = +t.dataset.dkAdd; if (DK.cards.length < 20 && dkCount(id) < dkMax(id)) DK.cards.push(id); keep(); return; }
+    if (t.dataset.dkAdd) { const id = +t.dataset.dkAdd; if (!dkRoom(id)) { toast(isJ(id) ? (dkJ() >= PV.LINEUP ? 'Ton line-up a déjà 5 joueurs.' : 'Ce joueur est déjà dans ton line-up.') : 'Ta réserve a déjà 10 cartes.', true); return; } if (dkCount(id) < dkMax(id)) DK.cards.push(id); keep(); return; }
     if (t.dataset.dkRm) { const i = DK.cards.lastIndexOf(+t.dataset.dkRm); if (i >= 0) DK.cards.splice(i, 1); keep(); return; }
-    if (t.dataset.dkPw) { DK.pw = t.dataset.dkPw === PV.deckFamily(DK.cards) && !DK.pw ? null : t.dataset.dkPw; renderDeck(); return; }
     if (t.id === 'dkClear') { DK.cards = []; renderDeck(); return; }
   });
   // Aperçu flottant de la carte survolée
@@ -1221,7 +1195,7 @@
   $('#dkSave').addEventListener('click', async function () {
     const err = PV.deckError(DK.cards, S.collection); if (err) { $('#dkErr').textContent = err; return; }
     const btn = this; busy(btn, true, 'Enregistrement…');
-    try { const id = await rpc('sauver_deck', { p_id: DK.id, p_nom: DK.nom.trim() || 'Mon deck', p_cartes: DK.cards, p_pouvoir: DK.pw || PV.deckFamily(DK.cards) }); ARN.sel = id; try { localStorage.setItem('clutch-pvp-deck', id); } catch (x) {} closeModal($('#dkModal')); toast('Deck enregistré.'); loadArene(); }
+    try { const id = await rpc('sauver_deck', { p_id: DK.id, p_nom: DK.nom.trim() || 'Mon deck', p_cartes: DK.cards.filter(isJ).concat(DK.cards.filter(function (x) { return !isJ(x); })), p_pouvoir: PV.deckFamily(DK.cards) }); ARN.sel = id; try { localStorage.setItem('clutch-pvp-deck', id); } catch (x) {} closeModal($('#dkModal')); toast('Deck enregistré.'); loadArene(); }
     catch (x) { $('#dkErr').textContent = x.message; }
     busy(btn, false);
   });
@@ -1337,11 +1311,11 @@
     MT.ver++; MT.hist = []; MT.uc = {}; MT.histNew = 0; histRender(); $('#pmHist').hidden = true;
     $('#pvpMatch').hidden = false; document.body.style.overflow = 'hidden';
     $('#pmEndScreen').hidden = true; $('#pmPrev').hidden = true;
-    if (steps.length) { MT.v = steps[0].view && steps[0].view.turn > 1 ? MT.v : MT.v; }
     renderMatch();
     await banner(resumed ? 'Reprise du match' : foeName() + ' t\'affronte' + (MT.live ? (MT.classe ? ' (classé)' : ' (amical)') : ''), 1300);
-    if (steps.length) { await banner('Il commence', 900); await playSteps(steps); }
-    MT.busy = false; MT.mswap = []; renderMatch();
+    if (!resumed && MT.v.turn === 1) await banner(MT.v.mine ? 'Tu commences : échauffement, 2 joueurs agissent' : foeName() + ' commence (tu as +2 Hype)', 1500);
+    if (steps.length) await playSteps(steps);
+    MT.busy = false; renderMatch();
     if (MT.v.mine) turnBanner(true);
     if (MT.live) pollLive();
   }
@@ -1373,52 +1347,47 @@
   async function banner(txt, ms, mine) { const el = $('#pmMsg'); el.textContent = txt; el.className = 'pm-msg' + (mine ? ' mine' : ''); el.hidden = false; await wait(ms || 1000); el.hidden = true; }
   const domId = function (id) { return id === 'h0' || id === 'h1' ? 'h' + (id === 'h' + MT.v.me ? 0 : 1) : id; };
   const absId = function (id) { return id === 'h0' || id === 'h1' ? 'h' + (id === 'h0' ? MT.v.me : 1 - MT.v.me) : id; };
-  const myName = function () { return MT.v.names[MT.v.me]; }, foeName = function () { return MT.v.names[1 - MT.v.me]; };
+  const myName = function () { return MT.v.pl[MT.v.me].name; }, foeName = function () { return MT.v.pl[1 - MT.v.me].name; };
   const el = function (id) { return $('#pvpMatch [data-id="' + domId(id) + '"]'); };
-  // Icônes des pouvoirs (trait simple)
-  const PW_PATH = {
-    FPS: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
-    MOBA: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
-    RTS: '<rect x="4" y="6" width="11" height="14" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v12"/>',
-    COMBAT: '<path d="M13 2L5 13h6l-1 9 8-11h-6z"/>',
-    SPORT: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>',
-    MULTI: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'
-  };
-  const PW_SVG = function (f) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (PW_PATH[f] || PW_PATH.MULTI) + '</svg>'; };
-  function heroHTML(i) {
-    const v = MT.v, h = v.hero[i], name = i === 0 ? myName() : foeName(), av = i === 0 ? avatarHTML(S && S.avatar && owns(S.avatar) ? S.avatar : null, name) : avatarHTML(null, name);
-    const P = PV.POWERS[h.pw], tip = esc(P.nom + ' (' + PV.POWER_COST + ' énergie) : ' + PV.powerText(h.pw));
-    const pw = i === 0 ? '<button class="pm-pw' + (h.pwok && !MT.busy ? ' ok' : '') + (h.pwu ? ' used' : '') + (MT.sel && MT.sel.type === 'power' ? ' sel' : '') + '" type="button" data-pw aria-label="' + tip + '"><i>' + PV.POWER_COST + '</i>' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b></button>'
-      : '<span class="pm-pw foe' + (h.pwu ? ' used' : '') + '" tabindex="0" aria-label="' + tip + '">' + PW_SVG(h.pw) + '<b>' + esc(P.nom) + '</b></span>';
-    const pwTip = '<span class="pm-pwtip"><b>' + esc(P.nom) + '</b><em>' + PV.POWER_COST + ' énergie · 1 fois par tour' + (h.pwu ? ' · déjà utilisé' : '') + '</em>' + esc(PV.powerText(h.pw)) + '</span>';
-    return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hp' + (h.hp <= 10 ? ' low' : '') + '">' + h.hp + '</span>' + (h.arm ? '<span class="arm" title="Armure : prend les dégâts avant les PV">' + h.arm + '</span>' : '') + '<span class="hn"><b>' + esc(name) + '</b><small>' + (i === 0 ? h.deck + ' cartes dans ton deck' : h.hand + ' en main · ' + h.deck + ' dans le deck') + '</small></span>' + pw + pwTip +
-      '<span class="hm" title="Énergie"><b>' + h.mana + '/' + h.max + '</b><span>' + Array.from({ length: Math.max(1, h.max) }, function (_, k) { return '<i class="' + (k < h.mana ? 'on' : '') + '"></i>'; }).join('') + '</span></span>';
+  // ---- En-têtes des deux équipes : nom, Hype, club, synergies ----
+  function teamHTML(i) {
+    const v = MT.v, side = i === 0 ? v.me : 1 - v.me, pl = v.pl[side], name = pl.name;
+    const av = i === 0 ? avatarHTML(S && S.avatar && owns(S.avatar) ? S.avatar : null, name) : avatarHTML(null, name);
+    const alive = pl.line.filter(function (m) { return !m.dead; }).length;
+    const club = pl.club ? '<span class="tm-club" data-cid="' + pl.club + '" tabindex="0">🛡 ' + esc(cardName(pl.club)) + '</span>' : '';
+    const syn = pl.syn.map(function (x) { return '<span class="tm-syn" title="' + esc((x.a ? '+' + x.a + ' ATQ ' : '') + (x.h ? '+' + x.h + ' PV' : '')) + '">' + esc(x.l) + '</span>'; }).join('');
+    return '<span class="pf">' + av + '<i class="pfr"></i></span><span class="hn"><b>' + esc(name) + '</b><small>' + alive + '/5 joueurs en jeu · réserve ' + pl.res + '</small></span>' +
+      '<span class="tm-hype" title="Hype : sert à acheter au Mercato"><b>' + pl.hype + '</b><small>HYPE' + (pl.inc ? ' +' + pl.inc + '/tour' : '') + '</small></span>' +
+      '<span class="tm-tags">' + club + syn + '</span>';
   }
-  // Tout ce qui agit sur un serviteur, avec ce que ça fait (affiché sous la carte et dans l'aperçu)
-  const FXD = { taunt: 'doit être attaqué en premier', charge: 'peut attaquer dès son arrivée', rush: 'attaque les serviteurs dès son arrivée', shield: 'ignore les prochains dégâts reçus',
-    stealth: 'ne peut pas être ciblé avant d\'attaquer', wind: 'attaque 2 fois par tour', life: 'ses dégâts soignent son héros' };
+  // Tout ce qui agit sur un joueur, avec ce que ça fait (dans l'aperçu au survol)
   function minEffects(m) {
-    const out = [];
-    if (m.frz) out.push({ cl: 'k-frz', t: 'Timeout', d: 'ne peut pas attaquer au prochain tour', neg: 1 });
-    if (m.sil) out.push({ cl: 'k-sil', t: 'Silence', d: 'a perdu tous ses effets', neg: 1 });
-    m.kw.forEach(function (k) { out.push({ cl: 'k-' + k, t: PV.KWN[k], d: FXD[k] || '', pos: 1 }); });
+    const out = [], d = PV.DEFS[m.c];
+    if (m.dead) return [{ cl: 'k-dead', t: 'Éliminé', d: 'peut revenir avec un Remplaçant', neg: 1 }];
+    if (m.out) out.push({ cl: 'k-frz', t: 'Timeout', d: 'ne peut pas agir ce tour-ci', neg: 1 });
+    else if (m.frz) out.push({ cl: 'k-frz', t: 'Timeout', d: 'passera sa prochaine action', neg: 1 });
+    if (m.sil) out.push({ cl: 'k-sil', t: 'Silence', d: 'a perdu ses mots-clés et ses passifs', neg: 1 });
+    m.kw.forEach(function (k) { out.push({ cl: 'k-' + k, t: PV.KWN[k], d: PV.KWTIP[k].replace(/\.$/, ''), pos: 1 }); });
+    if (m.arm) out.push({ cl: 'k-arm', t: 'Armure', d: m.arm + ' : absorbe les dégâts avant les PV', pos: 1 });
+    if (m.obj) out.push({ cl: 'k-obj', t: 'Objet', d: cardName(m.obj) + ' : ' + PV.cardText(m.obj).replace(/^Objet à équiper : /, '').replace(/\.$/, ''), pos: 1 });
     const da = m.a - m.ba, dh = m.mh - m.bh;
-    if (da > 0 || dh > 0) out.push({ cl: 'k-buff', t: 'Bonus', d: (da > 0 ? '+' + da + ' ATQ' : '') + (da > 0 && dh > 0 ? ', ' : '') + (dh > 0 ? '+' + dh + ' PV max' : ''), pos: 1 });
+    if (da > 0 || dh > 0) out.push({ cl: 'k-buff', t: 'Bonus', d: (da > 0 ? '+' + da + ' ATQ' : '') + (da > 0 && dh > 0 ? ', ' : '') + (dh > 0 ? '+' + dh + ' PV max' : '') + (m.sa || m.sh ? ' (dont synergies +' + m.sa + '/+' + m.sh + ')' : ''), pos: 1 });
     if (da < 0 || dh < 0) out.push({ cl: 'k-debuff', t: 'Malus', d: (da < 0 ? da + ' ATQ' : '') + (da < 0 && dh < 0 ? ', ' : '') + (dh < 0 ? dh + ' PV max' : ''), neg: 1 });
     if (m.h < m.mh) out.push({ cl: 'k-hurt', t: 'Blessé', d: m.h + '/' + m.mh + ' PV', neg: 1 });
-    if (!m.sil) PV.cardText(m.c).forEach(function (x) { if (x.kw === 'Aura' || x.kw === 'Dernier mot' || x.kw === 'Fin de tour') out.push({ cl: x.kw === 'Aura' ? 'k-aura' : x.kw === 'Dernier mot' ? 'k-death' : 'k-end', t: x.kw, d: x.txt.replace(/\.$/, '') }); });
-    if (m.sick && m.o === MT.v.me && MT.v.mine && !m.kw.length) out.push({ cl: 'k-sick', t: 'Arrivé', d: 'pourra attaquer au prochain tour' });
+    out.push({ cl: 'k-cap', t: d.cap.n, d: (m.cd ? 'prête dans ' + m.cd + ' tour' + (m.cd > 1 ? 's' : '') : 'prête') + ' : ' + PV.capText(d.cap).replace(/\.$/, '') });
+    if (!m.sil) d.pas.forEach(function (x) { out.push({ cl: 'k-aura', t: { aura: 'Aura', solo: 'Solo', cond: 'Condition', hurt: 'Rage', start: 'Début de tour', death: 'Éliminé' }[x.w] || 'Passif', d: PV.pasText(x).replace(/^Solo : /, '').replace(/\.$/, '') }); });
     return out;
   }
+  function findUnit(id) { if (!MT.v) return null; for (const pl of MT.v.pl) { const m = pl.line.find(function (x) { return String(x.u) === String(id); }); if (m) return m; } return null; }
   function prevFx(id) {
-    if (!id || !MT.v) return ''; const m = MT.v.board[0].concat(MT.v.board[1]).find(function (x) { return String(x.u) === String(id); }); if (!m) return '';
+    const m = findUnit(id); if (!m) return '';
     const fx = minEffects(m); if (!fx.length) return '';
-    return '<div class="pv-fx"><h5>Effets en cours</h5>' + fx.map(function (x) { return '<p class="' + (x.neg ? 'neg' : x.pos ? 'pos' : '') + '"><i class="' + x.cl + '">' + esc(x.t) + '</i>' + esc(x.d) + '</p>'; }).join('') + '</div>';
+    return '<div class="pv-fx"><h5>En match</h5>' + fx.map(function (x) { return '<p class="' + (x.neg ? 'neg' : x.pos ? 'pos' : '') + '"><i class="' + x.cl + '">' + esc(x.t) + '</i>' + esc(x.d) + '</p>'; }).join('') + '</div>';
   }
   async function turnBanner(mine) {
     const el = $('#pmTurn'); if (!el) return;
     el.className = 'pm-turnmsg ' + (mine ? 'mine' : 'foe');
-    el.innerHTML = '<b>' + (mine ? 'Ton tour' : 'Tour de ' + esc(foeName())) + '</b><small>' + (mine ? (MT.live ? 'Tu as ' + Math.round(Math.max(0, MT.deadline - Date.now()) / 1000) + ' secondes' : 'À toi de jouer') : (MT.live ? 'Il a 75 secondes pour jouer' : 'Il réfléchit…')) + '</small>';
+    el.innerHTML = '<b>' + (mine ? 'Ton tour' : 'Tour de ' + esc(foeName())) + '</b><small>' + (mine ? (MT.live ? 'Tu as ' + Math.round(Math.max(0, MT.deadline - Date.now()) / 1000) + ' secondes' : 'Chaque joueur peut agir une fois') : (MT.live ? 'Il a 75 secondes pour jouer' : 'Il réfléchit…')) + '</small>';
     el.hidden = false; await wait(mine ? 1500 : 1100); el.hidden = true;
   }
   function timerRing() {
@@ -1430,82 +1399,78 @@
     if (live && MT.v.mine && left < 10000 && left > 0 && !MT.warned) { MT.warned = 1; toast('Plus que 10 secondes pour jouer !', true); }
     if (left > 15000) MT.warned = 0;
   }
-  function minionHTML(m) {
-    const d = PV.DEFS[m.c], cls = ['mn'];
-    m.kw.forEach(function (k) { cls.push(k); }); if (m.sil) cls.push('sil');
-    if (m.can && MT.v.mine) cls.push('can');
-    if (MT.sel && MT.sel.type === 'atk' && MT.sel.from === m.u) cls.push('sel');
-    if (m.frz) cls.push('frz');
-    const chip = function (cl, t, tip) { return '<i' + (cl ? ' class="' + cl + '"' : '') + ' title="' + tip + '">' + t + '</i>'; };
-    let ic = m.frz ? chip('k-frz', 'Timeout', MKTIP.frz) : '';
-    m.kw.forEach(function (k) { ic += chip('k-' + k, PV.KWN[k], MKTIP[k]); });
-    if (!m.sil) {
-      if (d.fx.some(function (e) { return e.w === 'death'; })) ic += chip('', 'Dernier mot', MKTIP.death);
-      if (d.fx.some(function (e) { return e.w === 'aura'; })) ic += chip('', 'Aura', MKTIP.aura);
-      if (d.fx.some(function (e) { return e.w === 'end'; })) ic += chip('', 'Fin de tour', MKTIP.end);
-    }
-    const fx = minEffects(m), neg = fx.some(function (x) { return x.neg; });
-    const box = fx.length ? '<span class="mfx-n' + (neg ? ' neg' : '') + '" title="Survole la carte pour voir ses effets">' + fx.length + '</span>' : '';
-    return gcHTML(m.c, { a: m.a, h: m.h, mh: m.mh, cls: cls.join(' '), attrs: ' data-id="' + m.u + '"' }).replace(/<\/div>$/, box + '</div>');
+  // Un joueur sur le terrain ; les miens ont leurs deux actions sous la carte
+  function unitHTML(m) {
+    const d = PV.DEFS[m.c], cls = ['mn'], mine = m.o === MT.v.me, my = mine && MT.v.mine && !MT.busy;
+    m.kw.forEach(function (k) { cls.push(k); }); if (m.sil) cls.push('sil'); if (m.dead) cls.push('dead'); if (m.out || m.frz) cls.push('frz');
+    const canAtk = my && m.atk.length > 0, canCap = my && m.cap !== null;
+    if (canAtk || canCap) cls.push('can');
+    if (mine && m.acts >= m.max && MT.v.mine) cls.push('done');
+    if (MT.sel && MT.sel.from === m.u) cls.push('sel');
+    const badges = (m.arm ? '<span class="mn-arm" title="Armure">' + m.arm + '</span>' : '') + (m.obj ? '<span class="mn-obj" data-cid="' + m.obj + '" title="' + esc(cardName(m.obj)) + '">◆</span>' : '') +
+      (m.kw.length ? '<span class="mn-kw">' + m.kw.map(function (k) { return '<i class="k-' + k + '" title="' + esc(PV.KWN[k] + ' : ' + PV.KWTIP[k]) + '">' + esc(PV.KWN[k]) + '</i>'; }).join('') + '</span>' : '') +
+      ((m.out || m.frz) && !m.dead ? '<span class="mn-frz">Timeout</span>' : '') + (m.dead ? '<span class="mn-ko">K.O.</span>' : '');
+    let bar = '';
+    if (mine && !m.dead) {
+      const capLbl = '<span class="cn">' + esc(d.cap.n) + '</span>' + (m.cd ? ' <small>⟳' + m.cd + '</small>' : '');
+      bar = '<span class="mn-bar"><button type="button" class="mn-b atk' + (MT.sel && MT.sel.from === m.u && MT.sel.type === 'atk' ? ' on' : '') + '" data-atk="' + m.u + '"' + (canAtk ? '' : ' disabled') + ' title="Attaquer : ' + m.a + ' dégâts">⚔ ' + m.a + '</button>' +
+        '<button type="button" class="mn-b cap' + (MT.sel && MT.sel.from === m.u && MT.sel.type === 'cap' ? ' on' : '') + (m.cd ? ' cd' : '') + '" data-cap="' + m.u + '"' + (canCap ? '' : ' disabled') + ' title="' + esc(d.cap.n + ' : ' + PV.capText(d.cap)) + '">✦ ' + capLbl + '</button></span>';
+    } else if (!m.dead) bar = '<span class="mn-bar foe"><span class="mn-b cap' + (m.cd ? ' cd' : '') + '" title="' + esc(d.cap.n + ' : ' + PV.capText(d.cap)) + '">✦ <span class="cn">' + esc(d.cap.n) + '</span>' + (m.cd ? ' <small>⟳' + m.cd + '</small>' : '') + '</span></span>';
+    return gcHTML(m.c, { a: m.a, h: m.h, mh: m.mh, cd: m.cd, cls: cls.join(' '), attrs: ' data-id="' + m.u + '"' }).replace(/<\/div>$/, badges + bar + '</div>');
   }
-  const MKTIP = { taunt: 'Doit être attaqué en premier.', charge: 'Peut attaquer dès qu\'il est posé.', rush: 'Peut attaquer dès qu\'il est posé, mais seulement les serviteurs.', shield: 'Ignore les premiers dégâts reçus.', stealth: 'Ne peut pas être ciblé avant d\'attaquer.', wind: 'Attaque deux fois par tour.', life: 'Soigne son héros des dégâts qu\'il inflige.', frz: 'Ne peut pas attaquer à son prochain tour.', death: 'Effet quand il meurt (voir la carte).', aura: 'Effet actif tant qu\'il est en jeu (voir la carte).', end: 'Effet à chaque fin de tour (voir la carte).' };
   // Phrase d'aide : ce que le joueur peut faire maintenant
   function hintText() {
     const v = MT.v, s = MT.sel;
     if (!v || v.over) return '';
-    if (v.mull) return v.mull.me ? 'Choisis les cartes de départ à changer.' : 'En attente de ' + foeName() + '…';
-    if (v.choice) return 'Choisis une carte parmi les 3.';
     if (!v.mine) return foeName() + ' joue…';
     if (MT.busy) return '';
-    if (s && s.type === 'atk') return 'Clique sur la cible à attaquer (entourée). Échap pour annuler.';
-    if (s && s.type === 'power') return 'Clique sur la cible du pouvoir. Échap pour annuler.';
-    if (s && s.type === 'play') return targetsOfSel().length ? 'Clique sur la cible de la carte. Échap pour annuler.' : 'Clique sur ton terrain pour poser la carte.';
-    const h = v.hand.some(function (x) { return x.ok; }), b = v.board[0].some(function (m) { return m.can; }), p = v.hero[0].pwok;
-    if (h && b) return 'Joue une carte de ta main (bord vert) ou attaque avec un de tes joueurs qui brille.';
-    if (h) return 'Clique une carte de ta main au bord vert pour la jouer.';
-    if (b) return 'Clique un de tes joueurs qui brille, puis sa cible, pour attaquer.';
-    if (p) return 'Il te reste ton pouvoir (' + PV.POWER_COST + ' énergie), ou finis ton tour.';
+    if (s && s.type === 'atk') return 'Clique sur l\'ennemi à attaquer (entouré). Échap pour annuler.';
+    if (s && s.type === 'cap') return 'Clique sur la cible de « ' + PV.DEFS[findUnit(s.from).c].cap.n + ' ». Échap pour annuler.';
+    if (s && s.type === 'buy') return 'Clique sur la cible de la carte. Échap pour annuler.';
+    const me = v.pl[v.me], acts = me.line.some(function (m) { return m.atk.length || m.cap !== null; }), buy = v.offer.some(function (o) { return o.ok; });
+    if (v.turn === 1) return 'Échauffement : au premier tour, seulement 2 de tes joueurs peuvent agir.';
+    if (acts && buy) return 'Chaque joueur agit une fois : ⚔ attaque ou ✦ capacité. Tu peux aussi acheter au Mercato.';
+    if (acts) return 'Chaque joueur agit une fois : ⚔ attaque ou ✦ capacité.';
+    if (buy) return 'Tes joueurs ont agi. Il te reste de la Hype pour le Mercato, ou finis ton tour.';
     return 'Plus rien à jouer : clique sur « Fin du tour ».';
   }
   function targetsOfSel() {
     const s = MT.sel; if (!s) return [];
-    if (s.type === 'atk') { const m = MT.v.board[0].find(function (x) { return x.u === s.from; }); return m && m.tg ? m.tg : []; }
-    if (s.type === 'power') return MT.v.hero[0].pwtg || [];
-    const h = MT.v.hand[s.h]; return h && h.tg ? h.tg : [];
+    if (s.type === 'atk') { const m = findUnit(s.from); return m ? m.atk : []; }
+    if (s.type === 'cap') { const m = findUnit(s.from); return m && m.cap ? m.cap : []; }
+    const o = MT.v.offer[s.i]; return o && o.tg ? o.tg : [];
   }
   // Aligne la ligne centrale du plateau illustré sur la ligne de jeu
   function alignPlateau() { const l = $('#pvpMatch .pm-line'); if (!l || $('#pvpMatch').hidden) return; const r = l.getBoundingClientRect(); $('#pvpMatch').style.setProperty('--mid', Math.round(r.top + r.height / 2) + 'px'); }
   window.addEventListener('resize', alignPlateau);
   // ---- Historique de la partie ----
-  function hName(id) {
-    if (id === 'h0' || id === 'h1') return +id.slice(1) === MT.v.me ? 'ton héros' : foeName();
-    const c = MT.uc && MT.uc[id]; return c ? '<b data-cid="' + c + '">' + esc(cardName(c)) + '</b>' : 'un serviteur';
-  }
+  function hName(id) { const c = MT.uc && MT.uc[id]; return c ? '<b data-cid="' + c + '">' + esc(cardName(c)) + '</b>' : 'un joueur'; }
   function hCard(c) { return '<b data-cid="' + c + '">' + esc(cardName(c)) + '</b>'; }
-  function hOwner(id) { if (id === 'h0' || id === 'h1') return +id.slice(1); return MT.v.board[0].some(function (m) { return m.u === id; }) ? MT.v.me : 1 - MT.v.me; }
-  function histPush(o) { MT.hist.push(o); if (MT.hist.length > 120) MT.hist.shift(); }
+  function hOwner(id) { const m = findUnit(id); return m ? m.o : MT.v.me; }
+  function histPush(o) { MT.hist.push(o); if (MT.hist.length > 150) MT.hist.shift(); }
   function histSub(cls, html) { let g = MT.hist[MT.hist.length - 1]; if (!g || g.sep) { g = { who: 'me', ic: '•', html: '', sub: [] }; histPush(g); } g.sub.push('<i class="' + cls + '">' + html + '</i>'); }
   function histEv(e) {
     if (!MT.hist) return;
     const me = e.p === MT.v.me, who = me ? 'me' : 'foe';
-    if (e.t === 'turn') histPush({ sep: true, html: (me ? 'Ton tour' : 'Tour de ' + esc(foeName())) });
-    else if (e.t === 'mull') histPush({ who: who, ic: '🔄', html: (me ? 'Tu changes ' : esc(foeName()) + ' change ') + e.n + ' carte' + (e.n > 1 ? 's' : '') + ' de départ', sub: [] });
-    else if (e.t === 'play') histPush({ who: who, c: PV.DEFS[e.c].k === 'u' ? e.c : null, ic: PV.DEFS[e.c].k === 'u' ? '🃏' : '✨', html: (me ? 'Tu joues ' : esc(foeName()) + ' joue ') + hCard(e.c), sub: [] });
-    else if (e.t === 'power') histPush({ who: who, ic: '✦', html: (me ? 'Tu utilises ' : esc(foeName()) + ' utilise ') + '<b>' + esc(PV.POWERS[e.pw].nom) + '</b>', sub: [] });
-    else if (e.t === 'atk') { const o = hOwner(e.from); histPush({ who: o === MT.v.me ? 'me' : 'foe', ic: '⚔️', html: hName(e.from) + ' attaque ' + hName(e.to), sub: [] }); }
-    else if (e.t === 'summon') { MT.uc[e.u] = e.c; const g = MT.hist[MT.hist.length - 1]; if (!(g && g.c === e.c && !g.sum)) histSub('k', 'invoque ' + hCard(e.c)); else g.sum = 1; }
-    else if (e.t === 'dmg') histSub('d', hName(e.id) + ' −' + e.n);
-    else if (e.t === 'heal') histSub('h', hName(e.id) + ' +' + e.n + ' PV');
-    else if (e.t === 'armor' && e.n > 0) histSub('h', (me ? 'ton héros' : esc(foeName())) + ' +' + e.n + ' armure');
-    else if (e.t === 'buff') histSub('h', hName(e.id) + ' +' + e.a + '/+' + e.h);
+    if (e.t === 'turn') histPush({ sep: true, html: (me ? 'Ton tour' : 'Tour de ' + esc(foeName())) + ' · manche ' + e.round });
+    else if (e.t === 'buy') histPush({ who: who, ic: { act: '✨', map: '🗺', club: '🛡', obj: '◆' }[e.m], html: (me ? 'Tu achètes ' : esc(foeName()) + ' achète ') + hCard(e.c), sub: [] });
+    else if (e.t === 'cap') histPush({ who: hOwner(e.u) === MT.v.me ? 'me' : 'foe', ic: '✦', html: hName(e.u) + ' lance <b>' + esc(e.n) + '</b>', sub: [] });
+    else if (e.t === 'atk') histPush({ who: hOwner(e.from) === MT.v.me ? 'me' : 'foe', ic: '⚔️', html: hName(e.from) + ' attaque ' + hName(e.to), sub: [] });
+    else if (e.t === 'dmg') histSub('d', hName(e.u) + ' −' + (e.n + (e.arm || 0)) + (e.src === 'ot' ? ' (prolongation)' : ''));
+    else if (e.t === 'heal') histSub('h', hName(e.u) + ' +' + e.n + ' PV');
+    else if (e.t === 'arm') histSub('h', hName(e.u) + ' +' + e.n + ' armure');
+    else if (e.t === 'buff') histSub('h', hName(e.u) + ' +' + e.a + ' ATQ/+' + e.h + ' PV');
     else if (e.t === 'die') histSub('d', hName(e.u) + ' éliminé');
-    else if (e.t === 'destroy') histSub('d', hName(e.id) + ' détruit');
-    else if (e.t === 'freeze') histSub('k', hName(e.id) + ' en Timeout');
-    else if (e.t === 'silence') histSub('k', hName(e.id) + ' réduit au silence');
-    else if (e.t === 'shield') histSub('k', hName(e.id) + ' perd son Bouclier');
-    else if (e.t === 'kw') histSub('k', hName(e.id) + ' gagne ' + esc(PV.KWN[e.k]));
-    else if (e.t === 'fatigue') histPush({ who: who, ic: '💤', html: (me ? 'Fatigue : ton héros' : 'Fatigue : ' + esc(foeName())) + ' −' + e.n, sub: [] });
-    else if (e.t === 'burn') histPush({ who: who, ic: '🔥', html: (me ? 'Main pleine : ' + hCard(e.c) + ' brûlée' : 'Main pleine : ' + esc(foeName()) + ' perd ' + hCard(e.c)), sub: [] });
+    else if (e.t === 'exe') histSub('d', hName(e.u) + ' exécuté');
+    else if (e.t === 'revive') histSub('h', hName(e.u) + ' revient en jeu');
+    else if (e.t === 'freeze') histSub('k', hName(e.u) + ' en Timeout');
+    else if (e.t === 'silence') histSub('k', hName(e.u) + ' réduit au silence');
+    else if (e.t === 'shield') histSub('k', hName(e.u) + ' perd son Bouclier');
+    else if (e.t === 'kw') histSub('k', hName(e.u) + ' gagne ' + esc(PV.KWN[e.k]));
+    else if (e.t === 'cdr') histSub('k', hName(e.u) + ' recharge plus vite');
+    else if (e.t === 'obj') histSub('k', hName(e.u) + ' équipe ' + hCard(e.c));
+    else if (e.t === 'hype' && e.why === 'ko') histSub('k', (me ? 'Tu gagnes' : esc(foeName()) + ' gagne') + ' +' + e.n + ' Hype');
+    else if (e.t === 'ot') histPush({ who: 'me', ic: '⏱', html: 'Prolongation : chaque joueur perd ' + e.pct + ' % de ses PV max', sub: [] });
     else if (e.t === 'forfeit' || e.t === 'afk') histPush({ who: who, ic: '🏳️', html: (me ? 'Tu abandonnes' : esc(foeName()) + (e.t === 'afk' ? ' ne répond plus' : ' abandonne')), sub: [] });
     else return;
     if ($('#pmHist').hidden && e.t !== 'turn') MT.histNew++;
@@ -1526,45 +1491,33 @@
   $('#pmHistX').addEventListener('click', function () { histToggle(false); });
   function renderMatch() {
     const v = MT.v; if (!v) return;
-    if (MT.uc) v.board.forEach(function (b) { b.forEach(function (m) { MT.uc[m.u] = m.c; }); });
-    $('#pmFoeHero').innerHTML = heroHTML(1); $('#pmMyHero').innerHTML = heroHTML(0);
-    const fh = v.hero[1].hand; $('#pmFoeHand').innerHTML = Array.from({ length: fh }, function (_, k) { return '<i style="--k:' + k + ';--n:' + fh + '"></i>'; }).join('');
-    $('#pmFoeBoard').innerHTML = v.board[1].map(minionHTML).join('');
-    $('#pmMyBoard').innerHTML = v.board[0].map(minionHTML).join('');
-    const mana = v.hero[0].mana, max = v.hero[0].max;
-    $('#pmMana').innerHTML = '<b>' + mana + '/' + max + '</b><div>' + Array.from({ length: 10 }, function (_, k) { return '<i class="' + (k < mana ? 'on' : '') + '"' + (k >= max ? ' style="opacity:.25"' : '') + '></i>'; }).join('') + '</div>';
-    const fm = v.hero[1].mana, fx = v.hero[1].max;
-    $('#pmFoeMana').innerHTML = '<b>' + fm + '/' + fx + '</b><div>' + Array.from({ length: 10 }, function (_, k) { return '<i class="' + (k < fm ? 'on' : '') + '"' + (k >= fx ? ' style="opacity:.25"' : '') + '></i>'; }).join('') + '</div>';
-    const n = v.hand.length;
-    $('#pmHand').innerHTML = v.hand.map(function (h, i) {
-      return gcHTML(h.c, { cost: h.cost, cls: (h.ok && !MT.busy ? 'ok' : 'no') + (MT.sel && MT.sel.type === 'play' && MT.sel.h === i ? ' sel' : ''), attrs: ' data-h="' + i + '"', style: '--k:' + i + ';--n:' + n });
-    }).join('');
-    const anyMove = v.mine && (v.hand.some(function (h) { return h.ok; }) || v.board[0].some(function (m) { return m.can; }));
-    const btn = $('#pmEnd'); btn.disabled = !v.mine || MT.busy || v.over || !!v.choice; btn.textContent = v.mine ? 'Fin du tour' : 'Tour adverse'; btn.classList.toggle('ready', v.mine && !anyMove && !MT.busy);
-    const tag = $('#pmTurnTag'); tag.textContent = (v.over ? 'Match terminé' : v.mine ? 'Ton tour' : 'Tour de ' + foeName()) + timerText(); tag.classList.toggle('mine', v.mine && !v.over);
-    $('#pmHint').textContent = hintText(); $('.pm-ring').innerHTML = v.turn ? '<small>Tour</small>' + Math.ceil(v.turn / 2) : ''; timerRing(); $('#pvpMatch').classList.toggle('turn-mine', !!(v.mine && !v.over)); $('#pvpMatch').classList.toggle('turn-foe', !!(!v.mine && !v.over && !v.mull));
+    const me = v.pl[v.me], foe = v.pl[1 - v.me];
+    if (MT.uc) v.pl.forEach(function (pl) { pl.line.forEach(function (m) { MT.uc[m.u] = m.c; }); });
+    $('#pmFoeHero').innerHTML = teamHTML(1); $('#pmMyHero').innerHTML = teamHTML(0);
+    $('#pmFoeHand').innerHTML = '';
+    $('#pmFoeBoard').innerHTML = foe.line.map(unitHTML).join('');
+    $('#pmMyBoard').innerHTML = me.line.map(unitHTML).join('');
+    // terrain (map) au centre
+    $('#pmMana').innerHTML = v.map ? '<span class="pm-map" data-cid="' + v.map.c + '" tabindex="0"><small>Terrain</small><b>' + esc(cardName(v.map.c)) + '</b><em>' + esc(PV.cardText(v.map.c).replace(/^Terrain : /, '')) + '</em></span>' : '<span class="pm-map none"><small>Terrain</small><b>Aucun</b></span>';
+    $('#pmFoeMana').innerHTML = '';
+    // Mercato : 3 cartes de ma réserve
+    const n = v.offer.length;
+    $('#pmHand').innerHTML = '<div class="pm-merc-h"><b>Mercato</b><small>' + me.hype + ' Hype' + '</small><button type="button" class="pm-reroll" data-reroll' + (v.canReroll && !MT.busy ? '' : ' disabled') + ' title="Remet ces cartes dans ta réserve et en tire 3 autres">↻ Relancer · ' + PV.REROLL + '</button></div>' +
+      (n ? v.offer.map(function (o, i) {
+        return gcHTML(o.c, { cls: (o.ok && !MT.busy ? 'ok' : 'no') + (MT.sel && MT.sel.type === 'buy' && MT.sel.i === i ? ' sel' : ''), attrs: ' data-buy="' + i + '"', style: '--k:' + i + ';--n:' + n });
+      }).join('') : '<p class="pm-merc-empty">' + (v.mine ? 'Ta réserve est vide.' : 'Le Mercato s\'ouvre à ton tour.') + '</p>');
+    const anyMove = v.mine && (me.line.some(function (m) { return m.atk.length || m.cap !== null; }) || v.offer.some(function (o) { return o.ok; }));
+    const btn = $('#pmEnd'); btn.disabled = !v.mine || MT.busy || v.over; btn.textContent = v.mine ? 'Fin du tour' : 'Tour adverse'; btn.classList.toggle('ready', v.mine && !anyMove && !MT.busy);
+    const tag = $('#pmTurnTag'); tag.textContent = (v.over ? 'Match terminé' : v.mine ? 'Ton tour' : 'Tour de ' + foeName()) + (v.round >= v.ot && !v.over ? ' · PROLONGATION' : '') + timerText(); tag.classList.toggle('mine', v.mine && !v.over);
+    $('#pmHint').textContent = hintText(); $('.pm-ring').innerHTML = v.turn ? '<small>Manche</small>' + v.round : ''; timerRing(); $('#pvpMatch').classList.toggle('turn-mine', !!(v.mine && !v.over)); $('#pvpMatch').classList.toggle('turn-foe', !!(!v.mine && !v.over));
+    $('#pvpMatch').classList.toggle('ot', v.round >= v.ot && !v.over);
     // cibles possibles
     const tg = targetsOfSel();
     $$('#pvpMatch .tgt').forEach(function (x) { x.classList.remove('tgt'); });
     tg.forEach(function (id) { const e = el(id); if (e) e.classList.add('tgt'); });
-    $('#pmMyBoard').classList.toggle('drop', !!(MT.sel && MT.sel.type === 'play' && !tg.length));
     if (!MT.sel) $('#pmArrow').style.display = 'none';
     alignPlateau();
-    let ch = $('#pmChoice');
-    if (!ch) { ch = document.createElement('div'); ch.id = 'pmChoice'; ch.className = 'pm-choice'; ch.hidden = true; $('#pvpMatch').appendChild(ch); }
-    if (v.mull && !MT.busy) {
-      if (!v.mull.me) ch.innerHTML = '<h3>Cartes de départ</h3><p>En attente de ' + esc(foeName()) + '…</p>';
-      else {
-        MT.mswap = MT.mswap || [];
-        ch.innerHTML = '<h3>Cartes de départ</h3><p>' + (v.mull.first ? 'Tu commences.' : esc(foeName()) + ' commence, tu as une carte de plus et la Pause technique.') + ' Clique sur les cartes que tu veux changer.</p><div class="opts mull">' +
-          v.hand.map(function (h, i) { return h.c === 903 ? '<span class="keep">' + gcHTML(h.c) + '</span>' : '<button type="button" data-mswap="' + i + '"' + (MT.mswap.indexOf(i) >= 0 ? ' class="swap"' : '') + '>' + gcHTML(h.c) + '</button>'; }).join('') +
-          '</div><button class="btn btn-gold btn-lg" type="button" data-mok>' + (MT.mswap.length ? 'Changer ' + MT.mswap.length + ' carte' + (MT.mswap.length > 1 ? 's' : '') : 'Garder ma main') + '</button>';
-      }
-      ch.hidden = false;
-    } else if (v.choice && !MT.busy) {
-      ch.innerHTML = '<h3>Draft</h3><p>Choisis une carte à ajouter à ta main</p><div class="opts">' + v.choice.map(function (c, i) { return '<button type="button" data-pick="' + i + '">' + gcHTML(c) + '</button>'; }).join('') + '</div>';
-      ch.hidden = false;
-    } else ch.hidden = true;
+    const ch = $('#pmChoice'); if (ch) ch.hidden = true;
   }
   // ---- Interactions ----
   function center(e) { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
@@ -1580,7 +1533,7 @@
       await playSteps(r.steps);
       MT.v = r.view; MT.busy = false; renderMatch();
       if (r.res != null) { await wait(700); endScreen(r.res, r.fin); return; }
-      if ((a.t === 'end' || a.t === 'mull') && MT.v.mine) turnBanner(true);
+      if (a.t === 'end' && MT.v.mine) turnBanner(true);
       if (MT.live && !MT.polling) pollLive();
     } catch (e) {
       toast(e.message, true);
@@ -1588,53 +1541,47 @@
       MT.busy = false; renderMatch();
     }
   }
+  function selUnit(type, u) {
+    const m = findUnit(u); if (!m) return;
+    if (type === 'atk') {
+      if (!m.atk.length) { toast(m.out ? 'Ce joueur est en Timeout ce tour-ci.' : m.acts >= m.max ? 'Ce joueur a déjà agi ce tour-ci.' : MT.v.turn === 1 ? 'Échauffement : 2 joueurs seulement au premier tour.' : 'Aucune cible possible.', true); return; }
+      if (MT.sel && MT.sel.type === 'atk' && MT.sel.from === u) { MT.sel = null; renderMatch(); return; }
+      MT.sel = { type: 'atk', from: u }; renderMatch(); aimFrom(el(u)); return;
+    }
+    if (m.cap === null) { toast(m.cd ? 'Capacité prête dans ' + m.cd + ' tour' + (m.cd > 1 ? 's' : '') + '.' : m.out ? 'Ce joueur est en Timeout ce tour-ci.' : m.acts >= m.max ? 'Ce joueur a déjà agi ce tour-ci.' : 'Pas maintenant.', true); return; }
+    if (!m.cap.length) { doAct({ t: 'cap', from: u }); return; }
+    if (MT.sel && MT.sel.type === 'cap' && MT.sel.from === u) { MT.sel = null; renderMatch(); return; }
+    MT.sel = { type: 'cap', from: u }; renderMatch(); aimFrom(el(u));
+  }
   $('#pvpMatch').addEventListener('click', function (e) {
     $('#pmPrev').hidden = true;
-    if (!MT.busy && MT.v && MT.v.mull && MT.v.mull.me) {          // mulligan
-      const sw = e.target.closest('[data-mswap]');
-      if (sw) { const i = +sw.dataset.mswap, k = MT.mswap.indexOf(i); if (k >= 0) MT.mswap.splice(k, 1); else MT.mswap.push(i); renderMatch(); return; }
-      if (e.target.closest('[data-mok]')) { const swap = MT.mswap.slice(); MT.mswap = []; doAct({ t: 'mull', swap: swap }); }
-      return;
-    }
     if (MT.busy || !MT.v || !MT.v.mine) return;
-    const h = e.target.closest('#pmHand [data-h]'), node = e.target.closest('[data-id]');
-    const tg = targetsOfSel();
+    const node = e.target.closest('[data-id]'), tg = targetsOfSel();
     // 1) clic sur une cible valide
-    const nid = node ? (isNaN(+node.dataset.id) ? absId(node.dataset.id) : +node.dataset.id) : null;
-    if (MT.sel && node && tg.indexOf(nid) >= 0) {
-      const id = nid;
-      if (MT.sel.type === 'atk') doAct({ t: 'atk', from: MT.sel.from, to: id }); else if (MT.sel.type === 'power') doAct({ t: 'power', tgt: id }); else doAct({ t: 'play', h: MT.sel.h, tgt: id });
+    const nid = node ? +node.dataset.id : null;
+    if (MT.sel && node && tg.indexOf(nid) >= 0 && !e.target.closest('.mn-bar')) {
+      if (MT.sel.type === 'atk') doAct({ t: 'atk', from: MT.sel.from, to: nid });
+      else if (MT.sel.type === 'cap') doAct({ t: 'cap', from: MT.sel.from, tgt: nid });
+      else doAct({ t: 'buy', i: MT.sel.i, tgt: nid });
       return;
     }
-    // Draft : choix d'une carte
-    const pk = e.target.closest('[data-pick]');
-    if (pk) { doAct({ t: 'pick', i: +pk.dataset.pick }); return; }
-    // pouvoir héroïque
-    if (e.target.closest('[data-pw]')) {
-      const H = MT.v.hero[0];
-      if (!H.pwok) { toast(H.pwu ? 'Pouvoir déjà utilisé ce tour.' : H.mana < PV.POWER_COST ? 'Pas assez d\'énergie.' : 'Aucune cible possible.', true); return; }
-      if (MT.sel && MT.sel.type === 'power') { MT.sel = null; renderMatch(); return; }
-      if (H.pwtg) { MT.sel = { type: 'power' }; renderMatch(); aimFrom($('#pmMyHero .pm-pw')); } else doAct({ t: 'power' });
+    // 2) boutons d'action sous mes joueurs
+    const ba = e.target.closest('[data-atk]'), bc = e.target.closest('[data-cap]');
+    if (ba) { selUnit('atk', +ba.dataset.atk); return; }
+    if (bc) { selUnit('cap', +bc.dataset.cap); return; }
+    // 3) Mercato
+    if (e.target.closest('[data-reroll]')) { doAct({ t: 'reroll' }); return; }
+    const b = e.target.closest('#pmHand [data-buy]');
+    if (b) {
+      const i = +b.dataset.buy, o = MT.v.offer[i];
+      if (!o.ok) { toast(o.prix > MT.v.pl[MT.v.me].hype ? 'Pas assez de Hype (' + o.prix + ' requis).' : 'Pas de cible possible pour cette carte.', true); return; }
+      if (MT.sel && MT.sel.type === 'buy' && MT.sel.i === i) { MT.sel = null; renderMatch(); return; }
+      if (o.tg && o.tg.length) { MT.sel = { type: 'buy', i: i }; renderMatch(); aimFrom(b); } else doAct({ t: 'buy', i: i });
       return;
     }
-    // 2) carte de la main
-    if (h) {
-      const i = +h.dataset.h, card = MT.v.hand[i];
-      if (!card.ok) { toast(card.cost > MT.v.hero[0].mana ? 'Pas assez d\'énergie.' : PV.DEFS[card.c].k === 'u' && MT.v.board[0].length >= PV.BOARD_MAX ? 'Ton plateau est plein.' : 'Aucune cible possible pour cette carte.', true); return; }
-      if (MT.sel && MT.sel.type === 'play' && MT.sel.h === i && !(card.tg && card.tg.length)) { doAct({ t: 'play', h: i }); return; }
-      MT.sel = { type: 'play', h: i }; renderMatch();
-      if (card.tg && card.tg.length) aimFrom(h); else $('#pmArrow').style.display = 'none';
-      return;
-    }
-    // 3) poser un serviteur sans cible en cliquant sur son plateau
-    if (MT.sel && MT.sel.type === 'play' && e.target.closest('#pmMyBoard') && !tg.length) { doAct({ t: 'play', h: MT.sel.h }); return; }
-    // 4) choisir un attaquant
+    // 4) clic sur un de mes joueurs : attaque (ou capacité s'il ne peut qu'elle)
     const mine = e.target.closest('#pmMyBoard .mn');
-    if (mine) {
-      const u = +mine.dataset.id, m = MT.v.board[0].find(function (x) { return x.u === u; });
-      if (m && m.can) { MT.sel = { type: 'atk', from: u }; renderMatch(); aimFrom(el(u)); return; }
-      if (m) toast(m.a <= 0 ? 'Ce joueur n\'a pas d\'attaque.' : 'Ce joueur ne peut pas attaquer pour l\'instant (il vient d\'arriver ou a déjà attaqué).', true);
-    }
+    if (mine) { const m = findUnit(+mine.dataset.id); if (m && !m.dead) { if (m.atk.length) selUnit('atk', m.u); else selUnit('cap', m.u); return; } }
     MT.sel = null; renderMatch();
   });
   $('#pmEnd').addEventListener('click', function () { if (MT.v && MT.v.mine && !MT.busy) doAct({ t: 'end' }); });
@@ -1648,7 +1595,7 @@
     pv.hidden = false;
   });
   let lp = null, lastTouch = 0;
-  $('#pvpMatch').addEventListener('touchstart', function (e) { lastTouch = Date.now(); const g = e.target.closest('[data-cid]'); if (!g) return; lp = setTimeout(function () { const pv = $('#pmPrev'); pv.innerHTML = bigCard(+g.dataset.cid); pv.hidden = false; }, 420); }, { passive: true });
+  $('#pvpMatch').addEventListener('touchstart', function (e) { lastTouch = Date.now(); const g = e.target.closest('[data-cid]'); if (!g) return; lp = setTimeout(function () { const pv = $('#pmPrev'); pv.innerHTML = bigCard(+g.dataset.cid) + prevFx(g.dataset.id); pv.hidden = false; }, 420); }, { passive: true });
   $('#pvpMatch').addEventListener('touchend', function () { clearTimeout(lp); setTimeout(function () { $('#pmPrev').hidden = true; }, 1200); });
   $('#pmQuit').addEventListener('click', async function () {
     const b = this;
@@ -1695,7 +1642,7 @@
   function hurtMe() { const v = fxNode('fx-vignette', 0, 0); fxGone(v, v.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 650 })); }
   // impact sur une cible (attaque ou sort)
   function impact(id, n, kind) {
-    const t = fxEl(id); if (!t) return; const c = center(t), hero = String(id).charAt(0) === 'h';
+    const t = fxEl(id); if (!t) return; const c = center(t), hero = false;
     const col = kind === 'spell' ? ['#7fd0ff', '#ffffff', '#b58bff'] : ['#ffcf5a', '#ff7a2e', '#ffffff'];
     fxFlash(c[0], c[1], kind === 'spell' ? 'rgba(120,190,255,.9)' : 'rgba(255,140,40,.9)', 120 + n * 14);
     fxBurst(c[0], c[1], col, 8 + Math.min(16, n * 3), 50 + n * 9, 7);
@@ -1733,45 +1680,53 @@
   }
   if (location.hostname === 'localhost') window.__fx = { impact: impact, bolt: bolt, lunge: lunge, ring: fxRing, burst: fxBurst, play: function (ev) { return playEvents(ev); } };   // tests locaux
   async function showCard(cid, who) {
-    const s = $('#pmShow'); s.innerHTML = bigCard(cid) + '<small>' + esc(who) + ' joue ' + esc(cardName(cid)) + '</small>'; s.hidden = false;
-    await wait(1700); s.hidden = true;
+    const s = $('#pmShow'); s.innerHTML = bigCard(cid) + '<small>' + esc(who) + ' achète ' + esc(cardName(cid)) + '</small>'; s.hidden = false;
+    await wait(1600); s.hidden = true;
   }
   async function playEvents(ev, stepView) {
-    let src = null, atk = null;                       // qui lance l'effet en cours ; cible de l'attaque en cours
+    let src = null, atk = null;                       // qui lance l'effet en cours ; attaquant/cible de l'attaque en cours
     for (let i = 0; i < ev.length; i++) {
       const e = ev[i];
       histEv(e);
-      if (e.t === 'play') { src = 'h' + e.p; atk = null; if (e.p !== MT.v.me) await showCard(e.c, foeName()); }
+      if (e.t === 'buy') { src = null; atk = null; if (e.p !== MT.v.me) await showCard(e.c, foeName()); }
+      else if (e.t === 'cap') {
+        src = e.u; atk = null;
+        const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 220, 520); fxBurst(c[0], c[1], ['#ffd36b', '#ffffff'], 14, 80, 6, true); }
+        floatOn(e.u, e.n, 'info'); await wait(hOwner(e.u) === MT.v.me ? 300 : 650);
+      }
       else if (e.t === 'atk') { atk = [e.from, e.to]; src = null; await lunge(e.from, e.to); }
       else if (e.t === 'dmg') {
-        // plusieurs cibles touchées d'un coup par un sort : onde de choc plutôt qu'un projectile chacune
-        let k = i; while (k + 1 < ev.length && ev[k + 1].t === 'dmg') k++;
-        const fromAtk = atk && (e.id === atk[0] || e.id === atk[1]);
-        if (!fromAtk && src && k - i >= 2) {
+        const n = e.n + (e.arm || 0);
+        // plusieurs cibles touchées d'un coup : onde de choc plutôt qu'un projectile chacune
+        let k = i; while (k + 1 < ev.length && ev[k + 1].t === 'dmg' && ev[k + 1].src === e.src) k++;
+        const fromAtk = atk && e.src === atk[0];
+        if (e.src === 'ot') { impact(e.u, n, 'spell'); floatOn(e.u, '−' + n, 'dmg'); }
+        else if (!fromAtk && k - i >= 2) {
           const bd = $('#pvpMatch .pm-board'), c = bd ? center(bd) : [innerWidth / 2, innerHeight / 2];
           fxFlash(c[0], c[1], 'rgba(255,120,60,.85)', 260); fxRing(c[0], c[1], '#ff8a3c', Math.min(innerWidth, 900), 560); fxQuake(4); await wait(160);
-          for (let m = i; m <= k; m++) { if (m > i) histEv(ev[m]); impact(ev[m].id, ev[m].n, 'spell'); floatOn(ev[m].id, '−' + ev[m].n, 'dmg'); }
+          for (let m = i; m <= k; m++) { if (m > i) histEv(ev[m]); const q = ev[m].n + (ev[m].arm || 0); impact(ev[m].u, q / 60, 'spell'); floatOn(ev[m].u, '−' + q, 'dmg'); }
           i = k; await wait(220); continue;
+        } else {
+          if (!fromAtk && e.src && e.src !== e.u) await bolt(e.src, e.u, '#6fc4ff');
+          impact(e.u, n / 60, fromAtk ? 'hit' : 'spell'); floatOn(e.u, '−' + n, 'dmg');
         }
-        if (!fromAtk && src && src !== e.id) await bolt(src, e.id, '#6fc4ff');
-        impact(e.id, e.n, fromAtk ? 'hit' : 'spell'); floatOn(e.id, '−' + e.n, 'dmg');
       }
-      else if (e.t === 'heal') { const t = fxEl(e.id); if (t) { const c = center(t); fxBurst(c[0], c[1] + 20, ['#58f29a', '#c6ffd9'], 12, 70, 6, true); fxRing(c[0], c[1], '#4ff08a', 130); } floatOn(e.id, '+' + e.n, 'heal'); }
-      else if (e.t === 'buff') { const t = fxEl(e.id); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 150, 520); fxBurst(c[0], c[1], ['#ffd36b', '#fff2c4'], 10, 60, 5, true); } floatOn(e.id, '+' + e.a + '/+' + e.h, 'buff'); }
-      else if (e.t === 'armor') { const t = fxEl('h' + e.p); if (t) { const c = center(t); if (e.n > 0) { fxRing(c[0], c[1], '#c9d2df', 170, 520); fxBurst(c[0], c[1], ['#dfe6f0', '#8f9bb0'], 10, 60, 6, true); } else fxBurst(c[0], c[1], ['#c9d2df', '#6f7c90'], 12, 70, 7); }
-        floatOn('h' + e.p, (e.n > 0 ? '+' : '−') + Math.abs(e.n) + ' armure', e.n > 0 ? 'armor' : 'info'); }
-      else if (e.t === 'shield') { const t = fxEl(e.id); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffe27a', 160, 420); fxBurst(c[0], c[1], ['#fff4c2', '#ffd36b', '#ffffff'], 18, 90, 8); } floatOn(e.id, 'Bouclier brisé', 'info'); }
-      else if (e.t === 'silence') { const t = fxEl(e.id); if (t) { const c = center(t); fxRing(c[0], c[1], '#b58bff', 140); } floatOn(e.id, 'Silence', 'info'); }
-      else if (e.t === 'destroy') { const t = fxEl(e.id); if (t) { const c = center(t); fxFlash(c[0], c[1], 'rgba(160,60,255,.9)', 200); fxBurst(c[0], c[1], ['#b58bff', '#2a0b4a', '#ffffff'], 20, 100, 9); fxQuake(3); } floatOn(e.id, 'Détruit', 'info'); }
-      else if (e.t === 'kw') floatOn(e.id, PV.KWN[e.k], 'info');
-      else if (e.t === 'freeze') { if (src && src !== e.id) await bolt(src, e.id, '#9fe4ff'); const t = fxEl(e.id); if (t) { const c = center(t); fxRing(c[0], c[1], '#9fe4ff', 150); fxBurst(c[0], c[1], ['#e8faff', '#9fe4ff'], 14, 70, 6); t.classList.add('fx-froze'); setTimeout(function () { t.classList.remove('fx-froze'); }, 700); } floatOn(e.id, 'Timeout', 'info'); }
-      else if (e.t === 'power') { src = 'h' + e.p; atk = null; const t = fxEl('h' + e.p); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 200, 520); } floatOn('h' + e.p, PV.POWERS[e.pw].nom, 'info'); if (e.p !== MT.v.me) await wait(700); }
-      else if (e.t === 'draft' && e.p !== MT.v.me) floatOn('h' + e.p, 'Draft', 'info');
+      else if (e.t === 'heal') { const t = fxEl(e.u); if (t) { const c = center(t); fxBurst(c[0], c[1] + 20, ['#58f29a', '#c6ffd9'], 12, 70, 6, true); fxRing(c[0], c[1], '#4ff08a', 130); } floatOn(e.u, '+' + e.n, 'heal'); }
+      else if (e.t === 'buff') { const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 150, 520); fxBurst(c[0], c[1], ['#ffd36b', '#fff2c4'], 10, 60, 5, true); } floatOn(e.u, '+' + e.a + '/+' + e.h, 'buff'); }
+      else if (e.t === 'arm') { const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#c9d2df', 170, 520); fxBurst(c[0], c[1], ['#dfe6f0', '#8f9bb0'], 10, 60, 6, true); } floatOn(e.u, '+' + e.n + ' armure', 'armor'); }
+      else if (e.t === 'shield') { const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffe27a', 160, 420); fxBurst(c[0], c[1], ['#fff4c2', '#ffd36b', '#ffffff'], 18, 90, 8); } floatOn(e.u, 'Bouclier brisé', 'info'); }
+      else if (e.t === 'silence') { const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#b58bff', 140); } floatOn(e.u, 'Silence', 'info'); }
+      else if (e.t === 'exe') { const t = fxEl(e.u); if (t) { const c = center(t); fxFlash(c[0], c[1], 'rgba(160,60,255,.9)', 200); fxBurst(c[0], c[1], ['#b58bff', '#2a0b4a', '#ffffff'], 20, 100, 9); fxQuake(3); } floatOn(e.u, 'Exécuté', 'info'); }
+      else if (e.t === 'kw') floatOn(e.u, PV.KWN[e.k] || 'Prêt', 'info');
+      else if (e.t === 'cdr') floatOn(e.u, '⟳ −' + e.n, 'info');
+      else if (e.t === 'revive') { const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#58f29a', 200, 600); } floatOn(e.u, 'De retour !', 'heal'); }
+      else if (e.t === 'obj') floatOn(e.u, cardName(e.c), 'buff');
+      else if (e.t === 'freeze') { if (src && src !== e.u) await bolt(src, e.u, '#9fe4ff'); const t = fxEl(e.u); if (t) { const c = center(t); fxRing(c[0], c[1], '#9fe4ff', 150); fxBurst(c[0], c[1], ['#e8faff', '#9fe4ff'], 14, 70, 6); t.classList.add('fx-froze'); setTimeout(function () { t.classList.remove('fx-froze'); }, 700); } floatOn(e.u, 'Timeout', 'info'); }
+      else if (e.t === 'map' || e.t === 'club') { const t = e.t === 'map' ? $('#pmMana') : $(e.p === MT.v.me ? '#pmMyHero' : '#pmFoeHero'); if (t) { const c = center(t); fxRing(c[0], c[1], '#ffd36b', 260, 600); } }
+      else if (e.t === 'ot') { toast('Prolongation : tout le monde perd ' + e.pct + ' % de ses PV à chaque tour !', true); fxQuake(3); }
       else if ((e.t === 'forfeit' || e.t === 'afk') && e.p !== MT.v.me) toast(foeName() + (e.t === 'afk' ? ' ne répond plus.' : ' a abandonné.'));
       else if (e.t === 'die') { const n = el(e.u); if (n) { const c = center(n); fxBurst(c[0], c[1], ['#2b2b33', '#55556a', '#ff9a4a'], 16, 80, 9); n.classList.add('dying'); } }
-      else if (e.t === 'fatigue') floatOn('h' + e.p, 'Fatigue −' + e.n, 'info');
-      else if (e.t === 'burn' && e.p === MT.v.me) toast('Main pleine : ' + cardName(e.c) + ' est brûlée.', true);
-      if (e.t === 'dmg' || e.t === 'heal' || e.t === 'buff' || e.t === 'armor') await wait(170);
+      if (e.t === 'dmg' || e.t === 'heal' || e.t === 'buff' || e.t === 'arm') await wait(150);
     }
     if (ev.some(function (e) { return e.t === 'die'; })) await wait(450);
   }
@@ -1779,11 +1734,9 @@
     for (const st of steps || []) {
       await playEvents(st.ev, st.view);
       if (st.view) {
-        const before = MT.v.board.map(function (b) { return b.map(function (m) { return m.u; }); });
         MT.v = st.view; renderMatch();
-        [0, 1].forEach(function (k) { MT.v.board[k].forEach(function (m) { if (before[k].indexOf(m.u) < 0) { const n = el(m.u); if (n) n.classList.add('pop'); } }); });
         if (st.ev.some(function (e) { return e.t === 'turn' && e.p !== MT.v.me; })) await turnBanner(false);
-        await wait(st.view && !st.view.mine && st.a && st.a.t !== 'end' ? 950 : 120);
+        await wait(st.view && !st.view.mine && st.a && st.a.t !== 'end' ? 700 : 100);
       }
     }
   }

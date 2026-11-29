@@ -2,31 +2,31 @@
 // Le navigateur envoie seulement ses coups ; le serveur garde l'état complet (mains, decks, hasard),
 // joue l'adversaire et calcule le résultat.
 // Les règles viennent du site publié, donc identiques au jeu :
-// - le moteur (pvp-engine.js) est du code : son empreinte SHA-256 est vérifiée. Après un changement du moteur,
-//   publier le site puis redéployer cette fonction avec la nouvelle empreinte (sha256sum js/pvp-engine.js).
-// - les cartes (pvp-data.json) ne sont que des données : relues toutes les 5 minutes, sans redéploiement.
+// - le moteur (clutch-engine.js) est du code : son empreinte SHA-256 est vérifiée. Après un changement du moteur,
+//   publier le site puis redéployer cette fonction avec la nouvelle empreinte (sha256sum js/clutch-engine.js).
+// - les cartes (clutch-data.json) ne sont que des données : relues toutes les 5 minutes, sans redéploiement.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const SITE = 'https://onwayy.github.io/clutch-tcg/js/';
-const ENGINE_SHA = 'e77591e500e83d1f456846bf2284e049284b0659293574edfb320ff300c51480';
+const ENGINE_SHA = '3b35cc56cadaa0533b621f5d334a1e7e8cde131381b75b65ddc0a8c2cc6721e2';
 const sha256 = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, '0')).join('');
-const engineCode = await (await fetch(SITE + 'pvp-engine.js?v=' + ENGINE_SHA.slice(0, 8))).text();
+const engineCode = await (await fetch(SITE + 'clutch-engine.js?v=' + ENGINE_SHA.slice(0, 8))).text();
 if ((await sha256(engineCode)) !== ENGINE_SHA) throw new Error('Moteur PvP inattendu : redéployer la fonction.');
 // deno-lint-ignore no-explicit-any
 let PVP: any = null, CARDS: any[] = [], rulesAt = 0, dataSha = '';
 async function loadRules() {
   if (PVP && Date.now() - rulesAt < 300000) return;
   try {
-    const txt = await (await fetch(SITE + 'pvp-data.json?t=' + Math.floor(Date.now() / 300000))).text();
+    const txt = await (await fetch(SITE + 'clutch-data.json?t=' + Math.floor(Date.now() / 300000))).text();
     const sha = await sha256(txt);
     if (!PVP || sha !== dataSha) {
       const data = JSON.parse(txt);
       if (!Array.isArray(data.cards) || !data.cards.length) throw new Error('cartes vides');
       // deno-lint-ignore no-explicit-any
       const g = globalThis as any;
-      g.PVP_CARDS = data.cards; g.PVP_CLUBS = data.clubs || {};
+      g.CLUTCH_CARDS = data.cards; g.CLUTCH_CLUBS = data.clubs || {};
       (0, eval)(engineCode);
-      PVP = g.PVP; CARDS = data.cards; dataSha = sha;
+      PVP = g.CLUTCH; CARDS = data.cards; dataSha = sha;
     }
     rulesAt = Date.now();
   } catch (e) {
@@ -42,31 +42,9 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const fail = (m: string, s = 400) => json({ error: m }, s);
 
-// Decks des adversaires « académie » quand aucun vrai joueur n'a de deck : 14 serviteurs + 6 sorts
-const BOTS: [string, (d: any) => boolean][] = [
-  ['Académie Counter-Strike', (d) => d.g === 'CS' || (d.fam === 'FPS' && d.k === 's')],
-  ['Académie League of Legends', (d) => d.g === 'LoL' || (d.fam === 'MOBA' && d.k === 's')],
-  ['Académie Dota 2', (d) => d.g === 'Dota' || d.fam === 'MOBA'],
-  ['Académie des solistes', (d) => ['RTS', 'COMBAT'].includes(d.fam) || d.k === 's'],
-  ['Académie FPS', (d) => d.fam === 'FPS'],
-];
 const FAMN: Record<string, string> = { FPS: 'FPS', MOBA: 'MOBA', RTS: 'Stratégie', COMBAT: 'Combat', SPORT: 'Rocket League' };
-const val = (d: any) => (d.k === 'u' ? d.a + d.h : 4) + d.fx.length * 2 + d.kw.length;
-function botDeck(f: (d: any) => boolean, rarOk: string) {
-  const ok = CARDS.filter((d) => d.t !== 'Tok' && f(d) && rarOk.includes(d.r)), deck: number[] = [], curve: Record<number, number> = {};
-  const add = (list: any[], cap: number) => {
-    for (const d of list) {
-      const max = 'LSG'.includes(d.r) ? 1 : 2;
-      for (let k = 0; k < max && deck.length < cap; k++) { if ((curve[d.c] || 0) >= (d.c >= 6 ? 2 : d.c >= 4 ? 4 : 5)) break; deck.push(d.id); curve[d.c] = (curve[d.c] || 0) + 1; }
-      if (deck.length >= cap) break;
-    }
-  };
-  const byVal = (a: any, b: any) => val(b) / (b.c + 1) - val(a) / (a.c + 1);
-  add(ok.filter((d) => d.k === 'u').sort(byVal), 14);
-  add(ok.filter((d) => d.k === 's').sort(byVal), 20);
-  for (const d of CARDS) { if (deck.length >= 20) break; if (d.t !== 'Tok' && d.k === 'u' && 'CP'.includes(d.r) && !deck.includes(d.id)) deck.push(d.id); }
-  return deck;
-}
+// Decks des adversaires « académie » quand aucun vrai joueur n'a de deck : voir botDeck dans le moteur
+const botDeck = (rar: string) => PVP.botDeck(null, rar);
 
 async function finish(id: string, res: number) {
   const { data, error } = await admin.rpc('_pvp_fin', { p_match: id, p_res: res });
@@ -81,8 +59,8 @@ const TURN_MS = 75000, AFK_MAX = 3, LOG_MAX = 40;
 // deno-lint-ignore no-explicit-any
 type Any = any;
 const sideRes = (st: Any, s: number) => (!st.over ? null : st.res && st.res.w === s ? 1 : st.res && st.res.w === 1 - s ? -1 : 0);
-// on ne montre pas à un joueur les cartes que l'autre pioche
-const hide = (ev: Any[], s: number) => ev.map((e) => (e.p !== undefined && e.p !== s && (e.t === 'draw' || e.t === 'pick') ? { t: e.t, p: e.p } : e));
+// on ne montre pas à un joueur les cartes que l'autre tire au Mercato
+const hide = (ev: Any[], s: number) => ev.map((e) => (e.p !== undefined && e.p !== s && e.t === 'offer' ? { t: e.t, p: e.p } : e));
 const loadDuel = async (id: string) => (await admin.from('pvp_duels').select('*').eq('id', id).single()).data;
 const saison = async () => (await admin.rpc('pvp_saison')).data;
 const pseudoOf = async (id: string) => (await admin.from('profils').select('pseudo').eq('id', id).single()).data?.pseudo || 'Joueur';
@@ -99,10 +77,10 @@ function runLive(d: Any, list: { p: number; a: Any }[]) {
   const st = d.etat, out: Any[] = [];
   for (const { p, a } of list) {
     if (st.over) break;
-    const before = st.cur, wasMull = !!st.mull, ev = PVP.act(st, p, a);
+    const before = st.cur, ev = PVP.act(st, p, a);
     d.seq++;
     out.push({ s: d.seq, p, a: { t: a.t }, ev, v: [PVP.view(st, 0), PVP.view(st, 1)] });
-    if (st.cur !== before || (wasMull && !st.mull)) d.limite = new Date(Date.now() + TURN_MS).toISOString();
+    if (st.cur !== before) d.limite = new Date(Date.now() + TURN_MS).toISOString();
   }
   d.log = (d.log || []).concat(out).slice(-LOG_MAX);
   return out;
@@ -126,15 +104,7 @@ async function finishLive(d: Any) {
 // Tour dépassé : on passe le tour du joueur absent ; 3 fois d'affilée = défaite
 async function applyTimeout(d: Any) {
   for (let k = 0; k < 2 && d && !d.fini && Date.now() > Date.parse(d.limite); k++) {
-    const st = d.etat, p = st.cur, old = d.seq, acts: { p: number; a: Any }[] = [];
-    if (st.mull) {                                        // mulligan pas fait à temps : on garde la main
-      for (const s of [0, 1]) if (st.mull[s]) acts.push({ p: s, a: { t: 'mull', swap: [] } });
-      runLive(d, acts);
-      if (!(await saveDuel(d, old))) d = await loadDuel(d.id);
-      continue;
-    }
-    if (st.choice && st.choice.p === p) acts.push({ p, a: { t: 'pick', i: 0 } });
-    acts.push({ p, a: { t: 'end' } });
+    const st = d.etat, p = st.cur, old = d.seq, acts: { p: number; a: Any }[] = [{ p, a: { t: 'end' } }];
     d.afk = [d.afk[0], d.afk[1]]; d.afk[p] = (d.afk[p] || 0) + 1;
     runLive(d, acts);
     if (d.afk[p] >= AFK_MAX && !st.over) { st.over = true; st.res = { w: 1 - p }; d.seq++; d.log = d.log.concat([{ s: d.seq, p, a: { t: 'afk' }, ev: [{ t: 'afk', p }], v: [PVP.view(st, 0), PVP.view(st, 1)] }]).slice(-LOG_MAX); }
@@ -145,7 +115,7 @@ async function applyTimeout(d: Any) {
 }
 async function createDuel(id: string, A: Any, B: Any, classe: boolean) {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  const st = PVP.newMatch(A.cartes, B.cartes, { seed, names: [A.pseudo, B.pseudo], pw: [A.pw, B.pw] });
+  const st = PVP.newMatch(A.cartes, B.cartes, { seed, names: [A.pseudo, B.pseudo] });
   const { error: e1 } = await admin.from('pvp_duels').insert({ id, j0: A.u, j1: B.u, classe, etat: st, seq: 1, log: [], limite: new Date(Date.now() + TURN_MS + 5000).toISOString() });
   if (e1) throw e1;
   const s = await saison();
@@ -270,26 +240,26 @@ Deno.serve(async (req) => {
       const { data: me } = await admin.from('profils').select('pseudo').eq('id', u).single();
       // adversaire : le deck d'un vrai joueur (joué par l'ordinateur), sinon une académie.
       // Entraînement « facile » : un deck de départ (Communes) ; « difficile » : une académie avec les meilleures cartes.
-      let adv = '', advId: string | null = null, advDeck: number[] | null = null, advPw: string | null = null;
+      let adv = '', advId: string | null = null, advDeck: number[] | null = null;
       const diff = body.training ? String(body.diff || 'normal') : 'normal';
       if (diff === 'facile') {
         const dd = (await admin.from('reglages').select('valeur').eq('cle', 'decks_depart').single()).data?.valeur || {};
         const fams = Object.keys(dd), f = fams[Math.floor(Math.random() * fams.length)];
-        if (f) { adv = 'Recrue ' + (FAMN[f] || f); advDeck = dd[f]; advPw = f; }
+        if (f) { adv = 'Recrue ' + (FAMN[f] || f); advDeck = dd[f]; }
       } else if (diff === 'difficile') {
-        const b = BOTS[Math.floor(Math.random() * BOTS.length)]; adv = b[0] + ' (élite)'; advDeck = botDeck(b[1], 'CPELSG');
+        const b = botDeck('CPELSG'); adv = b.nom + ' (élite)'; advDeck = b.deck;
       } else {
-        const { data: pool } = await admin.from('decks').select('cartes, pouvoir, joueur, profils(pseudo)').neq('joueur', u).order('maj_le', { ascending: false }).limit(40);
+        const { data: pool } = await admin.from('decks').select('cartes, joueur, profils(pseudo)').neq('joueur', u).order('maj_le', { ascending: false }).limit(40);
         const cand = (pool || []).filter((d: Any) => d.profils?.pseudo && !PVP.deckError(d.cartes)).sort(() => Math.random() - .5);
         for (const d of cand.slice(0, 4)) {
           const { data: e2 } = await admin.rpc('_deck_erreur', { u: d.joueur, cartes: d.cartes });
-          if (!e2) { adv = d.profils.pseudo; advId = d.joueur; advDeck = d.cartes; advPw = d.pouvoir; break; }
+          if (!e2) { adv = d.profils.pseudo; advId = d.joueur; advDeck = d.cartes; break; }
         }
       }
-      if (!advDeck) { const b = BOTS[Math.floor(Math.random() * BOTS.length)]; adv = b[0]; advDeck = botDeck(b[1], Math.random() < .5 ? 'CPE' : 'CPEL'); }
+      if (!advDeck) { const b = botDeck(Math.random() < .5 ? 'CPE' : 'CPEL'); adv = b.nom; advDeck = b.deck; }
       const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-      const st = PVP.newMatch(deck.cartes, advDeck, { seed, names: [me?.pseudo || 'Toi', adv], pw: [deck.pouvoir, advPw] });
-      PVP.act(st, 1, PVP.aiStep(st, 1)); const steps: Any[] = [];          // l'ordinateur fait son mulligan
+      const st = PVP.newMatch(deck.cartes, advDeck, { seed, names: [me?.pseudo || 'Toi', adv] });
+      const steps: Any[] = st.cur === 1 ? PVP.aiTurn(st, 1, 0) : [];         // l'ordinateur commence
       const { data: row, error } = await admin.from('pvp_matchs').insert({ joueur: u, deck: deck.cartes, adversaire: adv, adv_id: advId, adv_deck: advDeck, etat: st, tour: 1, saison: await saison(), entrainement: !!body.training }).select('*').single();
       if (error?.code === '23505') { const o = await current(); if (o) return json({ match: await packAny(o), resumed: true }); }
       if (error) throw error;
@@ -300,11 +270,11 @@ Deno.serve(async (req) => {
       const m = await myRow(body.id);
       if (!m || m.fini) return fail('Ce match est terminé.');
       const x = body.a || {};
-      const a = x.t === 'play' ? { t: 'play', h: x.h | 0, tgt: x.tgt == null ? undefined : (typeof x.tgt === 'number' ? x.tgt : String(x.tgt)) }
-        : x.t === 'atk' ? { t: 'atk', from: x.from | 0, to: typeof x.to === 'number' ? x.to : String(x.to) }
-        : x.t === 'power' ? { t: 'power', tgt: x.tgt == null ? undefined : (typeof x.tgt === 'number' ? x.tgt : String(x.tgt)) }
-        : x.t === 'pick' ? { t: 'pick', i: x.i | 0 }
-        : x.t === 'mull' ? { t: 'mull', swap: Array.isArray(x.swap) ? x.swap.slice(0, 10).map((i: Any) => i | 0) : [] } : { t: 'end' };
+      const tgt = x.tgt == null ? undefined : x.tgt | 0;
+      const a = x.t === 'atk' ? { t: 'atk', from: x.from | 0, to: x.to | 0 }
+        : x.t === 'cap' ? { t: 'cap', from: x.from | 0, tgt }
+        : x.t === 'buy' ? { t: 'buy', i: x.i | 0, tgt }
+        : x.t === 'reroll' ? { t: 'reroll' } : { t: 'end' };
 
       // --- match en direct ---
       if (m.duel) {
@@ -342,7 +312,7 @@ Deno.serve(async (req) => {
       const err = PVP.check(st, 0, a);
       if (err) return fail(err);
       const steps = [{ a, ev: PVP.act(st, 0, a), view: PVP.view(st, 0) }];
-      if ((a.t === 'end' || a.t === 'mull') && !st.over && !st.mull && st.cur === 1) steps.push(...PVP.aiTurn(st, 1, 0));
+      if (a.t === 'end' && !st.over && st.cur === 1) steps.push(...PVP.aiTurn(st, 1, 0));
       // verrou optimiste : une action à la fois
       const { data: ok } = await admin.from('pvp_matchs').update({ etat: st, tour: next, maj_le: new Date().toISOString() }).eq('id', m.id).eq('tour', m.tour).select('id');
       if (!ok?.length) return fail('Le match a changé, on recharge.', 409);
