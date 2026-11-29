@@ -1091,6 +1091,22 @@
   .pm-hand .gc { --cw: 140px; margin: 0 -7px; cursor: pointer; transition: transform .18s ease, margin .18s; transform: translateY(70px) rotate(calc((var(--k) - var(--n) / 2 + .5) * 3deg)); transform-origin: 50% 120%; }
   .pm-hand .gc:hover, .pm-hand .gc.sel { transform: translateY(-26px) scale(1.12); z-index: 5; margin: 0 6px; }
   .pm-quit { position: absolute; top: 10px; right: 12px; }
+  .pm-histbtn { position: absolute; top: 10px; right: 128px; z-index: 6; }
+  .pm-histbtn b { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 99px; background: #e2453a; color: #fff; font: 800 11px var(--f-mono); }
+  .pm-hist { position: absolute; z-index: 70; top: 52px; right: 12px; bottom: auto; height: calc(50% - 130px); bottom: calc(50% + 70px); max-height: 560px; min-height: 200px; width: 310px; display: flex; flex-direction: column; border-radius: 14px; background: rgba(10,9,16,.94); box-shadow: 0 0 0 1px rgba(242,194,91,.35), 0 18px 40px rgba(0,0,0,.6); backdrop-filter: blur(6px); }
+  .pm-hist header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .pm-hist header b { font: 800 15px var(--f-display); text-transform: uppercase; letter-spacing: .06em; color: #f2c25b; }
+  .pm-hist-x { border: 0; background: none; color: inherit; font-size: 16px; cursor: pointer; opacity: .7; }
+  .pm-hist ol { list-style: none; margin: 0; padding: 8px 10px 12px; overflow-y: auto; display: grid; gap: 6px; align-content: start; }
+  .pm-hist li { padding: 7px 9px 7px 11px; border-radius: 9px; background: rgba(255,255,255,.04); border-left: 3px solid #6fa8ff; font-size: 13px; line-height: 1.35; }
+  .pm-hist li.foe { border-left-color: #e2453a; }
+  .pm-hist li.sep { background: none; border: 0; padding: 4px 2px 0; font: 700 11px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: #c9b88f; text-align: center; }
+  .pm-hist li .ic { margin-right: 5px; }
+  .pm-hist li [data-cid] { color: #ffd36b; font-weight: 700; cursor: help; }
+  .pm-hist li small { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 3px; font-size: 12px; opacity: .85; }
+  .pm-hist li small i { font-style: normal; white-space: nowrap; }
+  .pm-hist li small i.d { color: #ff8a7a; } .pm-hist li small i.h { color: #7ff0a8; } .pm-hist li small i.k { color: #c9b8ff; }
+
   .pm-arrow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 75; pointer-events: none; }
   .pm-prev { position: fixed; z-index: 70; left: 18px; top: 50%; transform: translateY(-50%); pointer-events: none; }
   .pm-show { position: fixed; z-index: 72; left: 50%; top: 46%; transform: translate(-50%, -50%); pointer-events: none; display: grid; justify-items: center; gap: 10px; animation: showIn .3s cubic-bezier(.2,1.3,.4,1); }
@@ -1131,7 +1147,7 @@
     .pm-endbtn { font-size: 13px; padding: 10px 12px; } .pm-line #pmTurnTag { font-size: 10px; } .pm-status { max-width: calc(50% - 34px); } .pm .pm-hero .arm { left: 76px; height: 26px; min-width: 32px; font-size: 15px; } .pm-choice .opts.mull { gap: 8px; } .pm-choice .opts.mull .gc { --cw: 92px; } #pmHint { font-size: 12px; padding: 6px 9px; } .pm-ring { font-size: 20px; } .pm-ring small { font-size: 8px; } .pm .pm-hero .hp { min-width: 34px; height: 28px; font-size: 17px; }
     .pm-mana { right: 6px; bottom: 206px; } .pm .pm-mana i { width: 9px; height: 9px; } .pm-hero .pf { width: 50px; height: 50px; } .pm-hero .pf .avatar { width: 40px; height: 40px; font-size: 15px; } .pm-hero .hp { left: 32px; } .pm-endbtn { width: 78px; height: 78px; font-size: 10px; padding: 0 12px; } .pm-pw { width: 44px; height: 44px; } .pm-pw.foe { width: 38px; height: 38px; } .pm-plateau { border-width: 34px; border-image-width: 34px; } .pm-midline { left: 28px; right: 28px; } .pm-ring { width: 56px; height: 56px; } .pm-hero .hm { padding-left: 6px; margin-left: 0; } .pm-hero .hm b { font-size: 15px; } .pm-hero .hm i { width: 7px; height: 9px; } .pm-hero .hm span { gap: 2px; } .pm-mana.foe { top: 66px; bottom: auto; } .pm-mana.foe i { width: 9px; height: 11px; } .pm-hero.foe .hn small { display: none; } .pm-hero.foe { max-width: calc(100% - 96px); } .pm-pw { width: 64px; min-height: 40px; padding: 4px; } .pm-pw small { display: none; } .pm-pw b { font-size: 10px; } .pm-choice .gc { --cw: 104px; } .pm-choice .opts { gap: 8px; } .pm-hero.foe { justify-self: start; margin-left: 4px; } .pm-msg { font-size: 20px; padding: 12px 20px; white-space: nowrap; } .pm-mana i { width: 9px; height: 11px; } .pm-mana b { font-size: 16px; }
     .pm-prev { left: 50%; top: 40%; transform: translate(-50%, -50%); }
-    .pm-quit { top: 4px; right: 4px; padding: 6px 8px; font-size: 11px; }
+    .pm-quit { top: 4px; right: 4px; padding: 6px 8px; font-size: 11px; } .pm-histbtn { top: 4px; right: 92px; padding: 6px 8px; font-size: 11px; } .pm-hist { top: 40px; left: 8px; right: 8px; width: auto; bottom: 90px; }
     .pm-foehand i { width: 14px; height: 20px; }
   }
 
@@ -1932,6 +1948,8 @@
   <div class="pm-mana foe" id="pmFoeMana" title="Énergie de l'adversaire"></div>
   <div class="pm-hand" id="pmHand"></div>
   <button class="btn btn-ghost btn-sm pm-quit" type="button" id="pmQuit">Abandonner</button>
+  <button class="btn btn-ghost btn-sm pm-histbtn" type="button" id="pmHistBtn" aria-controls="pmHist" aria-expanded="false">📜 Historique<b id="pmHistNew" hidden></b></button>
+  <aside class="pm-hist" id="pmHist" hidden aria-label="Historique de la partie"><header><b>Historique</b><button type="button" class="pm-hist-x" id="pmHistX" aria-label="Fermer">✕</button></header><ol id="pmHistList"></ol></aside>
   <svg class="pm-arrow" id="pmArrow" style="display:none"><defs><marker id="pmHead" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" markerWidth="26" markerHeight="26" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ffd36b"/></marker></defs><line x1="0" y1="0" x2="0" y2="0" stroke="#ffd36b" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12" marker-end="url(#pmHead)"/></svg>
   <div class="pm-prev" id="pmPrev" hidden></div>
   <div class="pm-show" id="pmShow" hidden></div>
@@ -2121,6 +2139,6 @@
 <script src="config.js?v=0e2600ff"></script>
 <script src="js/pvp-data.js?v=1b4dfb9e"></script>
 <script src="js/pvp-engine.js?v=e32a5d8e"></script>
-<script src="js/app.js?v=2b6fda89"></script>
+<script src="js/app.js?v=72d731bc"></script>
 </body>
 </html>

@@ -1334,7 +1334,7 @@
   });
   async function openMatch(m, steps, resumed) {
     Object.assign(MT, { id: m.id, seq: m.seq, v: m.view, adv: m.adv, sel: null, busy: true, training: !!m.training, live: !!m.live, classe: m.classe !== false, deadline: m.live ? Date.now() + (m.limite || 0) : 0 });
-    MT.ver++;
+    MT.ver++; MT.hist = []; MT.uc = {}; MT.histNew = 0; histRender(); $('#pmHist').hidden = true;
     $('#pvpMatch').hidden = false; document.body.style.overflow = 'hidden';
     $('#pmEndScreen').hidden = true; $('#pmPrev').hidden = true;
     if (steps.length) { MT.v = steps[0].view && steps[0].view.turn > 1 ? MT.v : MT.v; }
@@ -1437,8 +1437,57 @@
   // Aligne la ligne centrale du plateau illustré sur la ligne de jeu
   function alignPlateau() { const l = $('#pvpMatch .pm-line'); if (!l || $('#pvpMatch').hidden) return; const r = l.getBoundingClientRect(); $('#pvpMatch').style.setProperty('--mid', Math.round(r.top + r.height / 2) + 'px'); }
   window.addEventListener('resize', alignPlateau);
+  // ---- Historique de la partie ----
+  function hName(id) {
+    if (id === 'h0' || id === 'h1') return +id.slice(1) === MT.v.me ? 'ton héros' : foeName();
+    const c = MT.uc && MT.uc[id]; return c ? '<b data-cid="' + c + '">' + esc(cardName(c)) + '</b>' : 'un serviteur';
+  }
+  function hCard(c) { return '<b data-cid="' + c + '">' + esc(cardName(c)) + '</b>'; }
+  function hOwner(id) { if (id === 'h0' || id === 'h1') return +id.slice(1); return MT.v.board[0].some(function (m) { return m.u === id; }) ? MT.v.me : 1 - MT.v.me; }
+  function histPush(o) { MT.hist.push(o); if (MT.hist.length > 120) MT.hist.shift(); }
+  function histSub(cls, html) { let g = MT.hist[MT.hist.length - 1]; if (!g || g.sep) { g = { who: 'me', ic: '•', html: '', sub: [] }; histPush(g); } g.sub.push('<i class="' + cls + '">' + html + '</i>'); }
+  function histEv(e) {
+    if (!MT.hist) return;
+    const me = e.p === MT.v.me, who = me ? 'me' : 'foe';
+    if (e.t === 'turn') histPush({ sep: true, html: (me ? 'Ton tour' : 'Tour de ' + esc(foeName())) });
+    else if (e.t === 'mull') histPush({ who: who, ic: '🔄', html: (me ? 'Tu changes ' : esc(foeName()) + ' change ') + e.n + ' carte' + (e.n > 1 ? 's' : '') + ' de départ', sub: [] });
+    else if (e.t === 'play') histPush({ who: who, c: PV.DEFS[e.c].k === 'u' ? e.c : null, ic: PV.DEFS[e.c].k === 'u' ? '🃏' : '✨', html: (me ? 'Tu joues ' : esc(foeName()) + ' joue ') + hCard(e.c), sub: [] });
+    else if (e.t === 'power') histPush({ who: who, ic: '✦', html: (me ? 'Tu utilises ' : esc(foeName()) + ' utilise ') + '<b>' + esc(PV.POWERS[e.pw].nom) + '</b>', sub: [] });
+    else if (e.t === 'atk') { const o = hOwner(e.from); histPush({ who: o === MT.v.me ? 'me' : 'foe', ic: '⚔️', html: hName(e.from) + ' attaque ' + hName(e.to), sub: [] }); }
+    else if (e.t === 'summon') { MT.uc[e.u] = e.c; const g = MT.hist[MT.hist.length - 1]; if (!(g && g.c === e.c && !g.sum)) histSub('k', 'invoque ' + hCard(e.c)); else g.sum = 1; }
+    else if (e.t === 'dmg') histSub('d', hName(e.id) + ' −' + e.n);
+    else if (e.t === 'heal') histSub('h', hName(e.id) + ' +' + e.n + ' PV');
+    else if (e.t === 'armor' && e.n > 0) histSub('h', (me ? 'ton héros' : esc(foeName())) + ' +' + e.n + ' armure');
+    else if (e.t === 'buff') histSub('h', hName(e.id) + ' +' + e.a + '/+' + e.h);
+    else if (e.t === 'die') histSub('d', hName(e.u) + ' éliminé');
+    else if (e.t === 'destroy') histSub('d', hName(e.id) + ' détruit');
+    else if (e.t === 'freeze') histSub('k', hName(e.id) + ' en Timeout');
+    else if (e.t === 'silence') histSub('k', hName(e.id) + ' réduit au silence');
+    else if (e.t === 'shield') histSub('k', hName(e.id) + ' perd son Bouclier');
+    else if (e.t === 'kw') histSub('k', hName(e.id) + ' gagne ' + esc(PV.KWN[e.k]));
+    else if (e.t === 'fatigue') histPush({ who: who, ic: '💤', html: (me ? 'Fatigue : ton héros' : 'Fatigue : ' + esc(foeName())) + ' −' + e.n, sub: [] });
+    else if (e.t === 'burn') histPush({ who: who, ic: '🔥', html: (me ? 'Main pleine : ' + hCard(e.c) + ' brûlée' : 'Main pleine : ' + esc(foeName()) + ' perd ' + hCard(e.c)), sub: [] });
+    else if (e.t === 'forfeit' || e.t === 'afk') histPush({ who: who, ic: '🏳️', html: (me ? 'Tu abandonnes' : esc(foeName()) + (e.t === 'afk' ? ' ne répond plus' : ' abandonne')), sub: [] });
+    else return;
+    if ($('#pmHist').hidden && e.t !== 'turn') MT.histNew++;
+    histRender();
+  }
+  function histRender() {
+    const L = MT.hist || [];
+    $('#pmHistList').innerHTML = L.length ? L.slice().reverse().map(function (g) {
+      return g.sep ? '<li class="sep">— ' + g.html + ' —</li>' : '<li class="' + g.who + '"><span class="ic">' + g.ic + '</span>' + g.html + (g.sub.length ? '<small>' + g.sub.join('') + '</small>' : '') + '</li>';
+    }).join('') : '<li class="sep">Rien pour l\'instant</li>';
+    const n = $('#pmHistNew'); n.hidden = !MT.histNew; n.textContent = MT.histNew > 9 ? '9+' : MT.histNew || '';
+  }
+  function histToggle(open) {
+    const h = $('#pmHist'); h.hidden = open == null ? !h.hidden : !open; $('#pmHistBtn').setAttribute('aria-expanded', String(!h.hidden));
+    if (!h.hidden) { MT.histNew = 0; histRender(); }
+  }
+  $('#pmHistBtn').addEventListener('click', function () { histToggle(); });
+  $('#pmHistX').addEventListener('click', function () { histToggle(false); });
   function renderMatch() {
     const v = MT.v; if (!v) return;
+    if (MT.uc) v.board.forEach(function (b) { b.forEach(function (m) { MT.uc[m.u] = m.c; }); });
     $('#pmFoeHero').innerHTML = heroHTML(1); $('#pmMyHero').innerHTML = heroHTML(0);
     const fh = v.hero[1].hand; $('#pmFoeHand').innerHTML = Array.from({ length: fh }, function (_, k) { return '<i style="--k:' + k + ';--n:' + fh + '"></i>'; }).join('');
     $('#pmFoeBoard').innerHTML = v.board[1].map(minionHTML).join('');
@@ -1651,6 +1700,7 @@
     let src = null, atk = null;                       // qui lance l'effet en cours ; cible de l'attaque en cours
     for (let i = 0; i < ev.length; i++) {
       const e = ev[i];
+      histEv(e);
       if (e.t === 'play') { src = 'h' + e.p; atk = null; if (e.p !== MT.v.me) await showCard(e.c, foeName()); }
       else if (e.t === 'atk') { atk = [e.from, e.to]; src = null; await lunge(e.from, e.to); }
       else if (e.t === 'dmg') {
@@ -1660,7 +1710,7 @@
         if (!fromAtk && src && k - i >= 2) {
           const bd = $('#pvpMatch .pm-board'), c = bd ? center(bd) : [innerWidth / 2, innerHeight / 2];
           fxFlash(c[0], c[1], 'rgba(255,120,60,.85)', 260); fxRing(c[0], c[1], '#ff8a3c', Math.min(innerWidth, 900), 560); fxQuake(4); await wait(160);
-          for (let m = i; m <= k; m++) { impact(ev[m].id, ev[m].n, 'spell'); floatOn(ev[m].id, '−' + ev[m].n, 'dmg'); }
+          for (let m = i; m <= k; m++) { if (m > i) histEv(ev[m]); impact(ev[m].id, ev[m].n, 'spell'); floatOn(ev[m].id, '−' + ev[m].n, 'dmg'); }
           i = k; await wait(220); continue;
         }
         if (!fromAtk && src && src !== e.id) await bolt(src, e.id, '#6fc4ff');
